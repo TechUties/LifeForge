@@ -3,333 +3,1085 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>TechUties VM - Service Hub</title>
+<meta name="color-scheme" content="dark" />
+<title>LifeForge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@400;500&display=swap" rel="stylesheet" />
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700&display=swap');
   :root {
-    --bg: #080b10; --fg: #e4ecf5; --muted: #7b8da4; --accent: #38d9a9; --accent2: #748ffc;
-    --card: #0d1117; --border: #1b2433; --border-hover: #2d3b4f;
-    --success: #38d9a9; --success-bg: #0d2920; --error: #ff6b6b; --error-bg: #2d1418;
-    --warn: #fcc419; --warn-bg: #2a2314; --info: #748ffc; --info-bg: #171d30;
-    --radius: 12px; --radius-sm: 8px;
+    --ink: #0c0d0f;
+    --bg: #0c0d0f;
+    --raised: #161615;
+    --card: #161615;
+    --text: #f3f1ea;
+    --fg: #f3f1ea;
+    --secondary: #a8a69e;
+    --muted: #a8a69e;
+    --accent: #d7c4a3;
+    --accent2: #d7c4a3;
+    --border: rgba(243, 241, 234, 0.12);
+    --border-hover: rgba(243, 241, 234, 0.28);
+    --success: #f3f1ea;
+    --error: #d4b2a8;
+    --warn: #d7c4a3;
+    --info: #a8a69e;
+    --success-bg: transparent;
+    --error-bg: transparent;
+    --warn-bg: transparent;
+    --info-bg: transparent;
+    --radius: 8px;
+    --radius-sm: 8px;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: 'Outfit', system-ui, -apple-system, sans-serif; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 40px 20px 60px; }
+  html, body { margin: 0; padding: 0; background: var(--ink); color: var(--text); }
+  body {
+    font-family: Outfit, system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    min-height: 100vh;
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent); color: var(--ink); }
+  a { color: inherit; }
+  p { margin: 0 0 8px; }
+  button, input { font: inherit; color: inherit; }
 
-  /* Hero */
-  .hero { background: linear-gradient(145deg, rgba(56,217,169,0.08), rgba(116,143,252,0.06), transparent 70%); border: 1px solid var(--border); border-radius: 16px; padding: 32px; position: relative; overflow: hidden; }
-  .hero::before { content: ''; position: absolute; top: -50%; right: -20%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(56,217,169,0.06) 0%, transparent 70%); pointer-events: none; }
-  .hero-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .hero-title { font-size: 28px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.3px; }
-  .hero-sub { color: var(--muted); margin: 0; font-weight: 300; font-size: 15px; max-width: 600px; line-height: 1.5; }
-  .hero-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); }
-  .hero-badge .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse-glow 2s ease-in-out infinite; }
-  @keyframes pulse-glow { 0%,100% { opacity: 1; box-shadow: 0 0 4px var(--success); } 50% { opacity: 0.5; box-shadow: 0 0 8px var(--success); } }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 24px;
+    flex-wrap: wrap;
+  }
+  .wordmark {
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 500;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nav button {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    color: var(--secondary);
+    min-height: 44px;
+    padding: 8px 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    border-radius: 8px;
+  }
+  .nav button[aria-current="page"] { color: var(--text); }
+  .nav button[aria-current="page"]::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 8px;
+  }
+  .nav-count { margin-left: 8px; font-size: 13px; line-height: 18px; }
 
-  /* Sections */
-  .section { margin-top: 24px; }
-  .section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-  .section-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
-  .section-desc { font-size: 13px; color: var(--muted); font-weight: 300; }
+  .screen { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; }
+  .eyebrow {
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--secondary);
+    margin: 0 0 16px;
+  }
+  .brief {
+    font-size: 32px;
+    line-height: 40px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    margin: 0;
+    max-width: 18em;
+  }
+  .meta { font-size: 13px; line-height: 18px; color: var(--secondary); margin: 8px 0; }
+  .hint { margin-top: 48px; }
+  .brief-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .support { list-style: none; padding: 0; margin: 32px 0 0; }
+  .support li { padding: 8px 0; }
+  .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
+  .action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    padding: 8px 8px 8px 16px;
+    background: var(--raised);
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    border: 0;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+  }
+  .verb {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 8px 16px;
+    background: var(--accent);
+    color: var(--ink);
+    border: 0;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .listen, .btn {
+    font-weight: 500;
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .listen:disabled, .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-accent { background: transparent; color: var(--text); border-color: var(--border); }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
 
-  /* Service grid */
-  .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-  .svc-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: border-color 0.2s; position: relative; }
-  .svc-card:hover { border-color: var(--border-hover); }
-  .svc-card.svc-web { border-left: 3px solid rgba(56, 217, 169, 0.6); }
-  .svc-card.svc-internal { border-left: 3px solid rgba(116, 143, 252, 0.55); }
-  .svc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .svc-name { font-weight: 600; font-size: 15px; }
-  .svc-name a { color: var(--fg); text-decoration: none; }
-  .svc-name a:hover { color: var(--accent); }
-  .svc-url { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
-  .reach-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 999px; border: 1px solid var(--border); padding: 3px 8px; margin-top: 8px; }
-  .reach-web { background: rgba(56, 217, 169, 0.12); color: var(--success); border-color: rgba(56, 217, 169, 0.35); }
-  .reach-internal { background: rgba(116, 143, 252, 0.12); color: var(--accent2); border-color: rgba(116, 143, 252, 0.35); }
-  .reach-dot { width: 6px; height: 6px; border-radius: 50%; }
-  .reach-web .reach-dot { background: var(--success); }
-  .reach-internal .reach-dot { background: var(--accent2); }
-  .reach-legend { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .svc-desc { font-size: 12px; color: var(--muted); line-height: 1.4; margin: 6px 0; }
-  .svc-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
-  .svc-status { font-size: 11px; font-family: 'JetBrains Mono', monospace; }
+  body[data-surface="ask"] { height: 100vh; overflow: hidden; }
+  body[data-surface="ask"] .screen-ask {
+    max-width: none;
+    height: calc(100vh - 76px);
+    margin: 0;
+    padding: 0 16px 16px;
+    display: flex;
+    flex-direction: column;
+  }
+  .ask-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .ask-bar .spacer { margin-left: auto; }
+  .empty { font-size: 22px; line-height: 28px; font-weight: 500; margin: 16px 0 0; }
+  .inbox-list { list-style: none; padding: 0; margin: 24px 0 0; }
+  .inbox-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-top: 1px solid var(--border);
+  }
+  .inbox-title { margin: 0; }
 
-  /* Badges */
-  .badge { font-size: 10px; font-weight: 600; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-  .badge-ok { background: var(--success-bg); color: var(--success); border: 1px solid #1a4a3a; }
-  .badge-err { background: var(--error-bg); color: var(--error); border: 1px solid #4d2228; }
-  .badge-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid #4b3d1c; }
-  .badge-off { background: #12151a; color: #4a5568; border: 1px solid #1f2937; }
+  .group { border-top: 1px solid var(--border); padding: 8px 0; }
+  .group > summary, .sub > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .group > summary::-webkit-details-marker,
+  .sub > summary::-webkit-details-marker { display: none; }
+  .group > summary { font-size: 22px; line-height: 28px; font-weight: 500; justify-content: flex-start; }
+  .group > summary::after, .sub > summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid var(--secondary);
+    border-bottom: 1.5px solid var(--secondary);
+    transform: rotate(45deg);
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .group[open] > summary::after, .sub[open] > summary::after { transform: rotate(-135deg); }
+  .group > summary > span { margin-left: auto; margin-right: 16px; }
+  .group > summary:has(> span)::after { margin-left: 0; }
+  .sub > summary { font-size: 16px; line-height: 24px; font-weight: 500; }
+  .sub { margin: 8px 0; }
+  .group-body { padding: 8px 0 16px; }
 
-  /* Buttons */
-  .btn { font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card); color: var(--fg); cursor: pointer; transition: all 0.15s; }
-  .btn:hover { border-color: var(--border-hover); background: #131920; }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-accent { border-color: rgba(56,217,169,0.3); color: var(--accent); }
-  .btn-accent:hover { border-color: var(--accent); background: rgba(56,217,169,0.08); }
-  .btn-group { display: flex; gap: 4px; }
+  .svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+  .svc-card {
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .svc-card.svc-web, .svc-card.svc-internal { border-left: 1px solid var(--border); }
+  .svc-card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .svc-name { font-weight: 500; }
+  .svc-name a { color: inherit; text-decoration: none; }
+  .svc-desc { color: var(--secondary); margin: 8px 0; }
+  .svc-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .svc-url, .svc-status { font-size: 13px; line-height: 18px; color: var(--secondary); }
+  .reach-tag {
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+    background: none;
+    border: 0;
+    padding: 0;
+    display: inline-flex;
+    margin-top: 8px;
+  }
+  .reach-dot { display: none; }
+  .badge {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--secondary);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .badge-ok { color: var(--text); }
+  .badge-err { color: #d4b2a8; }
+  .badge-warn { color: var(--accent); }
+  .badge-off { color: var(--secondary); }
 
-  /* Pipeline diagram */
-  .pipeline { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-  .pipeline-title { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
-  .pipeline-desc { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
-  .pipeline-flow { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 8px 0; }
-  .pipeline-node { flex: 1; min-width: 140px; background: linear-gradient(180deg, rgba(116,143,252,0.06), transparent); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 12px; text-align: center; position: relative; }
-  .pipeline-node-icon { font-size: 20px; margin-bottom: 6px; }
-  .pipeline-node-name { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
-  .pipeline-node-sub { font-size: 11px; color: var(--muted); }
-  .pipeline-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 16px; padding: 0 6px; flex-shrink: 0; }
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; }
+  .steps > li { padding: 16px 0; border-top: 1px solid var(--border); }
+  .step-label { font-size: 13px; line-height: 18px; color: var(--secondary); margin: 0 0 8px; }
+  .choice { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .choice input { width: 20px; height: 20px; accent-color: var(--accent); }
+  .input-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .house input[type="text"], .house input[type="password"] {
+    min-height: 44px;
+    background: var(--ink);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    min-width: min(100%, 280px);
+    flex: 1;
+  }
+  .house input[type="file"] { min-height: 44px; max-width: 100%; color: var(--secondary); }
+  .house .mono, .house .svc-url, .house .kb-path, .house .kb-file-name,
+  .house .allowlist-item, .house input[type="text"], .house input[type="password"],
+  .house code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .mcp-url { word-break: break-all; }
 
-  /* KPIs */
-  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
-  .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
-  .kpi-value { font-size: 16px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .vpn-lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 16px; margin: 8px 0 16px; }
+  .vpn-lines p { margin: 0; }
+  .allowlist-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    border-bottom: 1px solid var(--border);
+  }
+  #publish-list a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+  }
+  #publish-list .allowlist-item { flex-wrap: wrap; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 16px 0; }
+  .kpi { background: var(--raised); border-radius: 8px; padding: 16px; }
+  .kpi-label { font-size: 13px; line-height: 18px; color: var(--secondary); }
+  .kpi-value { font-size: 16px; line-height: 24px; margin-top: 8px; }
+  .kb-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+  .kb-title { font-size: 16px; line-height: 24px; font-weight: 500; margin: 0 0 8px; }
+  .kb-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+  .kb-chip { font-size: 13px; line-height: 18px; color: var(--secondary); }
+  .kb-files { margin-top: 16px; }
+  .kb-file { display: flex; justify-content: space-between; gap: 16px; min-height: 44px; align-items: center; border-bottom: 1px solid var(--border); }
+  .kb-file-size { color: var(--secondary); font-size: 13px; line-height: 18px; }
+  .artifact-table { width: 100%; border-collapse: collapse; }
+  .artifact-table th, .artifact-table td { text-align: left; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--border); font-weight: 400; }
+  .artifact-table th { font-size: 13px; line-height: 18px; color: var(--secondary); }
+  .chart-block { margin-top: 16px; }
+  .chart-title { font-size: 13px; line-height: 18px; color: var(--secondary); margin-bottom: 8px; }
+  .chart-row { display: grid; grid-template-columns: 96px 1fr 64px; gap: 8px; align-items: center; font-size: 13px; line-height: 18px; margin-top: 8px; }
+  .chart-bar-track { height: 8px; background: var(--ink); border-radius: 8px; overflow: hidden; }
+  .chart-bar-fill { height: 100%; background: var(--secondary); border-radius: 8px; }
+  #announcements-list { margin-top: 8px; }
+  .ann-item { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .ann-critical, .ann-warning, .ann-info, .ann-update { border-left: 0; }
+  .ann-title { font-weight: 500; }
+  .ann-meta, .ann-msg { color: var(--secondary); font-size: 13px; line-height: 18px; margin-top: 8px; }
+  #ann-count { font-size: 13px; line-height: 18px; color: var(--secondary); background: none; border-radius: 0; padding: 0; min-width: 0; height: auto; }
+  .notes a { color: var(--secondary); margin-right: 16px; }
 
-  /* Update panel */
-  .update-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-  .update-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .update-info { flex: 1; }
-  .update-title { font-weight: 600; font-size: 14px; }
-  .update-msg { font-size: 13px; color: var(--muted); margin-top: 4px; }
-
-  /* Internal chips */
-  .chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--muted); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .dot-ok { background: var(--success); }
-  .dot-err { background: var(--error); }
-
-  /* Inputs */
-  input[type="text"] { font-family: 'JetBrains Mono', monospace; font-size: 13px; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; outline: none; width: 100%; }
-  input[type="text"]:focus { border-color: var(--accent2); }
-  .input-row { display: flex; gap: 8px; align-items: center; }
-
-  /* Access control */
-  .access-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-  .access-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; }
-  .allowlist-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
-  .allowlist-item:last-child { border-bottom: none; }
-
-  /* Notification */
-  .notification { position: fixed; top: 20px; right: 20px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; max-width: 320px; z-index: 1000; display: none; box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
-  .notification.show { display: block; animation: slideIn 0.25s ease-out; }
-  .notification-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .notification-icon { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
-  .notification-icon.success { background: var(--success-bg); color: var(--success); }
-  .notification-icon.error { background: var(--error-bg); color: var(--error); }
-  .notification-icon.info { background: var(--info-bg); color: var(--info); }
-  .notification-title { font-weight: 600; font-size: 13px; }
-  .notification-message { color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .notification {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    background: var(--raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    max-width: 320px;
+    z-index: 1000;
+    display: none;
+  }
+  .notification.show { display: block; }
+  .notification-header { display: flex; gap: 8px; align-items: center; }
+  .notification-title { font-weight: 500; }
+  .notification-message { color: var(--secondary); }
   .notification-progress { margin-top: 8px; }
-  .notification-progress-bar { width: 100%; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
-  .notification-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width 0.3s; }
-  .notification-progress-text { font-size: 10px; color: var(--muted); margin-top: 3px; }
-  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  .notification-progress-bar { height: 8px; background: var(--ink); border-radius: 8px; overflow: hidden; }
+  .notification-progress-fill { height: 100%; background: var(--secondary); }
+  .notification-progress-text { font-size: 13px; line-height: 18px; color: var(--secondary); margin-top: 8px; }
 
-  /* Announcements dropdown */
-  .dropdown { position: relative; display: inline-block; }
-  .dropdown-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  .dropdown-toggle .count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; border-radius: 999px; background: var(--error-bg); color: var(--error); font-size: 10px; font-weight: 700; padding: 0 5px; }
-  .dropdown-panel { position: absolute; top: calc(100% + 8px); right: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); width: 380px; max-width: calc(100vw - 40px); box-shadow: 0 12px 32px rgba(0,0,0,0.4); display: none; z-index: 100; max-height: 440px; overflow: auto; }
-  .dropdown.open .dropdown-panel { display: block; }
-  .ann-item { padding: 12px 14px; border-bottom: 1px solid var(--border); display: flex; gap: 10px; align-items: flex-start; }
-  .ann-item:last-child { border-bottom: none; }
-  .ann-icon { flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; margin-top: 2px; }
-  .ann-icon-critical { background: #3d1118; color: #ff6b7a; }
-  .ann-icon-warning { background: #3d2e10; color: #ffcc56; }
-  .ann-icon-update { background: #0d2818; color: #5cdb8b; }
-  .ann-icon-info { background: #132035; color: #6ba8f7; }
-  .ann-body { flex: 1; min-width: 0; }
-  .ann-title { font-weight: 600; font-size: 13px; line-height: 1.3; }
-  .ann-meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
-  .ann-type { text-transform: uppercase; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
-  .ann-type-critical { background: #3d1118; color: #ff6b7a; }
-  .ann-type-warning { background: #3d2e10; color: #ffcc56; }
-  .ann-type-update { background: #0d2818; color: #5cdb8b; }
-  .ann-type-info { background: #132035; color: #6ba8f7; }
-  .ann-msg { color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.45; word-break: break-word; }
-  .ann-empty { padding: 20px; text-align: center; color: var(--muted); font-size: 13px; }
-  .ann-critical { border-left: 3px solid var(--error); }
-  .ann-warning { border-left: 3px solid var(--warn); }
-  .ann-info { border-left: 3px solid var(--info); }
-  .ann-update { border-left: 3px solid var(--success); }
-  .caret { transition: transform 0.15s ease; font-size: 10px; }
-  .dropdown.open .caret { transform: rotate(180deg); }
-  .ann-toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #1a1014; border: 1px solid #4d2228; border-radius: 10px; padding: 12px 20px; z-index: 1100; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); animation: toastIn 0.35s ease-out; max-width: 480px; }
-  .ann-toast.toast-warning { border-color: #4b3d1c; background: #1f1a0e; }
-  .ann-toast.toast-update { border-color: #1b3a2d; background: #0d1f17; }
-  @keyframes toastIn { from { transform: translateX(-50%) translateY(-30px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
-  @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateX(-50%) translateY(-20px); } }
-
-  /* Footer */
-  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-  .footer-links a { color: var(--accent); text-decoration: none; font-size: 13px; }
-  .footer-links a:hover { text-decoration: underline; }
-  .footer-right { color: var(--muted); font-size: 12px; }
-  .footer-contrib { color: var(--muted); font-size: 12px; }
-  .footer-contrib a { color: var(--accent2); text-decoration: none; font-weight: 500; }
-
-  .community-panel { background: rgba(13,17,23,0.65); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 18px; margin-top: 18px; }
-  .community-panel .community-links { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 10px; align-items: center; }
-  .community-panel .community-links a { color: var(--accent2); text-decoration: none; font-size: 13px; font-weight: 500; }
-  .community-panel .community-links a:hover { text-decoration: underline; }
-  .community-blurb { font-size: 13px; color: var(--muted); margin: 6px 0 0; font-weight: 300; line-height: 1.45; max-width: 720px; }
-
-  .operator-hub { background: rgba(13,17,23,0.55); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 18px; margin-top: 14px; }
-  .operator-hub-row { margin-top: 10px; }
-  .operator-hub-row:first-child { margin-top: 0; }
-
-  @media (max-width: 640px) {
-    .hero-head { flex-direction: column; }
-    .pipeline-flow { flex-direction: column; }
-    .pipeline-arrow { transform: rotate(90deg); padding: 4px 0; }
-    .svc-grid { grid-template-columns: 1fr; }
+  @media (max-width: 720px) {
+    .topbar { padding: 16px; }
+    .screen { padding: 32px 16px 64px; }
+    .brief { font-size: 32px; line-height: 40px; }
+    .inbox-item, .action { align-items: stretch; flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 </style>
+<style>
+  :root {
+    --lift: #1c1b18;
+    --line: rgba(243, 241, 234, 0.08);
+    --shadow: 0 1px 0 rgba(215, 196, 163, 0.14), 0 14px 32px rgba(0, 0, 0, 0.32);
+    --ease: 160ms ease;
+  }
+  html, body { background: var(--ink); }
+  html[data-period="morning"], html[data-period="morning"] body { background: #12110e; }
+  html[data-period="afternoon"], html[data-period="afternoon"] body { background: #0c0d0f; }
+  html[data-period="evening"], html[data-period="evening"] body { background: #100f0c; }
+  html[data-period="night"], html[data-period="night"] body { background: #0b0b0d; }
+  html[data-period="morning"] { --ink: #12110e; }
+  html[data-period="evening"] { --ink: #100f0c; }
+  html[data-period="night"] { --ink: #0b0b0d; }
 
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 12px 28px;
+    background: color-mix(in srgb, var(--ink) 86%, transparent);
+    backdrop-filter: blur(18px);
+  }
+  .wordmark { letter-spacing: -0.02em; font-size: 16px; }
+  .nav { gap: 4px; padding: 4px; background: rgba(22, 22, 21, 0.72); border-radius: 14px; }
+  .nav button { border-radius: 10px; padding: 8px 14px; }
+  .nav button[aria-current="page"] {
+    color: var(--text);
+    background: var(--lift);
+  }
+  .nav button[aria-current="page"]::before { display: none; }
+  .nav-count { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+  .screen { max-width: 920px; padding: 56px 28px 96px; }
+  .screen.is-entering { animation: surface-in 220ms ease; }
+  .house { max-width: 1040px; }
+  .house-lead { color: var(--secondary); margin: -8px 0 28px; max-width: 36em; }
+
+  .today-head { margin-bottom: 28px; }
+  .greeting {
+    margin: 0 0 4px;
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  .clock-row { display: flex; align-items: flex-end; }
+  .brief-row {
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 8px;
+  }
+  .brief-row .brief { margin: 0; flex: 0 1 auto; }
+  .clock {
+    margin: 0;
+    font-size: 64px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .brief {
+    font-size: 26px;
+    line-height: 34px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    max-width: 22em;
+    color: var(--text);
+  }
+  .listen {
+    border-color: transparent;
+    color: var(--secondary);
+    background: transparent;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .listen:hover { color: var(--text); }
+
+  .action-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 36px;
+  }
+  .action {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    min-height: 112px;
+    padding: 18px 18px 16px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: transform var(--ease), box-shadow var(--ease), background var(--ease);
+  }
+  .action:hover {
+    transform: translateY(-2px);
+    background: var(--lift);
+    box-shadow: 0 1px 0 rgba(215, 196, 163, 0.28), 0 18px 36px rgba(0, 0, 0, 0.38);
+  }
+  .action:active { transform: translateY(0); }
+  .action .verb {
+    background: transparent;
+    color: var(--text);
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    font-size: 18px;
+    line-height: 24px;
+    justify-content: flex-start;
+  }
+  .action-why {
+    color: var(--secondary);
+    font-size: 15px;
+    line-height: 22px;
+  }
+  .action-still {
+    cursor: default;
+    background: var(--lift);
+    box-shadow: none;
+    border-color: rgba(215, 196, 163, 0.22);
+  }
+  .action-still:hover,
+  .action-still:active { transform: none; background: var(--lift); box-shadow: none; }
+  .action-still .verb { color: var(--accent); }
+
+  .day-strip {
+    margin: 22px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--secondary);
+    font-size: 15px;
+    line-height: 22px;
+    max-width: 40em;
+  }
+  .checklist-wrap { margin-top: 36px; }
+  .checklist {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .checklist caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+  .checklist th {
+    text-align: left;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--secondary);
+    padding: 0 4px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .checklist th:last-child { text-align: right; }
+  .checklist td {
+    padding: 14px 4px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .checklist tbody tr:last-child td { border-bottom: 0; }
+  .check-title { margin: 0; font-size: 16px; line-height: 24px; letter-spacing: -0.01em; }
+  .check-due {
+    margin: 2px 0 0;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .check-due.is-overdue { color: var(--error); }
+  .check-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .check-act {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--secondary);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .check-act:hover { color: var(--text); background: rgba(215, 196, 163, 0.08); }
+  .check-act.is-primary {
+    background: var(--accent);
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .check-act.is-primary:hover { color: var(--ink); background: var(--accent); filter: brightness(1.06); }
+  .check-act:disabled { opacity: 0.45; cursor: not-allowed; }
+  .check-empty {
+    margin: 8px 0 0;
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .check-more { margin: 14px 4px 0; font-size: 15px; line-height: 22px; }
+  .check-more a { color: var(--accent); text-decoration: none; }
+  .check-more a:hover { text-decoration: underline; }
+  #today-actions { margin-top: 28px; }
+  #today-actions .action {
+    min-height: 44px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 16px;
+    box-shadow: none;
+  }
+  #today-actions .action .verb { font-size: 16px; line-height: 24px; }
+  #today-actions .action-why { font-size: 15px; line-height: 22px; }
+  .ask-draft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 10px 16px 12px;
+    background: var(--lift);
+    border-bottom: 1px solid var(--line);
+  }
+  .ask-draft-kicker {
+    flex: 0 0 auto;
+    color: var(--accent);
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .ask-draft-text {
+    flex: 1 1 auto;
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--text);
+  }
+  .keys {
+    position: fixed;
+    right: 24px;
+    bottom: 16px;
+    margin: 0;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: 0.01em;
+    opacity: 0.7;
+    pointer-events: none;
+  }
+  body:not([data-surface="today"]) .keys { display: none; }
+
+  body[data-surface="ask"] .topbar { display: none; }
+  body[data-surface="ask"] { height: 100dvh; overflow: hidden; background: var(--ink); }
+  body[data-surface="ask"] .screen-ask {
+    position: fixed;
+    inset: 0;
+    max-width: none;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+  }
+  .action-rail .action { width: auto; min-width: 0; }
+  .ask-bar {
+    position: relative;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    margin: 0;
+    padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+    background: var(--raised);
+    border-bottom: 1px solid rgba(215, 196, 163, 0.2);
+    box-shadow: inset 0 1px 0 rgba(215, 196, 163, 0.12);
+  }
+  .ask-title {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -40%);
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    pointer-events: none;
+  }
+  .back {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px 8px 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
+    font-weight: 500;
+  }
+  .back:hover { background: rgba(215, 196, 163, 0.08); }
+  .back-chevron {
+    width: 9px;
+    height: 9px;
+    border-left: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    margin-left: 4px;
+  }
+  .ask-sso { margin: 8px 20px 0; }
+  .ask-room {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--ink);
+  }
+  .ask-log {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    width: min(100%, 720px);
+    margin: 0 auto;
+    padding: 28px 20px 8px;
+  }
+  .ask-waiting {
+    margin: 18vh 0 0;
+    color: var(--secondary);
+    font-size: 18px;
+    line-height: 26px;
+  }
+  .ask-line { margin: 0 0 22px; font-size: 16px; line-height: 24px; }
+  .ask-line-who {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .ask-did {
+    display: block;
+    margin-top: 6px;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .ask-state {
+    width: min(100%, 720px);
+    margin: 0 auto;
+    padding: 4px 20px 0;
+    color: var(--secondary);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .ask-state-go {
+    appearance: none;
+    margin-left: 8px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+    cursor: pointer;
+  }
+  .ask-compose {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    width: min(100%, 720px);
+    margin: 0 auto;
+    padding: 12px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .ask-compose textarea {
+    flex: 1 1 auto;
+    min-height: 44px;
+    max-height: 144px;
+    resize: vertical;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(215, 196, 163, 0.28);
+    background: var(--lift);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .ask-mic { flex: 0 0 auto; }
+  .ask-mic.is-recording {
+    background: var(--accent);
+    color: var(--ink);
+    border-color: transparent;
+  }
+  .ask-full {
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    text-decoration: none;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 4px;
+  }
+  .ask-full:hover { color: var(--text); }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .vault-lead {
+    margin: 0 0 8px;
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .vault-note {
+    max-width: 40em;
+    margin: 8px 0 16px;
+    color: var(--secondary);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .vault-list { list-style: none; padding: 0; margin: 28px 0 0; }
+  .vault-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .vault-name { margin: 0; overflow-wrap: anywhere; }
+  .vault-open {
+    flex: 0 0 auto;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 0;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .screen-inbox { min-height: calc(100vh - 88px); display: flex; flex-direction: column; }
+  .empty-room {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 46vh;
+    max-width: 28em;
+  }
+  .empty { font-size: 32px; line-height: 40px; letter-spacing: -0.03em; margin: 0; }
+  .empty-note { margin-top: 12px; max-width: 28em; }
+  .inbox-list { margin-top: 12px; }
+  .letter {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 20px;
+    align-items: center;
+    padding: 22px 4px;
+    border-top: 1px solid var(--line);
+    min-height: 88px;
+  }
+  .letter-sentence {
+    margin: 0;
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    max-width: 38em;
+  }
+  .letter-time {
+    margin: 6px 0 0;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .letter .verb { min-width: 72px; }
+
+  .house .group { padding: 6px 0 18px; border-top-color: var(--line); }
+  .house .group > summary { padding: 10px 0; letter-spacing: -0.02em; }
+  .house .svc-grid { gap: 12px; }
+  .house .svc-card {
+    border-radius: 14px;
+    border-color: var(--line);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.16);
+  }
+  #house-attention-grid .svc-card {
+    background: var(--lift);
+    border-color: rgba(215, 196, 163, 0.28);
+  }
+  .house .sub {
+    background: rgba(22, 22, 21, 0.45);
+    border-radius: 12px;
+    padding: 4px 16px;
+  }
+
+  button, .action, .listen, .back, .verb, .nav button { touch-action: manipulation; }
+
+  @media (min-width: 840px) {
+    .action-rail { flex-direction: row; align-items: stretch; }
+  }
+  @media (max-width: 720px) {
+    .topbar { padding: 12px 16px; flex-direction: column; align-items: stretch; gap: 8px; }
+    .nav { width: 100%; }
+    .nav button { flex: 1 1 auto; justify-content: center; padding-left: 8px; padding-right: 8px; }
+    .screen { padding: 36px 16px 72px; }
+    .clock { font-size: 52px; }
+    .brief { font-size: 22px; line-height: 30px; }
+    .keys { position: static; margin-top: 48px; pointer-events: none; }
+    .letter, .action { align-items: stretch; }
+    .letter { grid-template-columns: 1fr; }
+    .checklist, .checklist tbody, .checklist tr, .checklist td { display: block; width: 100%; }
+    .checklist thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+    .checklist td { padding: 16px 0; border-bottom: 1px solid var(--line); }
+    .check-actions { justify-content: flex-start; margin-top: 8px; }
+    .ask-draft { align-items: stretch; flex-wrap: wrap; }
+    .ask-bar { flex-wrap: wrap; }
+    .ask-title { position: static; transform: none; }
+    .ask-compose { width: 100%; }
+  }
+  @keyframes surface-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+</style>
 </head>
-<body>
-<div class="wrap">
+<body data-surface="today">
+<header class="topbar">
+  <a class="wordmark" href="#today" id="wordmark">LifeForge</a>
+  <nav class="nav" aria-label="Surfaces">
+    <button type="button" data-go="today" aria-current="page">Today</button>
+    <button type="button" data-go="ask">Ask</button>
+    <button type="button" data-go="inbox">Inbox <span id="inbox-nav-count" class="nav-count" hidden></span></button>
+    <button type="button" data-go="house">House</button>
+    <button type="button" data-go="vault">Vault</button>
+  </nav>
+</header>
 
-  <!-- Hero -->
-  <div class="hero">
-    <div class="hero-head">
-      <div>
-        <h1 class="hero-title">TechUties VM</h1>
-        <p class="hero-sub">Private AI platform with LLM-driven workflow automation, document intelligence, and RAG — running entirely on your hardware.</p>
-      </div>
-      <div style="display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap;">
-        <span class="hero-badge"><span class="pulse"></span> <span id="service-count">—</span> services</span>
-        <div id="announcements-dropdown" class="dropdown">
-          <button class="btn dropdown-toggle" onclick="toggleDropdown()" aria-label="Announcements">
-            Alerts <span id="ann-count" class="count" style="display:none">0</span> <span class="caret">&#9662;</span>
-          </button>
-          <div class="dropdown-panel">
-            <div id="announcements-list"></div>
-          </div>
-        </div>
+<main id="main">
+  <section id="surface-today" data-surface-panel="today" class="screen" aria-label="Today">
+    <div class="today-head">
+      <p class="greeting" id="today-greet">Good evening</p>
+      <div class="clock-row">
+        <time class="clock" id="today-clock">–:–</time>
       </div>
     </div>
-    <div class="community-panel" role="region" aria-label="Community">
-      <span class="section-label" style="display:block; margin-bottom:2px;">Community</span>
-      <p class="community-blurb">Suggestions and docs live on GitHub: open an issue for ideas, check historical proposals, read contributing notes, or follow operator playbooks.</p>
-      <div class="community-links">
-        <a href="https://github.com/techuties/tu-vm/issues/new/choose" target="_blank" rel="noopener noreferrer">Open an issue</a>
-        <a href="https://github.com/techuties/tu-vm/tree/dev/suggestions" target="_blank" rel="noopener noreferrer">Suggestions hub</a>
-        <a href="https://github.com/techuties/tu-vm/blob/dev/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a>
-        <a href="https://github.com/techuties/tu-vm/tree/dev/docs/playbooks" target="_blank" rel="noopener noreferrer">Playbooks folder</a>
-      </div>
+    <div class="brief-row">
+      <p class="brief" id="today-brief" aria-live="polite">The day is clear.</p>
+      <button type="button" class="listen" id="listen-btn">Listen</button>
     </div>
-    <div class="operator-hub" role="region" aria-label="Operator playbooks and releases">
-      <div class="operator-hub-row">
-        <span class="section-label" style="display:block; margin-bottom:2px;">Playbooks</span>
-        <div class="community-links">
-          <a href="https://github.com/techuties/tu-vm/blob/dev/docs/playbooks/README.md#playbook-safe-update" target="_blank" rel="noopener noreferrer">Safe update</a>
-          <a href="https://github.com/techuties/tu-vm/blob/dev/docs/playbooks/README.md#playbook-recovery" target="_blank" rel="noopener noreferrer">Recovery</a>
-          <a href="https://github.com/techuties/tu-vm/blob/dev/docs/playbooks/README.md#playbook-pihole-tailscale" target="_blank" rel="noopener noreferrer">Pi-hole + Tailscale</a>
-          <a href="https://github.com/techuties/tu-vm/blob/dev/docs/playbooks/README.md#playbook-mcp-smoke" target="_blank" rel="noopener noreferrer">MCP smoke</a>
-        </div>
-      </div>
-      <div class="operator-hub-row">
-        <span class="section-label" style="display:block; margin-bottom:2px;">What is new</span>
-        <p class="community-blurb" style="margin-top:4px;">Shipped changes on GitHub (Release Drafter drafts track merges to <code style="font-size:11px;">main</code>).</p>
-        <div class="community-links">
-          <a href="https://github.com/techuties/tu-vm/releases/latest" target="_blank" rel="noopener noreferrer">Latest release</a>
-          <a href="https://github.com/techuties/tu-vm/blob/dev/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG</a>
-        </div>
-      </div>
+    <div class="checklist-wrap">
+      <table class="checklist" id="today-list" hidden>
+        <caption>Tasks that are overdue, due today, or coming up</caption>
+        <thead>
+          <tr>
+            <th scope="col">Task</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody id="today-list-body"></tbody>
+      </table>
+      <p class="check-empty" id="today-list-empty">Nothing due.</p>
+      <p class="check-more" id="today-list-more" hidden></p>
     </div>
-  </div>
+    <div class="action-rail" id="today-actions">
+      <div class="action action-still" id="today-clear" hidden>
+        <span class="verb">The day is clear</span>
+        <span class="action-why">Nothing is waiting. You can leave this as it is.</span>
+      </div>
+      <a class="action" id="today-open-tasks" href="https://tasks.lf.lan/" hidden>
+        <span class="verb">Review</span>
+        <span class="action-why" id="today-tasks-why">A task is due.</span>
+      </a>
+      <button type="button" class="action" id="today-open-inbox" hidden>
+        <span class="verb">Open</span>
+        <span class="action-why" id="today-inbox-why">A letter is unseen.</span>
+      </button>
+      <a class="action" id="today-open-chat" href="#ask">
+        <span class="verb">Continue</span>
+        <span class="action-why" id="today-chat-why">Pick up the last conversation.</span>
+      </a>
+    </div>
+    <p class="day-strip" id="today-strip" hidden>Nothing is due.</p>
+    <p id="today-due" hidden>No tasks due.</p>
+    <p id="today-notify" hidden>No notifications waiting.</p>
+    <p id="today-line-next" hidden>Nothing lined up next.</p>
+    <ul id="today-tasks" hidden></ul>
+    <p id="today-offline" hidden>Tasks are not connected.</p>
+    <p class="keys" id="key-hint">Ctrl or Cmd K asks. G then T, A, I, H, or V. Esc returns here.</p>
+  </section>
 
-  <!-- AI Pipeline Overview -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-label">AI Pipeline</span>
-      <span class="section-desc">How LLMs build and manage n8n workflows autonomously</span>
+  <section id="surface-ask" data-surface-panel="ask" class="screen screen-ask" aria-label="Ask" hidden>
+    <header class="ask-bar">
+      <button type="button" class="back" id="ask-back">
+        <span class="back-chevron" aria-hidden="true"></span>
+        Today
+      </button>
+      <h1 class="ask-title">Ask</h1>
+      <span class="spacer"></span>
+      <a class="ask-full" id="assistant-sso-link" href="https://auth.lf.lan/setup" target="_blank" rel="noopener noreferrer">Sign in</a>
+      <a class="ask-full" id="assistant-open-full" href="https://oweb.lf.lan/" target="_blank" rel="noopener noreferrer">Open full Open WebUI</a>
+    </header>
+    <p class="meta ask-sso" id="assistant-sso-hint" hidden>Sign-in is not set up on this house yet.</p>
+    <div class="ask-draft" id="ask-draft" hidden>
+      <span class="ask-draft-kicker">Send this</span>
+      <p class="ask-draft-text" id="ask-draft-text"></p>
+      <button type="button" class="verb" id="ask-draft-use">Use</button>
+      <button type="button" class="verb" id="ask-draft-copy">Copy</button>
     </div>
-    <div class="pipeline">
-      <div class="pipeline-title">LLM-to-n8n Workflow Engineering</div>
-      <div class="pipeline-desc">Open WebUI sends tool calls through the MCP Gateway, which routes them to n8n's API. Write operations pass through the LangGraph Supervisor for verification and audit.</div>
-      <div class="pipeline-flow">
-        <div class="pipeline-node">
-          <div class="pipeline-node-icon">&#128172;</div>
-          <div class="pipeline-node-name">Open WebUI</div>
-          <div class="pipeline-node-sub">Chat + RAG + Tools</div>
-        </div>
-        <div class="pipeline-arrow">&#10132;</div>
-        <div class="pipeline-node" style="border-color: rgba(56,217,169,0.3);">
-          <div class="pipeline-node-icon">&#9881;</div>
-          <div class="pipeline-node-name">MCP Gateway</div>
-          <div class="pipeline-node-sub">22 tools &middot; 541 node types<br/>Validation &middot; Reference docs</div>
-        </div>
-        <div class="pipeline-arrow">&#10132;</div>
-        <div class="pipeline-node" style="border-color: rgba(116,143,252,0.3);">
-          <div class="pipeline-node-icon">&#128274;</div>
-          <div class="pipeline-node-name">LangGraph</div>
-          <div class="pipeline-node-sub">Write verification<br/>Audit &middot; Deduplication</div>
-        </div>
-        <div class="pipeline-arrow">&#10132;</div>
-        <div class="pipeline-node">
-          <div class="pipeline-node-icon">&#9889;</div>
-          <div class="pipeline-node-name">n8n</div>
-          <div class="pipeline-node-sub">Workflow execution<br/>500+ integrations</div>
-        </div>
+    <div class="ask-room">
+      <div class="ask-log" id="ask-log">
+        <p class="ask-waiting" id="ask-waiting">Ask anything. The reply stays on this page.</p>
+        <div id="ask-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
       </div>
+      <p class="ask-state" id="ask-state" hidden>
+        <span id="ask-state-text">Connect a model in House.</span>
+        <button type="button" class="ask-state-go" id="ask-connect">House</button>
+      </p>
+      <p class="ask-state" id="ask-mic-note" hidden></p>
+      <form class="ask-compose" id="ask-composer">
+        <label class="visually-hidden" for="ask-input">Message</label>
+        <textarea id="ask-input" name="message" rows="1" placeholder="Ask this house" autocomplete="off"></textarea>
+        <button type="button" class="listen ask-mic" id="ask-mic" aria-pressed="false" aria-label="Record a message">Mic</button>
+        <button type="submit" class="verb" id="ask-send">Send</button>
+      </form>
     </div>
-  </div>
+  </section>
 
-  <div class="section" style="margin-top:12px;">
-    <div class="pipeline">
-      <div class="pipeline-title">Document Processing Pipeline</div>
-      <div class="pipeline-desc">Files uploaded to MinIO are automatically processed by Apache Tika (with OCR), extracted text is stored back and synced to Open WebUI for RAG indexing.</div>
-      <div class="pipeline-flow">
-        <div class="pipeline-node">
-          <div class="pipeline-node-icon">&#128193;</div>
-          <div class="pipeline-node-name">MinIO</div>
-          <div class="pipeline-node-sub">S3-compatible storage<br/>tika-pipe bucket</div>
-        </div>
-        <div class="pipeline-arrow">&#10132;</div>
-        <div class="pipeline-node">
-          <div class="pipeline-node-icon">&#128196;</div>
-          <div class="pipeline-node-name">Tika Processor</div>
-          <div class="pipeline-node-sub">Auto-detect file type<br/>OCR + text extraction</div>
-        </div>
-        <div class="pipeline-arrow">&#10132;</div>
-        <div class="pipeline-node">
-          <div class="pipeline-node-icon">&#128270;</div>
-          <div class="pipeline-node-name">Apache Tika</div>
-          <div class="pipeline-node-sub">1000+ formats<br/>Tables &middot; Images &middot; OCR</div>
-        </div>
-        <div class="pipeline-arrow">&#10132;</div>
-        <div class="pipeline-node">
-          <div class="pipeline-node-icon">&#129302;</div>
-          <div class="pipeline-node-name">Open WebUI RAG</div>
-          <div class="pipeline-node-sub">Qdrant vectors<br/>Knowledge retrieval</div>
-        </div>
-      </div>
+  <section id="surface-inbox" data-surface-panel="inbox" class="screen screen-inbox" aria-label="Inbox" hidden>
+    <p class="eyebrow">Inbox</p>
+    <div class="empty-room" id="inbox-empty">
+      <p class="empty" id="inbox-empty-title">The inbox is quiet.</p>
+      <p class="meta empty-note" id="inbox-empty-note">When something needs you, it will arrive here as a letter.</p>
     </div>
-  </div>
+    <ul class="inbox-list" id="inbox-list"></ul>
+  </section>
 
-  <!-- Tier 1: Core Services -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-label">Tier 1 &mdash; Always Running</span>
-      <div class="reach-legend">
-        <span class="section-desc">Core platform, RAG, and document pipeline (always on)</span>
-        <span class="reach-tag reach-web"><span class="reach-dot"></span>Web Access</span>
-        <span class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</span>
-      </div>
-    </div>
-    <div class="svc-grid" id="tier1-grid">
+  <section id="surface-house" data-surface-panel="house" class="screen house" aria-label="House" hidden>
+    <p class="eyebrow">House</p>
+    <p class="house-lead">Open a section when you need it.</p>
+
+    <details class="group" id="house-running">
+      <summary>Running <span class="meta" id="service-count">—</span></summary>
+      <div class="group-body">
+        <div class="svc-grid" id="house-running-grid">
       <!-- Open WebUI -->
       <div class="svc-card svc-web" data-svc="oweb">
         <div class="svc-card-head">
-          <div class="svc-name"><a href="https://oweb.tu.lan/">Open WebUI</a></div>
+          <div class="svc-name"><a href="https://oweb.lf.lan/">Open WebUI</a></div>
           <span id="badge-oweb" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">oweb.tu.lan</div>
+        <div class="svc-url">oweb.lf.lan</div>
         <div class="reach-tag reach-web"><span class="reach-dot"></span>Web Access</div>
         <div class="svc-desc">AI chat interface with RAG, model profiles, and native tool calling. Connects to Ollama, Anthropic, and custom pipes.</div>
         <div class="svc-footer">
@@ -347,7 +1099,7 @@
           <div class="svc-name">PostgreSQL</div>
           <span id="badge-postgres" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_postgres:5432</div>
+        <div class="svc-url">postgres:5432</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">Primary database for Open WebUI (users, chats, settings) and n8n (workflows, credentials, executions).</div>
         <div class="svc-footer">
@@ -362,7 +1114,7 @@
           <div class="svc-name">Redis</div>
           <span id="badge-redis" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_redis:6379</div>
+        <div class="svc-url">redis:6379</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">In-memory cache for Open WebUI session state, config overrides, and rate limiting.</div>
         <div class="svc-footer">
@@ -377,7 +1129,7 @@
           <div class="svc-name">Qdrant</div>
           <span id="badge-qdrant" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_qdrant:6333</div>
+        <div class="svc-url">qdrant:6333</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">Vector database for RAG embeddings. Stores document chunks for semantic search and retrieval.</div>
         <div class="svc-footer">
@@ -403,10 +1155,10 @@
       <!-- Pi-hole -->
       <div class="svc-card svc-web" data-svc="pihole">
         <div class="svc-card-head">
-          <div class="svc-name"><a href="https://pihole.tu.lan/admin">Pi-hole</a></div>
+          <div class="svc-name"><a href="https://pihole.lf.lan/admin">Pi-hole</a></div>
           <span id="badge-pihole" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">pihole.tu.lan</div>
+        <div class="svc-url">pihole.lf.lan</div>
         <div class="reach-tag reach-web"><span class="reach-dot"></span>Web Access</div>
         <div class="svc-desc">DNS ad-blocking and network security. Serves as primary DNS on port 53 for the LAN.</div>
         <div class="svc-footer">
@@ -421,12 +1173,12 @@
       <!-- MinIO -->
       <div class="svc-card svc-web" data-svc="minio">
         <div class="svc-card-head">
-          <div class="svc-name"><a href="https://minio.tu.lan/">MinIO</a></div>
+          <div class="svc-name"><a href="https://minio.lf.lan/">MinIO</a></div>
           <span id="badge-minio" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">minio.tu.lan</div>
+        <div class="svc-url">minio.lf.lan</div>
         <div class="reach-tag reach-web"><span class="reach-dot"></span>Web Access</div>
-        <div class="svc-desc">S3-compatible object storage. Hosts knowledge base buckets, document processing pipeline, and file uploads.</div>
+        <div class="svc-desc">S3-compatible object storage. Hosts knowledge base buckets (<code style="font-size:10px;">kb-public/general-knowledge/</code>), document processing pipeline, and file uploads.</div>
         <div class="svc-footer">
           <span id="status-minio" class="svc-status" style="color:var(--muted)">--</span>
           <div class="btn-group">
@@ -442,7 +1194,7 @@
           <div class="svc-name">Apache Tika</div>
           <span id="badge-tika" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_tika:9998</div>
+        <div class="svc-url">tika:9998</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">Document extraction server with OCR support. Handles 1000+ file formats including PDF, Office docs, and images.</div>
         <div class="svc-footer">
@@ -453,23 +1205,13 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Tier 2: On-Demand Services -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-label">Tier 2 &mdash; On-Demand</span>
-      <span class="section-desc">Start via dashboard or <code style="font-size:11px; padding:2px 5px; background:var(--card); border:1px solid var(--border); border-radius:4px;">tu-vm.sh</code></span>
-    </div>
-    <div class="svc-grid" id="tier2-grid">
       <!-- n8n -->
       <div class="svc-card svc-web" data-svc="n8n">
         <div class="svc-card-head">
-          <div class="svc-name"><a href="https://n8n.tu.lan/">n8n</a></div>
+          <div class="svc-name"><a href="https://n8n.lf.lan/">n8n</a></div>
           <span id="badge-n8n" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">n8n.tu.lan</div>
+        <div class="svc-url">n8n.lf.lan</div>
         <div class="reach-tag reach-web"><span class="reach-dot"></span>Web Access</div>
         <div class="svc-desc">Workflow automation with 500+ integrations. LLMs create and manage workflows through the MCP Gateway.</div>
         <div class="svc-footer">
@@ -482,12 +1224,12 @@
       </div>
 
       <!-- MCP Gateway -->
-      <div class="svc-card svc-internal" data-svc="mcp" style="border-color: rgba(56,217,169,0.2);">
+      <div class="svc-card svc-internal" data-svc="mcp">
         <div class="svc-card-head">
           <div class="svc-name">MCP Gateway</div>
           <span id="badge-mcp" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_mcp_gateway:9002</div>
+        <div class="svc-url">mcp_gateway:9002</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">Tool router exposing 22 tools and 541 n8n node schemas via OpenAPI. Validates payloads, provides expression docs, pitfall fixes, and templates.</div>
         <div class="svc-footer">
@@ -500,12 +1242,12 @@
       </div>
 
       <!-- LangGraph Supervisor -->
-      <div class="svc-card svc-internal" data-svc="langgraph" style="border-color: rgba(116,143,252,0.2);">
+      <div class="svc-card svc-internal" data-svc="langgraph">
         <div class="svc-card-head">
           <div class="svc-name">LangGraph Supervisor</div>
           <span id="badge-langgraph" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_langgraph_supervisor:9010</div>
+        <div class="svc-url">langgraph_supervisor:9010</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">Verification layer for write operations. Ensures deterministic execution with audit logging and deduplication.</div>
         <div class="svc-footer">
@@ -523,7 +1265,7 @@
           <div class="svc-name">Ollama</div>
           <span id="badge-ollama" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">ai_ollama:11434</div>
+        <div class="svc-url">ollama:11434</div>
         <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
         <div class="svc-desc">Local LLM inference engine. Run open-source models (Llama, Mistral, etc.) on your hardware.</div>
         <div class="svc-footer">
@@ -535,13 +1277,31 @@
         </div>
       </div>
 
+      <!-- Open Terminal -->
+      <div class="svc-card svc-internal" data-svc="open-terminal">
+        <div class="svc-card-head">
+          <div class="svc-name">Open Terminal</div>
+          <span id="badge-open-terminal" class="badge badge-off">checking</span>
+        </div>
+        <div class="svc-url">open_terminal:8000</div>
+        <div class="reach-tag reach-internal"><span class="reach-dot"></span>Internal Only</div>
+        <div class="svc-desc">Sandboxed shell and code execution for Open WebUI chats. Runs in its own container, API-key protected.</div>
+        <div class="svc-footer">
+          <span id="status-open-terminal" class="svc-status" style="color:var(--muted)">--</span>
+          <div class="btn-group">
+            <button id="btn-open-terminal-start" class="btn" onclick="controlService('open-terminal','start')">Start</button>
+            <button id="btn-open-terminal-stop" class="btn" onclick="controlService('open-terminal','stop')">Stop</button>
+          </div>
+        </div>
+      </div>
+
       <!-- AFFiNE -->
       <div class="svc-card svc-web" data-svc="affine">
         <div class="svc-card-head">
-          <div class="svc-name"><a href="https://affine.tu.lan/">AFFiNE</a></div>
+          <div class="svc-name"><a href="https://affine.lf.lan/">AFFiNE</a></div>
           <span id="badge-affine" class="badge badge-off">checking</span>
         </div>
-        <div class="svc-url">affine.tu.lan</div>
+        <div class="svc-url">affine.lf.lan</div>
         <div class="reach-tag reach-web"><span class="reach-dot"></span>Web Access</div>
         <div class="svc-desc">Collaborative knowledge workspace. Docs, whiteboards, and databases with MCP integration for LLM access.</div>
         <div class="svc-footer">
@@ -552,86 +1312,201 @@
           </div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- System Status -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-label">System Status</span>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <span style="font-size:11px; color:var(--muted);">Updated: <span id="last-updated">--</span></span>
-        <button class="btn" onclick="refreshAll()">Refresh</button>
-      </div>
-    </div>
-    <div class="kpi-grid">
-      <div class="kpi"><div class="kpi-label">VM IP</div><div class="kpi-value" id="kpi-vm">--</div></div>
-      <div class="kpi"><div class="kpi-label">External IP</div><div class="kpi-value" id="kpi-ext">--</div></div>
-      <div class="kpi"><div class="kpi-label">CPU Cores</div><div class="kpi-value" id="kpi-cpu">--</div></div>
-      <div class="kpi"><div class="kpi-label">Memory</div><div class="kpi-value" id="kpi-mem">--</div></div>
-      <div class="kpi"><div class="kpi-label">Disk</div><div class="kpi-value" id="kpi-disk">--</div></div>
-    </div>
-  </div>
-
-  <!-- Update Management -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-label">Update Management</span>
-    </div>
-    <div class="update-panel">
-      <div class="update-row">
-        <div class="update-info">
-          <div class="update-title" id="update-title">Checking for updates...</div>
-          <div class="update-msg" id="update-msg">Update status is refreshed daily at 09:00 or on demand.</div>
         </div>
-        <div class="btn-group" style="flex-shrink:0;">
-          <button class="btn btn-accent" id="btn-update-check" onclick="checkUpdates()">Check Now</button>
+        <details class="sub">
+          <summary>System</summary>
+          <p class="meta">Updated <span id="last-updated">—</span></p>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">VM IP</div><div class="kpi-value mono" id="kpi-vm">—</div></div>
+            <div class="kpi"><div class="kpi-label">CPU cores</div><div class="kpi-value" id="kpi-cpu">—</div></div>
+            <div class="kpi"><div class="kpi-label">Memory</div><div class="kpi-value" id="kpi-mem">—</div></div>
+            <div class="kpi"><div class="kpi-label">Disk</div><div class="kpi-value" id="kpi-disk">—</div></div>
+          </div>
+          <button type="button" class="listen" onclick="refreshAll()">Refresh</button>
+        </details>
+        <details class="sub">
+          <summary>Updates</summary>
+          <p id="update-title">Checking for updates</p>
+          <p class="meta" id="update-msg">Update status refreshes on demand.</p>
+          <button type="button" class="listen" id="btn-update-check" onclick="checkUpdates()">Check now</button>
+          <div id="update-details" style="display:none;">
+            <p class="meta">Apply with backup and rollback:</p>
+            <code>sudo ./lifeforge.sh update</code>
+          </div>
+        </details>
+        <details class="sub">
+          <summary>Service table</summary>
+          <p class="meta" id="artifact-meta">Quiet until refreshed.</p>
+          <div style="overflow:auto;">
+            <table class="artifact-table" id="artifact-table" aria-label="Service table">
+              <thead><tr><th>Service</th><th>Up</th><th>Role</th></tr></thead>
+              <tbody id="artifact-tbody"><tr><td colspan="3">Waiting</td></tr></tbody>
+            </table>
+          </div>
+          <div id="artifact-charts"></div>
+          <button type="button" class="listen" onclick="refreshArtifacts()">Refresh</button>
+        </details>
+      </div>
+    </details>
+
+    <details class="group" id="house-attention">
+      <summary>Attention <span id="ann-count" style="display:none">0</span></summary>
+      <div class="group-body">
+        <p class="meta" id="attention-empty">Nothing needs you.</p>
+        <div class="svc-grid" id="house-attention-grid"></div>
+        <div id="announcements-dropdown">
+          <div id="announcements-list"></div>
         </div>
       </div>
-      <div id="update-details" style="margin-top:12px; display:none;">
-        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">To apply updates safely with backup and rollback:</div>
-        <code style="display:block; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:10px 12px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent); user-select:all;">sudo ./tu-vm.sh update</code>
-        <div style="font-size:11px; color:var(--muted); margin-top:6px;">This runs the built-in full-stack update flow with backup, image refresh/rebuild, and verification.</div>
-      </div>
-    </div>
-  </div>
+    </details>
 
-  <!-- Access Control -->
-  <div class="section">
-    <div class="section-header">
-      <span class="section-label">Access Control</span>
-      <span class="section-desc">Token + IP allowlist for <code style="font-size:11px; padding:2px 5px; background:var(--card); border:1px solid var(--border); border-radius:4px;">/control/*</code></span>
-    </div>
-    <div class="access-panel">
-      <div class="access-label">Control Token</div>
-      <div class="input-row">
-        <input id="control-token-input" type="text" placeholder="Paste CONTROL_TOKEN from .env" style="max-width:400px;" />
-        <button class="btn" onclick="saveToken()">Save</button>
-      </div>
-      <div style="margin-top:16px;">
-        <div class="access-label">IP Allowlist</div>
-        <div class="input-row" style="margin-bottom:8px;">
-          <input id="allowlist-ip" type="text" placeholder="e.g. 192.168.1.25" style="max-width:280px;" />
-          <button class="btn" onclick="addIP()">Add</button>
-          <button class="btn" onclick="refreshAllowlist()">Refresh</button>
+    <details class="group" id="house-connections">
+      <summary>Connections</summary>
+      <div class="group-body">
+        <div id="connect-ai">
+          <p>Connect your AI</p>
+          <ol class="steps">
+            <li>
+              <p class="step-label">1 · Who answers</p>
+              <label class="choice"><input type="radio" name="who-answers" id="who-house" value="house" checked /> This house</label>
+              <label class="choice"><input type="radio" name="who-answers" id="who-key" value="key" /> A model you already pay for</label>
+            </li>
+            <li>
+              <p class="step-label">2 · Key</p>
+              <div class="input-row" id="ai-key-row" hidden>
+                <input id="ai-key" type="password" autocomplete="new-password" placeholder="Key" spellcheck="false" />
+                <button type="button" class="verb" id="ai-key-save">Save</button>
+              </div>
+              <p id="ai-connected">No key needed</p>
+              <p class="meta" id="ai-key-note">Marked on this browser. Not shown again, and not sent to the house.</p>
+              <button type="button" class="listen" id="ai-forget" hidden>Forget</button>
+            </li>
+            <li>
+              <p class="step-label">3 · Cursor</p>
+              <p>Cursor stays Cursor. This house is a capability it can call.</p>
+              <p id="mcp-url" class="mono mcp-url"></p>
+              <button type="button" class="listen" id="mcp-copy">Copy</button>
+            </li>
+          </ol>
         </div>
-        <div id="allowlist-list" style="max-height:160px; overflow-y:auto;"></div>
-        <div style="font-size:11px; color:var(--muted); margin-top:6px;">First visitor is auto-enrolled when the allowlist is empty.</div>
+
+        <details class="sub" id="vpn-dns">
+          <summary>VPN</summary>
+          <div class="vpn-lines">
+            <p>Exit node <strong id="vpn-exit-status">checking</strong></p>
+            <p>Provider <strong id="vpn-provider-status">checking</strong></p>
+            <p>Egress <strong id="vpn-provider-ip" class="mono">—</strong></p>
+            <p>Pi-hole <strong id="vpn-dns-status">checking</strong></p>
+            <p>DNS address <strong id="vpn-ts-ip" class="mono">—</strong></p>
+            <p>lf.lan <strong id="dns-lf-status">…</strong></p>
+            <p>oweb <strong id="dns-oweb-status">…</strong></p>
+            <p>Aliases <strong id="dns-aliases-status">…</strong></p>
+            <p>Active config <strong id="vpn-active-conf" class="mono">—</strong></p>
+            <p>Pool <strong id="vpn-pool-size">0</strong></p>
+            <p>Healthy <strong id="vpn-healthy">—</strong></p>
+            <p>Last failover <strong id="vpn-last-failover" class="mono">—</strong></p>
+          </div>
+          <div class="input-row">
+            <input type="file" id="vpn-conf-file" accept=".conf,text/plain" />
+            <button type="button" class="listen" onclick="vpnUploadConf()">Upload</button>
+            <button type="button" class="listen" onclick="refreshVpnConfigs()">Refresh</button>
+          </div>
+          <div id="vpn-conf-list">—</div>
+          <p class="meta">Upload a Proton WireGuard file, set it active, then start the provider VPN. Private keys are never shown. Uses the control token saved under Access. Host command: <code>./lifeforge.sh start-provider-vpn</code></p>
+          <p class="meta"><a href="https://github.com/techuties/tu-vm/blob/dev/docs/playbooks/lifeforge-exit-node.md" target="_blank" rel="noopener noreferrer">Exit node notes</a></p>
+        </details>
+
+        <details class="sub" id="house-access">
+          <summary>Access</summary>
+          <label class="meta" for="control-token-input">Control token</label>
+          <div class="input-row">
+            <input id="control-token-input" type="password" autocomplete="off" placeholder="Control token" spellcheck="false" />
+            <button type="button" class="listen" onclick="saveToken()">Save</button>
+          </div>
+          <label class="meta" for="allowlist-ip">Allowlist</label>
+          <div class="input-row">
+            <input id="allowlist-ip" type="text" placeholder="192.168.1.25" autocomplete="off" spellcheck="false" />
+            <button type="button" class="listen" onclick="addIP()">Add</button>
+            <button type="button" class="listen" onclick="refreshAllowlist()">Refresh</button>
+          </div>
+          <div id="allowlist-list"></div>
+          <p class="meta">Saving the token can enroll this browser. From the host, add an address with <code>./lifeforge.sh whitelist-add</code>.</p>
+          <button type="button" class="listen" id="today-notify-btn" onclick="sendTestNotify()">Send test notification</button>
+        </details>
+
+        <details class="sub" id="publish-app">
+          <summary>Publish an app</summary>
+          <p>One name under lf.lan. The wildcard already points here.</p>
+          <div class="input-row">
+            <input id="publish-name" type="text" aria-label="App name" placeholder="Name" autocomplete="off" spellcheck="false" maxlength="32" />
+            <input id="publish-port" type="text" inputmode="numeric" aria-label="Port" placeholder="Port" autocomplete="off" spellcheck="false" maxlength="5" />
+            <input id="publish-upstream" type="text" aria-label="Upstream host" placeholder="Upstream host" autocomplete="off" spellcheck="false" maxlength="63" />
+          </div>
+          <div class="input-row">
+            <button type="button" class="listen" id="publish-app-btn">Publish</button>
+            <button type="button" class="listen" id="publish-remove-btn">Remove</button>
+          </div>
+          <div id="publish-list" aria-live="polite">—</div>
+          <p class="meta">High ports on the docker network. Upstream can be <code>172.20.0.1</code>, <code>host.docker.internal</code>, or a container name. Pi-hole stays untouched.</p>
+        </details>
+
+        <details class="sub" id="knowledge-panel">
+          <summary>Knowledge</summary>
+          <div class="kb-head">
+            <div>
+              <p class="kb-title">general-knowledge</p>
+              <div class="kb-path" id="kb-path">kb-public/general-knowledge/</div>
+            </div>
+            <div class="btn-group">
+              <span id="badge-knowledge" class="badge badge-off">checking</span>
+              <a class="listen" href="https://minio.lf.lan/browser/kb-public/general-knowledge" id="kb-link-minio">Open in MinIO</a>
+              <a class="listen" href="https://oweb.lf.lan/" id="kb-link-oweb">Open chat</a>
+              <button type="button" class="listen" onclick="refreshKnowledge()">Refresh</button>
+            </div>
+          </div>
+          <div class="kb-meta">
+            <span class="kb-chip">docs <strong id="kb-doc-count">—</strong></span>
+            <span class="kb-chip">objects <strong id="kb-obj-count">—</strong></span>
+            <span class="kb-chip">source <strong id="kb-source">—</strong></span>
+            <span class="kb-chip">mirror <strong id="kb-mirror-count">—</strong></span>
+          </div>
+          <div id="kb-files" class="kb-files" style="display:none;"></div>
+          <div id="kb-empty" class="meta" style="display:none;">Nothing shared yet.</div>
+          <div id="kb-error" class="meta" style="display:none;"></div>
+        </details>
+
+        <details class="sub">
+          <summary>Pipelines</summary>
+          <p>Chat calls tools through the MCP gateway. Writes pass through LangGraph, then n8n runs them.</p>
+          <p>Documents land in MinIO. Tika extracts the text, and chat indexes it for retrieval. Shared files live at <code>kb-public/general-knowledge/</code>.</p>
+        </details>
+
+        <details class="sub">
+          <summary>Notes</summary>
+          <p class="notes">
+            <a href="https://github.com/techuties/tu-vm/blob/dev/docs/playbooks/README.md" target="_blank" rel="noopener noreferrer">Playbooks</a>
+            <a href="https://github.com/techuties/tu-vm/blob/dev/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+            <a href="https://github.com/techuties/tu-vm" target="_blank" rel="noopener noreferrer">Source</a>
+          </p>
+        </details>
       </div>
-    </div>
-  </div>
+    </details>
+  </section>
 
-  <!-- Footer -->
-  <div class="footer">
-    <div class="footer-links">
-      <a href="https://www.techuties.com" target="_blank" rel="noreferrer">TechUties</a> &nbsp;&middot;&nbsp;
-      <a href="https://github.com/techuties/tu-vm" target="_blank" rel="noreferrer">GitHub</a>
+  <section id="surface-vault" data-surface-panel="vault" class="screen" aria-label="Vault" hidden>
+    <p class="eyebrow">Vault</p>
+    <h1 class="vault-lead">File vault</h1>
+    <p>Shared knowledge in this house. Names only.</p>
+    <p class="vault-note">Connector secrets stay in House → Connect your AI. They are not shown here.</p>
+    <div class="input-row">
+      <button type="button" class="listen" id="vault-to-house">House</button>
+      <a class="listen" id="vault-minio" href="https://minio.lf.lan/browser/kb-public/general-knowledge">Open in MinIO</a>
     </div>
-    <div class="footer-contrib">Thanks to <a href="https://www.linkedin.com/in/sebastianbecke/" target="_blank" rel="noreferrer">Sebastian Becker</a></div>
-    <div class="footer-right">TechUties VM &mdash; Private AI Platform</div>
-  </div>
-
-</div>
+    <ul class="vault-list" id="vault-list"></ul>
+    <p class="check-empty" id="vault-empty" hidden>Nothing is in the file vault yet.</p>
+    <p class="meta" id="vault-error" hidden></p>
+  </section>
+</main>
 
 <script>
 const SERVICES = [
@@ -639,6 +1514,7 @@ const SERVICES = [
   {id:'n8n',     ctrl:'n8n'},
   {id:'pihole',  ctrl:'pihole'},
   {id:'ollama',  ctrl:'ollama'},
+  {id:'open-terminal', ctrl:'open-terminal'},
   {id:'minio',   ctrl:'minio'},
   {id:'mcp',     ctrl:'mcp-gateway'},
   {id:'langgraph',ctrl:'langgraph-supervisor'},
@@ -647,6 +1523,86 @@ const SERVICES = [
   {id:'affine',  ctrl:'affine'},
 ];
 const INTERNAL_CHIPS = ['postgres','redis'];
+
+/** Host suffix for subdomain links: lf.lan (+ aliases) or IPv4. */
+function publicHostSuffix() {
+  const h = (location.hostname || '').toLowerCase();
+  if (h === 'lf.lan' || h.endsWith('.lf.lan')) return 'lf.lan';
+  if (h === 'life.lan' || h.endsWith('.life.lan')) return 'life.lan';
+  if (h === 'lifeforge.lan' || h.endsWith('.lifeforge.lan')) return 'lifeforge.lan';
+  if (h === 'forge.lan' || h.endsWith('.forge.lan')) return 'forge.lan';
+  if (h === 'tu.lan' || h.endsWith('.tu.lan')) return 'tu.lan';
+  const apiMinio = h.match(/^api\.minio\.((?:\d{1,3}\.){3}\d{1,3})$/);
+  if (apiMinio) return apiMinio[1];
+  const brandedIp = h.match(/^(?:lf|life|lifeforge|forge|tu)\.((?:\d{1,3}\.){3}\d{1,3})$/);
+  if (brandedIp) return brandedIp[1];
+  const svcIp = h.match(/^(?:[a-z0-9-]+\.)?((?:\d{1,3}\.){3}\d{1,3})$/);
+  if (svcIp) return svcIp[1];
+  return h || 'lf.lan';
+}
+
+/** True when the landing page was opened via a bare IPv4 Host (no DNS name). */
+function isBareIpHost() {
+  return /^(?:\d{1,3}\.){3}\d{1,3}$/.test((location.hostname || '').toLowerCase());
+}
+
+/** Build https://[<sub>.]<suffix><path> from the browser's current host pattern.
+ *  Bare-IP landings cannot rely on oweb.<ip> DNS (Tailscale often uses public resolvers).
+ *  Open WebUI is also served on :8443 for any Host — use that for the oweb button. */
+function serviceUrl(subdomain, path) {
+  const suffix = publicHostSuffix();
+  const p = path || '/';
+  const pathPart = p.startsWith('/') ? p : '/' + p;
+  if (subdomain === 'oweb' && isBareIpHost()) {
+    return location.protocol + '//' + suffix + ':8443' + pathPart;
+  }
+  const host = subdomain ? (subdomain + '.' + suffix) : suffix;
+  return location.protocol + '//' + host + pathPart;
+}
+
+/** Rewrite hardcoded *.life.lan / *.tu.lan hrefs so current host pattern keeps working. */
+function rewriteHostDerivedLinks() {
+  document.querySelectorAll('a[href*=".tu.lan"], a[href*=".life.lan"], a[href*=".lf.lan"], a[href*=".lifeforge.lan"], a[href*=".forge.lan"]').forEach(a => {
+    try {
+      const u = new URL(a.getAttribute('href'), location.href);
+      const host = u.hostname.toLowerCase();
+      if (host === 'tu.lan' || host === 'life.lan' || host === 'lf.lan' || host === 'lifeforge.lan' || host === 'forge.lan') {
+        a.href = serviceUrl('', u.pathname + u.search + u.hash);
+        return;
+      }
+      const m = host.match(/^([a-z0-9-]+)\.(?:tu|life|lf|lifeforge|forge)\.lan$/);
+      if (m) {
+        a.href = serviceUrl(m[1], u.pathname + u.search + u.hash);
+        return;
+      }
+      if (/^api\.minio\.(?:tu|life|lf|lifeforge|forge)\.lan$/.test(host)) {
+        a.href = serviceUrl('api.minio', u.pathname + u.search + u.hash);
+      }
+    } catch (e) {}
+  });
+  document.querySelectorAll('.svc-url').forEach(el => {
+    const t = (el.textContent || '').trim();
+    const m = t.match(/^([a-z0-9-]+)\.(?:tu|life|lf|lifeforge)\.lan$/i);
+    if (m) {
+      if (m[1].toLowerCase() === 'oweb' && isBareIpHost()) {
+        el.textContent = publicHostSuffix() + ':8443';
+      } else {
+        el.textContent = m[1] + '.' + publicHostSuffix();
+      }
+    } else if (/^api\.minio\.(?:tu|life|lf|lifeforge)\.lan$/i.test(t)) {
+      el.textContent = 'api.minio.' + publicHostSuffix();
+    }
+  });
+  const kbMinio = document.getElementById('kb-link-minio');
+  const kbOweb = document.getElementById('kb-link-oweb');
+  if (kbMinio) kbMinio.href = serviceUrl('minio', '/browser/kb-public/general-knowledge');
+  if (kbOweb) kbOweb.href = serviceUrl('oweb', '/');
+  const vaultMinio = document.getElementById('vault-minio');
+  if (vaultMinio) vaultMinio.href = serviceUrl('minio', '/browser/kb-public/general-knowledge');
+  const mcpEl = document.getElementById('mcp-url');
+  if (mcpEl) mcpEl.textContent = serviceUrl('oweb', '/api/mcp/');
+}
+rewriteHostDerivedLinks();
 
 async function probe(url) {
   const t0 = performance.now();
@@ -703,14 +1659,28 @@ async function refreshServices() {
     if (ok) up++;
   });
 
-  document.getElementById('service-count').textContent = up + '/' + (SERVICES.length + INTERNAL_CHIPS.length);
+  const countEl = document.getElementById('service-count');
+  if (countEl) countEl.textContent = up + ' of ' + (SERVICES.length + INTERNAL_CHIPS.length);
 
-  if (full.external_ip||full.ip) document.getElementById('kpi-ext').textContent = full.external_ip||full.ip||'--';
   if (full.vm_ip) document.getElementById('kpi-vm').textContent = full.vm_ip;
   if (full.cpu_cores) document.getElementById('kpi-cpu').textContent = full.cpu_cores;
   if (full.memory_mb) document.getElementById('kpi-mem').textContent = full.memory_mb.used+'/'+full.memory_mb.total+' MB';
   if (full.disk_mb) document.getElementById('kpi-disk').textContent = full.disk_mb.used+'/'+full.disk_mb.total+' MB';
   document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+  const ssoHint = document.getElementById('assistant-sso-hint');
+  if (ssoHint) ssoHint.hidden = !!full.pocket_id;
+  const authLink = document.getElementById('assistant-sso-link');
+  // First account must use /setup (open signup is disabled by default). After setup,
+  // Pocket ID redirects /setup away; returning users sign in via OIDC /login.
+  if (authLink && full.services && full.services.auth) {
+    const base = String(full.services.auth).replace(/\/$/, '');
+    authLink.href = base + '/setup';
+  }
+  const chatLink = document.getElementById('assistant-open-full');
+  if (chatLink && full.services && full.services.openwebui) {
+    chatLink.href = full.services.openwebui;
+  }
+  syncHouseGroups();
 }
 
 async function refreshUpdates() {
@@ -749,9 +1719,13 @@ async function refreshAnnouncements() {
     const data = await fetch('/status/announcements').then(r=>r.ok?r.json():{});
     announcements = data.announcements || [];
   } catch(e) {
-    announcements = [{title:'System Running', message:'Welcome to TechUties VM.', type:'info', timestamp:new Date().toISOString()}];
+    announcements = [{title:'System Running', message:'Welcome to LifeForge.', type:'info', timestamp:new Date().toISOString()}];
   }
   renderAnnouncements();
+}
+
+function escapeHtml(v) {
+  return String(v==null?'':v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 }
 
 function renderAnnouncements() {
@@ -761,9 +1735,9 @@ function renderAnnouncements() {
   list.innerHTML = '';
   announcements.forEach(a => {
     const li = document.createElement('div');
-    li.className = 'ann-item ann-'+(a.type||'info');
+    li.className = 'ann-item ann-'+String(a.type||'info').replace(/[^a-z0-9_-]/gi,'');
     const ago = timeAgo(a.timestamp);
-    li.innerHTML = '<div class="ann-title">'+a.title+'</div><div class="ann-meta">'+ago+'</div><div class="ann-msg">'+a.message+'</div>';
+    li.innerHTML = '<div class="ann-title">'+escapeHtml(a.title)+'</div><div class="ann-meta">'+escapeHtml(ago)+'</div><div class="ann-msg">'+escapeHtml(a.message)+'</div>';
     list.appendChild(li);
   });
   if (count) {
@@ -794,11 +1768,11 @@ function showNotification(message, type='info', progress=null, persistent=false)
   if (persistent) n.setAttribute('data-persistent','true');
   let pHtml = '';
   if (progress !== null) {
-    pHtml = '<div class="notification-progress"><div class="notification-progress-bar"><div class="notification-progress-fill" style="width:'+progress+'%"></div></div><div class="notification-progress-text">'+progress+'%</div></div>';
+    pHtml = '<div class="notification-progress"><div class="notification-progress-bar"><div class="notification-progress-fill" style="width:'+(Number(progress)||0)+'%"></div></div><div class="notification-progress-text">'+(Number(progress)||0)+'%</div></div>';
   }
   const icon = type==='success'?'&#10003;':type==='error'?'&#10007;':'&#8505;';
   const label = type==='success'?'Success':type==='error'?'Error':'Info';
-  n.innerHTML = '<div class="notification-header"><div class="notification-icon '+type+'">'+icon+'</div><div class="notification-title">'+label+'</div></div><div class="notification-message">'+message+'</div>'+pHtml;
+  n.innerHTML = '<div class="notification-header"><div class="notification-icon '+type+'">'+icon+'</div><div class="notification-title">'+label+'</div></div><div class="notification-message">'+escapeHtml(message)+'</div>'+pHtml;
   document.body.appendChild(n);
   setTimeout(()=>n.classList.add('show'), 50);
   if (!persistent) setTimeout(()=>{n.classList.remove('show');setTimeout(()=>n.remove(),300);},3000);
@@ -844,7 +1818,7 @@ async function controlService(service, action) {
       if (r.status === 403) {
         showNotification('Access denied: your IP is not on the allowlist. Save your control token, reload the page, then try again.','error');
       } else if (r.status === 401) {
-        showNotification('Invalid control token. Paste the CONTROL_TOKEN from .env and click Save.','error');
+        showNotification('Invalid control token. The control token was not accepted. Save it under Access.','error');
       } else {
         showNotification('Failed: '+body,'error');
       }
@@ -878,9 +1852,26 @@ function resetButtons(id) {
 async function saveToken() {
   const v = document.getElementById('control-token-input').value.trim();
   localStorage.setItem('control-token', v);
-  showNotification('Token saved','success');
-  await allowlistAutoEnroll();
+  if (!v) {
+    showNotification('Save the control token under Access first.','error');
+    return;
+  }
+  showNotification('Token saved — enrolling this IP…','success');
+  const enroll = await allowlistAutoEnroll();
+  if (enroll && enroll.ok) {
+    if (enroll.changed) {
+      showNotification('IP enrolled: '+(enroll.added||'ok')+'. You can start/stop services now.','success');
+    } else if (enroll.authorized === false) {
+      // IP already allowlisted, but helper did not accept the token.
+      showNotification('Your IP is already allowlisted, but the token was not accepted. Check the control token.','error');
+    } else {
+      showNotification('Token OK. Your IP is already allowlisted.','success');
+    }
+  } else {
+    showNotification((enroll && enroll.error) || 'Could not enroll IP. Check token, or run ./lifeforge.sh whitelist-add <ip> on the host.','error');
+  }
   refreshAllowlist();
+  refreshPublishedApps();
 }
 
 async function fetchAllowlist() {
@@ -897,10 +1888,17 @@ function renderAllowlist(ips) {
   (ips||[]).forEach(ip => {
     const row = document.createElement('div');
     row.className = 'allowlist-item';
-    row.innerHTML = '<span>'+ip+'</span><button class="btn" style="font-size:11px;padding:3px 8px;" onclick="removeIP(\''+ip+'\')">Remove</button>';
+    const span = document.createElement('span');
+    span.textContent = ip;
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.cssText = 'font-size:11px;padding:3px 8px;';
+    btn.textContent = 'Remove';
+    btn.onclick = () => removeIP(ip);
+    row.append(span, btn);
     el.appendChild(row);
   });
-  if (!(ips||[]).length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 0;">No IPs. First visitor auto-enrolls.</div>'; }
+  if (!(ips||[]).length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Empty allowlist. Add via CLI or save token to self-enroll.</div>'; }
 }
 
 async function refreshAllowlist() {
@@ -937,21 +1935,1537 @@ async function allowlistAutoEnroll() {
   const token = localStorage.getItem('control-token')||'';
   const headers = token ? {'X-Control-Token': token} : {};
   const deadline = Date.now()+15000; let delay=500;
+  let lastErr = null;
   while (Date.now()<deadline) {
     try {
       const r = await fetch('/whitelist/auto', {cache:'no-store', headers});
-      if (!r.ok) continue;
-      const d = await r.json();
-      if (d.changed) return;
-      if ((d.ips||[]).length) return;
-    } catch(e){}
+      const d = await r.json().catch(()=>({}));
+      if (r.ok && d.ok) return d;
+      lastErr = d.error || ('HTTP '+r.status);
+      // With a token, a failed enroll is definitive (do not spin on empty-list bootstrap).
+      // 401/403 (missing/bad token on an initialized allowlist) is also definitive.
+      if (token || r.status===401 || r.status===403) return {ok:false, error:lastErr};
+    } catch(e){ lastErr = e.message || String(e); }
     await new Promise(r=>setTimeout(r,delay)); delay=Math.min(3000,delay*1.6);
+  }
+  return {ok:false, error:lastErr || 'timeout'};
+}
+
+function formatBytes(n) {
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1048576) return (n/1024).toFixed(1) + ' KB';
+  return (n/1048576).toFixed(1) + ' MB';
+}
+
+async function refreshKnowledge() {
+  const badge = document.getElementById('badge-knowledge');
+  const filesEl = document.getElementById('kb-files');
+  const emptyEl = document.getElementById('kb-empty');
+  const errEl = document.getElementById('kb-error');
+  try {
+    const r = await fetch('/status/knowledge');
+    const data = await r.json().catch(() => ({}));
+    const ok = !!data.ok;
+    if (badge) {
+      badge.className = ok ? 'badge badge-ok' : 'badge badge-err';
+      badge.textContent = ok ? 'available' : 'unavailable';
+    }
+    const pathEl = document.getElementById('kb-path');
+    if (pathEl && data.path) pathEl.textContent = data.path;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('kb-doc-count', data.doc_count != null ? data.doc_count : '--');
+    setTxt('kb-obj-count', data.object_count != null ? data.object_count : '--');
+    setTxt('kb-source', data.source || '--');
+    setTxt('kb-mirror-count', data.mirror_count != null ? data.mirror_count : '--');
+    if (data.links) {
+      const aMinio = document.getElementById('kb-link-minio');
+      const aOweb = document.getElementById('kb-link-oweb');
+      if (aMinio && data.links.minio_browser) aMinio.href = data.links.minio_browser;
+      if (aOweb && data.links.openwebui) aOweb.href = data.links.openwebui;
+    }
+    const docs = data.documents || [];
+    if (filesEl) {
+      filesEl.innerHTML = '';
+      if (docs.length) {
+        filesEl.style.display = 'block';
+        docs.slice(0, 12).forEach(d => {
+          const row = document.createElement('div');
+          row.className = 'kb-file';
+          row.innerHTML = '<span class="kb-file-name" title="'+escapeHtml(d.key||d.name||'')+'">'+escapeHtml(d.name||d.key||'')+'</span>'
+            + '<span class="kb-file-size">'+escapeHtml(formatBytes(d.size))+'</span>';
+          filesEl.appendChild(row);
+        });
+        if (emptyEl) emptyEl.style.display = 'none';
+      } else {
+        filesEl.style.display = 'none';
+        if (emptyEl) emptyEl.style.display = ok ? 'block' : 'none';
+      }
+    }
+    if (errEl) {
+      if (!ok && data.error) {
+        errEl.style.display = 'block';
+        errEl.textContent = 'Knowledge status: ' + data.error;
+      } else {
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+      }
+    }
+  } catch (e) {
+    if (badge) { badge.className = 'badge badge-err'; badge.textContent = 'error'; }
+    if (errEl) { errEl.style.display = 'block'; errEl.textContent = 'Failed to load knowledge status'; }
   }
 }
 
-function refreshAll() { refreshServices(); refreshUpdates(); refreshAnnouncements(); checkPDF(); }
+function composeSentence(due, unseen, nextTitle, notifyOn) {
+  if (due > 0 && unseen > 0) {
+    const task = due === 1
+      ? (nextTitle ? (nextTitle + ' is due') : 'One task is due')
+      : (due + ' tasks are due');
+    const mail = unseen === 1 ? 'a letter is waiting' : (unseen + ' letters are waiting');
+    return task + ', and ' + mail + '.';
+  }
+  if (due === 1) {
+    return nextTitle
+      ? (nextTitle + ' is due. The rest of the day can wait.')
+      : 'One task is due. The rest of the day can wait.';
+  }
+  if (due > 1) {
+    return nextTitle
+      ? (due + ' tasks are due. ' + nextTitle + ' is first.')
+      : (due + ' tasks are due. The rest can wait.');
+  }
+  if (unseen === 1) return 'A letter is waiting for you.';
+  if (unseen > 1) return unseen + ' letters are waiting for you.';
+  if (notifyOn) return 'The day is clear. I will let you know if something arrives.';
+  return 'The day is clear.';
+}
+
+function composeStrip(nextTitle, unseen, tunnel) {
+  let lead = nextTitle ? ('Next is ' + nextTitle) : 'Nothing is due';
+  if (unseen === 1) lead += ', one letter unseen';
+  else if (unseen > 1) lead += ', ' + unseen + ' letters unseen';
+  return lead + '. ' + tunnel + '.';
+}
+
+async function tunnelPhrase() {
+  try {
+    const r = await fetch('/status/full', { cache: 'no-store' });
+    if (!r.ok) return 'Home network';
+    const d = await r.json();
+    const vpn = d.vpn || {};
+    return vpn.provider_up ? 'Internet via Proton' : 'Home network';
+  } catch (e) {
+    return 'Home network';
+  }
+}
+
+const TODAY_CAP = 12;
+let askDraftText = '';
+const askThread = [];
+let askSending = false;
+let askRecorder = null;
+let askRecordTimer = 0;
+let askMicDiscard = false;
+let askSpeakGen = 0;
+
+function taskState(dueIso, now) {
+  if (!dueIso) return 'upcoming';
+  const due = new Date(dueIso);
+  if (Number.isNaN(due.getTime())) return 'upcoming';
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const a = day(due);
+  const b = day(now || new Date());
+  if (a < b) return 'overdue';
+  if (a === b) return 'today';
+  return 'upcoming';
+}
+
+function dueLabel(state, dueIso) {
+  const word = state === 'overdue' ? 'Overdue' : (state === 'today' ? 'Today' : 'Upcoming');
+  if (!dueIso) return word;
+  const due = new Date(dueIso);
+  if (Number.isNaN(due.getTime())) return word;
+  const date = due.toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const hasTime = due.getHours() !== 0 || due.getMinutes() !== 0;
+  if (state === 'today') {
+    if (!hasTime) return 'Today';
+    return 'Today · ' + due.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+  return word + ' · ' + date;
+}
+
+function suggestAction(title, hinted) {
+  if (hinted === 'email' || hinted === 'ask') return hinted;
+  const t = String(title || '').toLowerCase();
+  if (/email|e-mail|reply|respond|write to|send |mail|landlord|invoice|letter|message/.test(t)) return 'email';
+  return 'ask';
+}
+
+function classifyTodayItems(data) {
+  const raw = (data && (data.items || data.tasks)) || [];
+  const now = new Date();
+  const rank = { overdue: 0, today: 1, upcoming: 2 };
+  return raw.map(t => {
+    const due = t.due || t.dueDate || null;
+    const title = t.title ? String(t.title) : 'Untitled';
+    return {
+      id: t.id,
+      title: title,
+      due: due,
+      state: taskState(due, now),
+      suggested: suggestAction(title, t.suggested_action),
+    };
+  }).filter(t => t.title).sort((a, b) => {
+    const byState = rank[a.state] - rank[b.state];
+    if (byState) return byState;
+    return String(a.due || '').localeCompare(String(b.due || ''));
+  });
+}
+
+function emailHref(task) {
+  const title = task.title || 'Task';
+  const when = task.due ? dueLabel(task.state, task.due) : 'no date';
+  const subject = 'Please complete: ' + title;
+  const body = 'Please complete this task.\n\n' + title + '\nDue: ' + when + '\n\nThank you.';
+  return 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
+
+function askPromptFor(task) {
+  const title = task.title || 'this task';
+  const when = task.due ? dueLabel(task.state, task.due) : 'no due date';
+  return 'Help me finish this task: “' + title + '”. It is ' + when + '. Tell me the next concrete step, and draft anything I should send.';
+}
+
+function tasksHomeHref(data) {
+  if (data && data.links && data.links.tasks) return data.links.tasks;
+  return serviceUrl('tasks', '/');
+}
+
+function paintAskDraft() {
+  const box = document.getElementById('ask-draft');
+  const text = document.getElementById('ask-draft-text');
+  if (!box || !text) return;
+  if (!askDraftText) {
+    box.hidden = true;
+    text.textContent = '';
+    return;
+  }
+  text.textContent = askDraftText;
+  box.hidden = false;
+}
+
+function fillAskComposer(text) {
+  const input = document.getElementById('ask-input');
+  if (!input) return;
+  input.value = text || '';
+  input.focus();
+}
+
+function clearAskDraft() {
+  const input = document.getElementById('ask-input');
+  if (input && askDraftText && input.value === askDraftText) input.value = '';
+  askDraftText = '';
+  paintAskDraft();
+}
+
+function openAskDraft(prompt) {
+  askDraftText = String(prompt || '');
+  showSurface('ask');
+  paintAskDraft();
+  fillAskComposer(askDraftText);
+}
+
+function openAskBlank() {
+  clearAskDraft();
+  showSurface('ask');
+  const input = document.getElementById('ask-input');
+  if (input) input.focus();
+}
+
+function askStateCopy(error) {
+  if (error === 'offline') return 'The model gateway is not reachable.';
+  if (error === 'unauthorized') return 'The house key was refused.';
+  if (error === 'no_model') return 'Connect a model in House.';
+  return '';
+}
+
+function paintAskState(info) {
+  const el = document.getElementById('ask-state');
+  const text = document.getElementById('ask-state-text');
+  if (!el) return;
+  const copy = info && !info.ready ? askStateCopy(info.error) : '';
+  if (!copy) {
+    el.hidden = true;
+    return;
+  }
+  if (text) text.textContent = copy;
+  el.hidden = false;
+}
+
+const ASK_DID = ['Checked tasks', 'Marked done', 'Checked files'];
+
+function askDidLabels(actions) {
+  const out = [];
+  if (!Array.isArray(actions)) return out;
+  actions.forEach(label => {
+    if (ASK_DID.indexOf(label) !== -1 && out.indexOf(label) === -1) out.push(label);
+  });
+  return out;
+}
+
+function paintAskThread() {
+  const box = document.getElementById('ask-messages');
+  const waiting = document.getElementById('ask-waiting');
+  if (!box) return;
+  box.replaceChildren();
+  if (waiting) waiting.hidden = askThread.length > 0;
+  askThread.forEach(item => {
+    const p = document.createElement('p');
+    p.className = 'ask-line';
+    const who = document.createElement('span');
+    who.className = 'ask-line-who';
+    who.textContent = item.role === 'user' ? 'You' : 'LifeForge';
+    const body = document.createElement('span');
+    body.textContent = item.content;
+    p.append(who, body);
+    const did = askDidLabels(item.actions);
+    if (did.length) {
+      const note = document.createElement('span');
+      note.className = 'ask-did';
+      note.textContent = did.join(' · ');
+      p.appendChild(note);
+    }
+    box.appendChild(p);
+  });
+  const log = document.getElementById('ask-log');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+async function refreshAskReady() {
+  try {
+    const r = await fetch('/personal/chat', { cache: 'no-store' });
+    const data = await r.json().catch(() => ({}));
+    paintAskState(data.ok === false ? { ready: false, error: data.error || 'offline' } : data);
+  } catch (e) {
+    paintAskState({ ready: false, error: 'offline' });
+  }
+}
+
+function stopAskSpeech() {
+  askSpeakGen += 1;
+  if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+    window.speechSynthesis.cancel();
+  }
+}
+
+function speakAskReply(text) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') return;
+  const line = String(text || '').trim();
+  stopAskSpeech();
+  if (!line) return;
+  const gen = askSpeakGen;
+  const utter = new SpeechSynthesisUtterance(line);
+  setTimeout(() => {
+    if (gen !== askSpeakGen || !window.speechSynthesis) return;
+    window.speechSynthesis.speak(utter);
+  }, 60);
+}
+
+function showAskMicNote(text) {
+  const el = document.getElementById('ask-mic-note');
+  if (!el) return;
+  const line = String(text || '');
+  el.textContent = line;
+  el.hidden = !line;
+}
+
+function paintAskMic(recording) {
+  const btn = document.getElementById('ask-mic');
+  if (!btn) return;
+  btn.classList.toggle('is-recording', !!recording);
+  btn.setAttribute('aria-pressed', recording ? 'true' : 'false');
+  btn.setAttribute('aria-label', recording ? 'Stop recording' : 'Record a message');
+  btn.textContent = recording ? 'Stop' : 'Mic';
+}
+
+function askAudioName(type) {
+  const t = String(type || '').toLowerCase();
+  if (t.indexOf('mp4') !== -1 || t.indexOf('m4a') !== -1 || t.indexOf('aac') !== -1) return 'audio.mp4';
+  if (t.indexOf('wav') !== -1) return 'audio.wav';
+  if (t.indexOf('ogg') !== -1) return 'audio.ogg';
+  return 'audio.webm';
+}
+
+function askRecorderMime() {
+  if (typeof MediaRecorder !== 'function' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  for (let i = 0; i < types.length; i += 1) {
+    if (MediaRecorder.isTypeSupported(types[i])) return types[i];
+  }
+  return '';
+}
+
+function askPriorMessages() {
+  return askThread
+    .filter(item => !item.error && (item.role === 'user' || item.role === 'assistant'))
+    .slice(-12)
+    .map(item => ({ role: item.role, content: item.content }));
+}
+
+function stopAskMic(discard) {
+  if (!askRecorder || askRecorder.state === 'inactive') return;
+  askMicDiscard = !!discard;
+  try { askRecorder.stop(); } catch (e) { askMicDiscard = false; }
+}
+
+async function sendAskVoice(blob, type) {
+  if (!blob || !blob.size || askSending) {
+    if (askSending) showAskMicNote('Wait for the reply, then try the microphone again.');
+    return;
+  }
+  askSending = true;
+  showAskMicNote('');
+  const sendBtn = document.getElementById('ask-send');
+  const micBtn = document.getElementById('ask-mic');
+  const input = document.getElementById('ask-input');
+  if (sendBtn) sendBtn.disabled = true;
+  if (micBtn) micBtn.disabled = true;
+  const body = new FormData();
+  body.append('audio', blob, askAudioName(type));
+  body.append('messages', JSON.stringify(askPriorMessages()));
+  try {
+    const r = await fetch('/personal/ask/voice', { method: 'POST', body: body });
+    const data = await r.json().catch(() => ({}));
+    const transcript = String(data.transcript || '').trim();
+    if (transcript) askThread.push({ role: 'user', content: transcript });
+    if (!r.ok || !data.ok) {
+      const error = data.error || 'transcription_failed';
+      if (error === 'no_model' || error === 'offline' || error === 'unauthorized') {
+        paintAskState({ ready: false, error: error });
+      }
+      const quiet = error === 'empty_transcript' || error === 'transcription_unavailable'
+        || error === 'unsupported_audio' || error === 'too_large' || error === 'invalid_audio';
+      if (quiet) showAskMicNote(data.message || 'Voice could not be used.');
+      else {
+        askThread.push({
+          role: 'assistant',
+          content: data.message || 'The reply did not come back.',
+          error: true,
+        });
+      }
+    } else {
+      const reply = data.message && data.message.content ? data.message.content : '';
+      askThread.push({
+        role: 'assistant',
+        content: reply || 'The reply was empty.',
+        actions: askDidLabels(data.actions),
+      });
+      paintAskState({ ready: true });
+      showAskMicNote('');
+      if (reply) speakAskReply(reply);
+    }
+  } catch (e) {
+    paintAskState({ ready: false, error: 'offline' });
+    askThread.push({ role: 'assistant', content: 'The house could not be reached.', error: true });
+  } finally {
+    askSending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    if (micBtn) micBtn.disabled = false;
+    paintAskThread();
+    if (input) input.focus();
+  }
+}
+
+async function toggleAskMic() {
+  if (askRecorder && askRecorder.state === 'recording') {
+    stopAskMic(false);
+    return;
+  }
+  if (askSending) return;
+  stopAskSpeech();
+  showAskMicNote('');
+  if (!window.isSecureContext) {
+    showAskMicNote('Voice needs a secure page.');
+    return;
+  }
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function' || typeof MediaRecorder !== 'function') {
+    showAskMicNote('This browser cannot record on this page.');
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    const name = e && e.name;
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+      showAskMicNote('Microphone permission was denied.');
+    } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+      showAskMicNote('No microphone was found.');
+    } else {
+      showAskMicNote('The microphone could not be opened.');
+    }
+    return;
+  }
+  const mime = askRecorderMime();
+  let rec;
+  try {
+    rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+  } catch (e) {
+    stream.getTracks().forEach(track => track.stop());
+    showAskMicNote('This browser cannot record on this page.');
+    return;
+  }
+  const chunks = [];
+  rec.ondataavailable = (ev) => {
+    if (ev.data && ev.data.size) chunks.push(ev.data);
+  };
+  rec.onstop = () => {
+    if (askRecordTimer) clearTimeout(askRecordTimer);
+    askRecordTimer = 0;
+    stream.getTracks().forEach(track => track.stop());
+    const discard = askMicDiscard;
+    askMicDiscard = false;
+    askRecorder = null;
+    paintAskMic(false);
+    if (discard) return;
+    const type = rec.mimeType || mime || 'audio/webm';
+    const blob = new Blob(chunks, { type: type });
+    if (!blob.size) {
+      showAskMicNote('The recording was empty.');
+      return;
+    }
+    sendAskVoice(blob, type);
+  };
+  askMicDiscard = false;
+  askRecorder = rec;
+  try {
+    rec.start();
+  } catch (e) {
+    askRecorder = null;
+    stream.getTracks().forEach(track => track.stop());
+    showAskMicNote('This browser cannot record on this page.');
+    return;
+  }
+  paintAskMic(true);
+  askRecordTimer = setTimeout(() => stopAskMic(false), 60000);
+}
+
+async function sendAsk(text) {
+  const content = String(text || '').trim();
+  if (!content || askSending) return;
+  stopAskSpeech();
+  askSending = true;
+  const sendBtn = document.getElementById('ask-send');
+  const micBtn = document.getElementById('ask-mic');
+  const input = document.getElementById('ask-input');
+  if (sendBtn) sendBtn.disabled = true;
+  if (micBtn && !(askRecorder && askRecorder.state === 'recording')) micBtn.disabled = true;
+  askThread.push({ role: 'user', content: content });
+  if (input) input.value = '';
+  paintAskThread();
+  const messages = askThread
+    .filter(item => !item.error && (item.role === 'user' || item.role === 'assistant'))
+    .slice(-12)
+    .map(item => ({ role: item.role, content: item.content }));
+  try {
+    const r = await fetch('/personal/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: messages }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.ok) {
+      const error = data.error || 'model_error';
+      if (error === 'no_model' || error === 'offline' || error === 'unauthorized') {
+        paintAskState({ ready: false, error: error });
+      }
+      askThread.push({
+        role: 'assistant',
+        content: data.message || 'The reply did not come back.',
+        error: true,
+      });
+    } else {
+      const reply = data.message && data.message.content ? data.message.content : '';
+      askThread.push({
+        role: 'assistant',
+        content: reply || 'The reply was empty.',
+        actions: askDidLabels(data.actions),
+      });
+      paintAskState({ ready: true });
+    }
+  } catch (e) {
+    paintAskState({ ready: false, error: 'offline' });
+    askThread.push({ role: 'assistant', content: 'The house could not be reached.', error: true });
+  } finally {
+    askSending = false;
+    if (sendBtn) sendBtn.disabled = false;
+    const micBtn = document.getElementById('ask-mic');
+    if (micBtn && !(askRecorder && askRecorder.state === 'recording')) micBtn.disabled = false;
+    paintAskThread();
+    if (input) input.focus();
+  }
+}
+
+function openHouseConnect() {
+  showSurface('house');
+  const group = document.getElementById('house-connections');
+  if (group) group.open = true;
+  const connect = document.getElementById('connect-ai');
+  if (connect && connect.scrollIntoView) connect.scrollIntoView({ block: 'start' });
+}
+
+function vaultFileHref(data, doc) {
+  const browser = data && data.links && data.links.minio_browser;
+  const fallback = serviceUrl('minio', '/browser/kb-public/general-knowledge');
+  if (!browser) return fallback;
+  const base = String(browser).replace(/\/$/, '');
+  const prefix = String((data && data.prefix) || 'general-knowledge/').replace(/^\/+|\/+$/g, '');
+  let rel = String((doc && (doc.key || doc.name)) || '');
+  if (prefix && rel.indexOf(prefix + '/') === 0) rel = rel.slice(prefix.length + 1);
+  if (!rel || rel === prefix) return base;
+  return base + '/' + rel.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+}
+
+async function refreshVault() {
+  const list = document.getElementById('vault-list');
+  const empty = document.getElementById('vault-empty');
+  const err = document.getElementById('vault-error');
+  const folder = document.getElementById('vault-minio');
+  if (!list) return;
+  try {
+    const r = await fetch('/status/knowledge', { cache: 'no-store' });
+    const data = await r.json().catch(() => ({}));
+    if (folder && data.links && data.links.minio_browser) folder.href = data.links.minio_browser;
+    const docs = Array.isArray(data.documents) ? data.documents : [];
+    list.replaceChildren();
+    docs.forEach(doc => {
+      const name = doc && (doc.name || doc.key);
+      if (!name) return;
+      const li = document.createElement('li');
+      li.className = 'vault-item';
+      const title = document.createElement('p');
+      title.className = 'vault-name';
+      title.textContent = String(name).split('/').pop();
+      const link = document.createElement('a');
+      link.className = 'vault-open';
+      link.href = vaultFileHref(data, doc);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Open in MinIO';
+      li.append(title, link);
+      list.appendChild(li);
+    });
+    const shown = list.children.length;
+    if (empty) empty.hidden = shown > 0 || !data.ok;
+    if (err) {
+      err.hidden = !!data.ok || shown > 0;
+      err.textContent = data.ok || shown > 0 ? '' : 'The file vault cannot be read right now.';
+    }
+  } catch (e) {
+    if (empty) empty.hidden = true;
+    if (err) {
+      err.hidden = false;
+      err.textContent = 'The file vault cannot be read right now.';
+    }
+  }
+}
+
+function taskAction(label, primary) {
+  const el = document.createElement(label === 'Email' ? 'a' : 'button');
+  el.className = 'check-act' + (primary ? ' is-primary' : '');
+  el.textContent = label;
+  if (label !== 'Email') el.type = 'button';
+  return el;
+}
+
+function taskRow(task, canComplete) {
+  const tr = document.createElement('tr');
+  const tdTask = document.createElement('td');
+  const title = document.createElement('p');
+  title.className = 'check-title';
+  title.textContent = task.title;
+  const due = document.createElement('p');
+  due.className = 'check-due' + (task.state === 'overdue' ? ' is-overdue' : '');
+  due.textContent = dueLabel(task.state, task.due);
+  tdTask.append(title, due);
+
+  const tdAct = document.createElement('td');
+  const acts = document.createElement('div');
+  acts.className = 'check-actions';
+  const ask = taskAction('Ask', task.suggested !== 'email');
+  ask.addEventListener('click', () => openAskDraft(askPromptFor(task)));
+  const email = taskAction('Email', task.suggested === 'email');
+  email.href = emailHref(task);
+  if (task.suggested === 'email') acts.append(email, ask);
+  else acts.append(ask, email);
+  if (canComplete && task.id != null && task.id !== '') {
+    const done = taskAction('Done', false);
+    done.addEventListener('click', () => completeTodayTask(task.id, done));
+    acts.append(done);
+  }
+  tdAct.append(acts);
+  tr.append(tdTask, tdAct);
+  return tr;
+}
+
+function renderTodayList(data) {
+  const table = document.getElementById('today-list');
+  const body = document.getElementById('today-list-body');
+  const empty = document.getElementById('today-list-empty');
+  const more = document.getElementById('today-list-more');
+  if (!body) return [];
+  const items = classifyTodayItems(data);
+  const shown = items.slice(0, TODAY_CAP);
+  const rest = items.length - shown.length + (data && Number(data.more_count) > 0 ? Number(data.more_count) : 0);
+  body.replaceChildren();
+  if (!shown.length) {
+    if (table) table.hidden = true;
+    if (empty) {
+      empty.hidden = false;
+      if (!data || !data.vikunja_up) empty.textContent = 'Tasks are not connected.';
+      else if (!data.can_complete) empty.textContent = 'Tasks need a first sign-in.';
+      else empty.textContent = 'Nothing due.';
+    }
+  } else {
+    if (table) table.hidden = false;
+    if (empty) empty.hidden = true;
+    const canComplete = !!(data && data.can_complete);
+    shown.forEach(task => body.appendChild(taskRow(task, canComplete)));
+  }
+  if (more) {
+    more.replaceChildren();
+    if (rest > 0) {
+      const a = document.createElement('a');
+      a.href = tasksHomeHref(data);
+      a.textContent = rest === 1 ? '1 more in Tasks' : (rest + ' more in Tasks');
+      more.appendChild(a);
+      more.hidden = false;
+    } else {
+      more.hidden = true;
+    }
+  }
+  return items;
+}
+
+async function completeTodayTask(id, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/personal/tasks/' + encodeURIComponent(id) + '/done', { method: 'POST' });
+    if (!r.ok) throw new Error('done');
+    refreshToday();
+  } catch (e) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Try again';
+    }
+  }
+}
+
+async function refreshToday() {
+  const briefEl = document.getElementById('today-brief');
+  const dueLine = document.getElementById('today-due');
+  const notifyLine = document.getElementById('today-notify');
+  const nextLine = document.getElementById('today-line-next');
+  const openTasks = document.getElementById('today-open-tasks');
+  const openChat = document.getElementById('today-open-chat');
+  const clearCard = document.getElementById('today-clear');
+  const tasksWhy = document.getElementById('today-tasks-why');
+  const inboxWhy = document.getElementById('today-inbox-why');
+  const offlineEl = document.getElementById('today-offline');
+  let data = null;
+  try {
+    data = await fetch('/status/today').then(r => r.ok ? r.json() : null).catch(() => null);
+  } catch (e) { data = null; }
+  let unseen = 0;
+  try {
+    const inbox = await fetch('/personal/inbox', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (inbox && inbox.unseen_count != null) unseen = Number(inbox.unseen_count) || 0;
+    const nav = document.getElementById('inbox-nav-count');
+    if (nav) {
+      nav.hidden = unseen < 1;
+      nav.textContent = unseen ? String(unseen) : '';
+    }
+    const inboxCard = document.getElementById('today-open-inbox');
+    if (inboxCard) inboxCard.hidden = unseen < 1;
+  } catch (e) {}
+  const items = renderTodayList(data);
+  const dueNow = items.filter(t => t.state === 'overdue' || t.state === 'today');
+  const due = dueNow.length;
+  const nextTitle = dueNow[0] && dueNow[0].title ? dueNow[0].title : '';
+  const notifyOn = !!(data && data.notify_ok);
+  const up = !!(data && (data.vikunja_up || data.ntfy_up));
+  if (offlineEl) { offlineEl.hidden = true; offlineEl.textContent = 'Tasks are not connected.'; }
+  if (dueLine) {
+    if (!data || !up) dueLine.textContent = 'Tasks are quiet right now.';
+    else if (!data.auth_configured) dueLine.textContent = 'Tasks need a first sign-in.';
+    else if (due === 0) dueLine.textContent = 'No tasks due.';
+    else if (due === 1) dueLine.textContent = 'One task is due.';
+    else dueLine.textContent = due + ' tasks are due.';
+  }
+  if (notifyLine) {
+    if (unseen === 1) notifyLine.textContent = 'One unseen letter.';
+    else if (unseen > 1) notifyLine.textContent = unseen + ' unseen letters.';
+    else if (notifyOn) notifyLine.textContent = 'Notifications are on.';
+    else notifyLine.textContent = 'No notifications waiting.';
+  }
+  if (nextLine) nextLine.textContent = nextTitle ? ('Next: ' + nextTitle) : 'Nothing lined up next.';
+  if (briefEl) briefEl.textContent = composeSentence(due, unseen, nextTitle, notifyOn && due === 0 && unseen === 0);
+  if (tasksWhy) {
+    tasksWhy.textContent = nextTitle
+      ? nextTitle
+      : (due === 1 ? 'One task is due.' : due + ' tasks are due.');
+  }
+  if (inboxWhy) {
+    inboxWhy.textContent = unseen === 1 ? 'One letter is unseen.' : (unseen + ' letters are unseen.');
+  }
+  if (clearCard) clearCard.hidden = true;
+  if (openTasks) {
+    openTasks.href = tasksHomeHref(data);
+    openTasks.hidden = true;
+  }
+  if (openChat) { openChat.href = '#ask'; openChat.hidden = false; }
+}
+
+async function sendTestNotify() {
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) {
+    showNotification('Save the control token under Access before sending a test.', 'error');
+    return;
+  }
+  try {
+    const r = await fetch('/personal/notify-test', {
+      method: 'POST',
+      headers: { 'X-Control-Token': token, 'Content-Type': 'application/json' },
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.ok) {
+      showNotification('Test notification sent to topic ' + (data.topic || 'tu-personal') + '.', 'success');
+    } else {
+      showNotification(data.error || ('Notify failed (' + r.status + ')'), 'error');
+    }
+  } catch (e) {
+    showNotification('Could not reach notify endpoint.', 'error');
+  }
+}
+
+
+function vpnControlHeaders(extra) {
+  const token = localStorage.getItem('control-token') || '';
+  const h = Object.assign({ 'X-Control-Token': token }, extra || {});
+  return h;
+}
+
+async function refreshVpnConfigs() {
+  const listEl = document.getElementById('vpn-conf-list');
+  if (!listEl) return;
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) {
+    listEl.textContent = 'Save the control token under Access to manage configs.';
+    return;
+  }
+  try {
+    const r = await fetch('/personal/vpn/status', { headers: vpnControlHeaders(), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      listEl.textContent = 'Control token was not accepted.';
+      return;
+    }
+    if (!r.ok || !d.ok) {
+      listEl.textContent = d.error || 'Could not load configs.';
+      return;
+    }
+    const configs = d.configs || [];
+    if (!configs.length) {
+      listEl.textContent = 'No .conf files yet — upload a Proton WireGuard config.';
+      return;
+    }
+    listEl.innerHTML = configs.map(c => {
+      const tags = [];
+      if (c.active) tags.push('active');
+      if (c.primary) tags.push('primary');
+      if (c.valid === false) tags.push('invalid');
+      const meta = [c.endpoint || c.address || '', tags.join(', ')].filter(Boolean).join(' · ');
+      const name = String(c.name || '').replace(/[<>&"']/g, '');
+      return '<div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:4px 0; padding:6px 0; border-bottom:1px solid var(--border);">'
+        + '<span style="font-family:\'JetBrains Mono\',monospace;">' + name + '</span>'
+        + '<span style="color:var(--muted); font-size:11px;">' + meta + '</span>'
+        + '<span class="btn-group" style="margin-left:auto;">'
+        + '<button type="button" class="btn btn-accent" onclick="vpnActivateConf(\'' + name + '\')">Set active</button>'
+        + '<button type="button" class="btn" onclick="vpnDeleteConf(\'' + name + '\')">Remove</button>'
+        + '</span></div>';
+    }).join('');
+  } catch (e) {
+    listEl.textContent = 'Config list unavailable.';
+  }
+}
+
+async function vpnUploadConf() {
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) {
+    showNotification('Save the control token under Access first.', 'error');
+    return;
+  }
+  const input = document.getElementById('vpn-conf-file');
+  if (!input || !input.files || !input.files[0]) {
+    showNotification('Choose a .conf file first.', 'error');
+    return;
+  }
+  const fd = new FormData();
+  fd.append('file', input.files[0]);
+  try {
+    const r = await fetch('/personal/vpn/upload', { method: 'POST', headers: { 'X-Control-Token': token }, body: fd });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) {
+      showNotification('Uploaded ' + ((d.config && d.config.name) || 'config') + '.', 'success');
+      input.value = '';
+      refreshVpnConfigs();
+      refreshVpnDns();
+    } else {
+      showNotification(d.error || ('Upload failed (' + r.status + ')'), 'error');
+    }
+  } catch (e) {
+    showNotification('Upload request failed.', 'error');
+  }
+}
+
+async function vpnActivateConf(name) {
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) { showNotification('Save the control token under Access first.', 'error'); return; }
+  try {
+    const r = await fetch('/personal/vpn/activate', {
+      method: 'POST',
+      headers: vpnControlHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ name: name, primary: true }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) {
+      showNotification('Active: ' + name, 'success');
+      refreshVpnConfigs();
+      refreshVpnDns();
+    } else {
+      showNotification(d.error || 'Activate failed', 'error');
+    }
+  } catch (e) {
+    showNotification('Activate request failed.', 'error');
+  }
+}
+
+async function vpnDeleteConf(name) {
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) { showNotification('Save the control token under Access first.', 'error'); return; }
+  if (!confirm('Remove ' + name + ' from the VPN pool?')) return;
+  try {
+    const r = await fetch('/personal/vpn/delete', {
+      method: 'POST',
+      headers: vpnControlHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ name: name }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) {
+      showNotification('Removed ' + name, 'success');
+      refreshVpnConfigs();
+      refreshVpnDns();
+    } else {
+      showNotification(d.error || 'Remove failed', 'error');
+    }
+  } catch (e) {
+    showNotification('Remove request failed.', 'error');
+  }
+}
+
+function publishedAppHref(name) {
+  const safe = String(name || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+  const suffix = publicHostSuffix();
+  const ip = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(suffix);
+  const host = ip ? (safe + '.' + suffix) : (safe + '.lf.lan');
+  return 'https://' + host + '/';
+}
+
+async function refreshPublishedApps() {
+  const listEl = document.getElementById('publish-list');
+  if (!listEl) return;
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) {
+    listEl.textContent = 'Save the control token under Access to publish.';
+    return;
+  }
+  try {
+    const r = await fetch('/personal/publish', { headers: { 'X-Control-Token': token }, cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      listEl.textContent = 'Control token was not accepted.';
+      return;
+    }
+    if (!r.ok || !d.ok) {
+      listEl.textContent = d.error || 'Could not load published apps.';
+      return;
+    }
+    const apps = d.apps || [];
+    if (!apps.length) {
+      listEl.textContent = 'Nothing published.';
+      return;
+    }
+    listEl.innerHTML = apps.map(app => {
+      const name = String(app.name || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
+      const href = publishedAppHref(name);
+      const where = String((app.proxy_host || app.upstream || '') + ':' + (app.port == null ? '' : app.port));
+      return '<div class="allowlist-item">'
+        + '<a href="' + href + '">' + escapeHtml(href.replace(/\/$/, '')) + '</a>'
+        + '<span class="meta">' + escapeHtml(where) + '</span>'
+        + '<button type="button" class="listen" data-publish-remove="' + name + '">Remove</button>'
+        + '</div>';
+    }).join('');
+  } catch (e) {
+    listEl.textContent = 'Published apps unavailable.';
+  }
+}
+
+async function publishApp() {
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) {
+    showNotification('Save the control token under Access first.', 'error');
+    return;
+  }
+  const name = (document.getElementById('publish-name').value || '').trim().toLowerCase();
+  const port = (document.getElementById('publish-port').value || '').trim();
+  const upstream = (document.getElementById('publish-upstream').value || '').trim();
+  const btn = document.getElementById('publish-app-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/personal/publish', {
+      method: 'POST',
+      headers: { 'X-Control-Token': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, port: port, upstream: upstream }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok && d.app) {
+      showNotification('Published ' + publishedAppHref(d.app.name).replace(/\/$/, ''), 'success');
+      refreshPublishedApps();
+    } else {
+      showNotification(d.error || ('Publish failed (' + r.status + ')'), 'error');
+    }
+  } catch (e) {
+    showNotification('Publish request failed.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function removePublishedApp(name) {
+  const token = localStorage.getItem('control-token') || '';
+  if (!token) {
+    showNotification('Save the control token under Access first.', 'error');
+    return;
+  }
+  const input = document.getElementById('publish-name');
+  const chosen = String(name || (input && input.value) || '').trim().toLowerCase();
+  if (!chosen) {
+    showNotification('Enter the app name to remove.', 'error');
+    return;
+  }
+  if (!window.confirm('Remove ' + chosen + '.lf.lan?')) return;
+  const btn = document.getElementById('publish-remove-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch('/personal/publish/remove', {
+      method: 'POST',
+      headers: { 'X-Control-Token': token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: chosen }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok && d.ok) {
+      showNotification('Removed ' + chosen + '.lf.lan', 'success');
+      if (input && input.value.trim().toLowerCase() === chosen) input.value = '';
+      refreshPublishedApps();
+    } else {
+      showNotification(d.error || ('Remove failed (' + r.status + ')'), 'error');
+    }
+  } catch (e) {
+    showNotification('Remove request failed.', 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function initPublishApps() {
+  const pub = document.getElementById('publish-app-btn');
+  const rem = document.getElementById('publish-remove-btn');
+  const list = document.getElementById('publish-list');
+  const details = document.getElementById('publish-app');
+  if (pub) pub.addEventListener('click', () => publishApp());
+  if (rem) rem.addEventListener('click', () => removePublishedApp());
+  if (list) list.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-publish-remove]');
+    if (!btn) return;
+    removePublishedApp(btn.getAttribute('data-publish-remove') || '');
+  });
+  if (details) details.addEventListener('toggle', () => {
+    if (details.open) refreshPublishedApps();
+  });
+}
+
+async function refreshVpnDns() {
+  const exitEl = document.getElementById('vpn-exit-status');
+  const dnsEl = document.getElementById('vpn-dns-status');
+  const ipEl = document.getElementById('vpn-ts-ip');
+  const provEl = document.getElementById('vpn-provider-status');
+  const provIpEl = document.getElementById('vpn-provider-ip');
+  const activeEl = document.getElementById('vpn-active-conf');
+  const poolEl = document.getElementById('vpn-pool-size');
+  const healthyEl = document.getElementById('vpn-healthy');
+  const failEl = document.getElementById('vpn-last-failover');
+  if (!exitEl || !dnsEl || !ipEl) return;
+  try {
+    const r = await fetch('/status/full', { cache: 'no-store' });
+    const d = await r.json();
+    const vpn = d.vpn || {};
+    ipEl.textContent = vpn.tailscale_ip || '—';
+    if (provIpEl) provIpEl.textContent = vpn.provider_public_ip || '—';
+    if (activeEl) activeEl.textContent = vpn.vpn_active_conf || '—';
+    if (poolEl) poolEl.textContent = String(vpn.vpn_pool_size != null ? vpn.vpn_pool_size : 0);
+    if (healthyEl) {
+      if (vpn.vpn_healthy === true || vpn.provider_up) { healthyEl.textContent = 'yes'; healthyEl.style.color = 'var(--success)'; }
+      else { healthyEl.textContent = 'no'; healthyEl.style.color = 'var(--muted)'; }
+    }
+    if (failEl) failEl.textContent = vpn.vpn_last_failover_at || '—';
+    const advertised = !!vpn.exit_node_advertised;
+    const approved = !!vpn.exit_node_approved;
+    if (approved) { exitEl.textContent = 'approved'; exitEl.style.color = 'var(--success)'; }
+    else if (advertised) { exitEl.textContent = 'advertised (awaiting admin approve)'; exitEl.style.color = 'var(--warn)'; }
+    else if (vpn.tailscale_up) { exitEl.textContent = 'online (not advertising)'; exitEl.style.color = 'var(--warn)'; }
+    else { exitEl.textContent = 'Tailscale down / unknown'; exitEl.style.color = 'var(--error)'; }
+    if (provEl) {
+      const pst = vpn.provider_status || '';
+      if (vpn.provider_up) { provEl.textContent = 'connected'; provEl.style.color = 'var(--success)'; }
+      else if (pst === 'needs_credentials' || vpn.credentials_configured === false) {
+        provEl.textContent = vpn.vpn_credentials_from_files ? 'upload/start VPN' : 'upload .conf or add .env';
+        provEl.style.color = 'var(--warn)';
+      }
+      else if (vpn.gluetun_running) { provEl.textContent = pst || 'starting'; provEl.style.color = 'var(--warn)'; }
+      else { provEl.textContent = pst || 'stopped'; provEl.style.color = 'var(--muted)'; }
+    }
+    if (d.pihole === true || vpn.pihole_up === true) { dnsEl.textContent = 'up'; dnsEl.style.color = 'var(--success)'; }
+    else { dnsEl.textContent = 'down'; dnsEl.style.color = 'var(--error)'; }
+    const dns = d.dns || {};
+    const lfEl = document.getElementById('dns-lf-status');
+    const owebDnsEl = document.getElementById('dns-oweb-status');
+    const aliasEl = document.getElementById('dns-aliases-status');
+    const paint = (el, ok, okText, badText) => {
+      if (!el) return;
+      if (ok === true) { el.textContent = okText; el.style.color = 'var(--success)'; }
+      else if (ok === false) { el.textContent = badText; el.style.color = 'var(--error)'; }
+      else { el.textContent = '…'; el.style.color = 'var(--muted)'; }
+    };
+    paint(lfEl, dns.lf_ok, 'OK', 'fail');
+    paint(owebDnsEl, dns.oweb_ok, 'OK', 'fail');
+    paint(aliasEl, dns.aliases_ok, 'OK', 'fail');
+  } catch (e) {
+    exitEl.textContent = 'unavailable';
+    dnsEl.textContent = 'unavailable';
+    if (provEl) provEl.textContent = 'unavailable';
+    ['dns-lf-status','dns-oweb-status','dns-aliases-status'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = 'n/a'; el.style.color = 'var(--muted)'; }
+    });
+  }
+  refreshVpnConfigs();
+}
+
+async function refreshArtifacts() {
+  const tbody = document.getElementById('artifact-tbody');
+  const charts = document.getElementById('artifact-charts');
+  const meta = document.getElementById('artifact-meta');
+  if (!tbody || !charts) return;
+  try {
+    const r = await fetch('/assistant/artifacts', { cache: 'no-store' });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error('artifacts failed');
+    const rows = (d.table && d.table.rows) || [];
+    tbody.innerHTML = rows.map(row => {
+      const up = !!row.up;
+      return '<tr><td>' + String(row.service || '') + '</td><td style="color:' + (up ? 'var(--success)' : 'var(--error)') + '">' + (up ? 'yes' : 'no') + '</td><td>' + String(row.role || '') + '</td></tr>';
+    }).join('') || '<tr><td colspan="3">No rows</td></tr>';
+    charts.innerHTML = ((d.charts) || []).map(ch => {
+      const vals = ch.values || [];
+      const labels = ch.labels || [];
+      const max = Math.max(1, ...vals.map(Number));
+      const bars = labels.map((lab, i) => {
+        const v = Number(vals[i] || 0);
+        const pct = Math.max(2, Math.round((v / max) * 100));
+        return '<div class="chart-row"><span>' + lab + '</span><div class="chart-bar-track"><div class="chart-bar-fill" style="width:' + pct + '%"></div></div><span>' + v + '</span></div>';
+      }).join('');
+      return '<div class="chart-block"><div class="chart-title">' + (ch.title || ch.id) + (ch.unit ? ' (' + ch.unit + ')' : '') + '</div><div class="chart-bars">' + bars + '</div></div>';
+    }).join('');
+    if (meta) meta.textContent = 'Updated ' + new Date(d.generated_at || Date.now()).toLocaleTimeString() + ' · due tasks ' + ((d.today && d.today.due_count) != null ? d.today.due_count : '—');
+  } catch (e) {
+    tbody.innerHTML = '<tr><td colspan="3">Artifacts unavailable</td></tr>';
+    if (meta) meta.textContent = 'Could not load /assistant/artifacts';
+  }
+}
+
+
+function syncHouseGroups() {
+  const running = document.getElementById('house-running-grid');
+  const attention = document.getElementById('house-attention-grid');
+  const att = document.getElementById('house-attention');
+  const empty = document.getElementById('attention-empty');
+  if (!running || !attention) return;
+  document.querySelectorAll('.svc-card[data-svc]').forEach(card => {
+    const id = card.getAttribute('data-svc');
+    const badge = document.getElementById('badge-' + id);
+    const down = !!(badge && badge.classList.contains('badge-err'));
+    (down ? attention : running).appendChild(card);
+  });
+  const downCount = attention.querySelectorAll('.svc-card').length;
+  if (empty) empty.hidden = downCount > 0;
+  if (att && downCount > 0) att.open = true;
+}
+
+function showSurface(name, fromHash) {
+  const names = ['today', 'ask', 'inbox', 'house', 'vault'];
+  if (!names.includes(name)) name = 'today';
+  if (document.body.dataset.surface === 'ask' && name !== 'ask') {
+    stopAskMic(true);
+    stopAskSpeech();
+  }
+  document.querySelectorAll('[data-surface-panel]').forEach(panel => {
+    const on = panel.getAttribute('data-surface-panel') === name;
+    panel.hidden = !on;
+    if (on) {
+      panel.classList.remove('is-entering');
+      void panel.offsetWidth;
+      panel.classList.add('is-entering');
+    }
+  });
+  document.querySelectorAll('[data-go]').forEach(btn => {
+    if (btn.getAttribute('data-go') === name) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+  document.body.dataset.surface = name;
+  const titles = { today: 'Today', ask: 'Ask', inbox: 'Inbox', house: 'House', vault: 'Vault' };
+  document.title = titles[name] + ' · LifeForge';
+  if (name === 'ask') {
+    paintAskDraft();
+    refreshAskReady();
+    const input = document.getElementById('ask-input');
+    if (input) input.focus();
+  }
+  if (name === 'vault' && typeof refreshVault === 'function') refreshVault();
+  if (name === 'inbox' && typeof refreshInbox === 'function') refreshInbox();
+  if (!fromHash && location.hash !== '#' + name) history.pushState({surface: name}, '', '#' + name);
+}
+
+function surfaceFromHash() {
+  const h = (location.hash || '').replace('#', '');
+  return ['today', 'ask', 'inbox', 'house', 'vault'].includes(h) ? h : 'today';
+}
+
+function speakBrief() {
+  const brief = document.getElementById('today-brief');
+  const btn = document.getElementById('listen-btn');
+  const text = brief ? brief.textContent.trim() : '';
+  if (!text) return;
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') {
+    if (btn) { btn.disabled = true; btn.textContent = 'Voice unavailable'; }
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  window.speechSynthesis.speak(utter);
+}
+
+let gArmedAt = 0;
+function typingTarget(el) {
+  if (!el || !el.tagName) return false;
+  const t = el.tagName;
+  return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' || el.isContentEditable;
+}
+function onHomeKey(e) {
+  const key = (e.key || '').toLowerCase();
+  if ((e.metaKey || e.ctrlKey) && key === 'k') {
+    e.preventDefault();
+    openAskBlank();
+    return;
+  }
+  if (key === 'escape') {
+    const open = document.querySelector('.dropdown.open');
+    if (open) { open.classList.remove('open'); return; }
+    if (document.body.dataset.surface !== 'today') {
+      e.preventDefault();
+      showSurface('today');
+    }
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || typingTarget(e.target)) {
+    gArmedAt = 0;
+    return;
+  }
+  if (key === 'g') { gArmedAt = Date.now(); return; }
+  if (gArmedAt && Date.now() - gArmedAt < 1000) {
+    const dest = {t:'today', a:'ask', i:'inbox', h:'house', v:'vault'}[key];
+    gArmedAt = 0;
+    if (dest) {
+      e.preventDefault();
+      if (dest === 'ask') openAskBlank();
+      else showSurface(dest);
+    }
+  } else {
+    gArmedAt = 0;
+  }
+}
+
+function readAiLink() {
+  try {
+    const s = JSON.parse(localStorage.getItem('lf-ai-link') || '{}');
+    return { who: s.who === 'key' ? 'key' : 'house', connected: !!s.connected };
+  } catch (e) {
+    return { who: 'house', connected: false };
+  }
+}
+function writeAiLink(s) {
+  localStorage.setItem('lf-ai-link', JSON.stringify({ who: s.who === 'key' ? 'key' : 'house', connected: !!s.connected }));
+}
+function paintAiLink() {
+  const s = readAiLink();
+  const whoHouse = document.getElementById('who-house');
+  const whoKey = document.getElementById('who-key');
+  const keyRow = document.getElementById('ai-key-row');
+  const connected = document.getElementById('ai-connected');
+  const forget = document.getElementById('ai-forget');
+  if (whoHouse) whoHouse.checked = s.who !== 'key';
+  if (whoKey) whoKey.checked = s.who === 'key';
+  const showField = s.who === 'key' && !s.connected;
+  if (keyRow) keyRow.hidden = !showField;
+  if (connected) {
+    connected.hidden = showField;
+    connected.textContent = s.who === 'key' ? 'Connected' : 'No key needed';
+  }
+  if (forget) forget.hidden = !(s.who === 'key' && s.connected);
+}
+function initConnect() {
+  paintAiLink();
+  const whoHouse = document.getElementById('who-house');
+  const whoKey = document.getElementById('who-key');
+  const save = document.getElementById('ai-key-save');
+  const input = document.getElementById('ai-key');
+  const forget = document.getElementById('ai-forget');
+  const mcp = document.getElementById('mcp-url');
+  const copyBtn = document.getElementById('mcp-copy');
+  if (mcp && !mcp.textContent) mcp.textContent = serviceUrl('oweb', '/api/mcp/');
+  if (whoHouse) whoHouse.addEventListener('change', () => {
+    const s = readAiLink();
+    writeAiLink({ who: 'house', connected: s.connected });
+    paintAiLink();
+  });
+  if (whoKey) whoKey.addEventListener('change', () => {
+    const s = readAiLink();
+    writeAiLink({ who: 'key', connected: s.connected });
+    paintAiLink();
+  });
+  if (save) save.addEventListener('click', () => {
+    const v = input ? input.value.trim() : '';
+    if (!v) return;
+    if (input) input.value = '';
+    writeAiLink({ who: 'key', connected: true });
+    paintAiLink();
+  });
+  if (forget) forget.addEventListener('click', () => {
+    writeAiLink({ who: 'house', connected: false });
+    if (input) input.value = '';
+    paintAiLink();
+  });
+  if (copyBtn) copyBtn.addEventListener('click', async () => {
+    const url = mcp ? mcp.textContent.trim() : '';
+    try {
+      await navigator.clipboard.writeText(url);
+      copyBtn.textContent = 'Copied';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1600);
+    } catch (e) {
+      copyBtn.textContent = 'Copy the line above';
+    }
+  });
+}
+
+async function refreshInbox() {
+  const list = document.getElementById('inbox-list');
+  const empty = document.getElementById('inbox-empty');
+  const nav = document.getElementById('inbox-nav-count');
+  if (!list) return;
+  try {
+    const r = await fetch('/personal/inbox', { cache: 'no-store' });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error('inbox');
+    const items = (data.items || []).filter(it => !it.seen);
+    if (nav) {
+      nav.hidden = items.length < 1;
+      nav.textContent = items.length ? String(items.length) : '';
+    }
+    const inboxCard = document.getElementById('today-open-inbox');
+    if (inboxCard) inboxCard.hidden = items.length < 1;
+    list.innerHTML = '';
+    const emptyTitle = document.getElementById('inbox-empty-title');
+    const emptyNote = document.getElementById('inbox-empty-note');
+    if (empty) empty.hidden = items.length > 0;
+    if (emptyTitle) emptyTitle.textContent = 'The inbox is quiet.';
+    if (emptyNote) emptyNote.textContent = 'When something needs you, it will arrive here as a letter.';
+    items.forEach(it => {
+      const li = document.createElement('li');
+      li.className = 'inbox-item letter';
+      const body = document.createElement('div');
+      const title = document.createElement('p');
+      title.className = 'letter-sentence';
+      let sentence = it.title || 'Waiting';
+      if (it.detail) sentence = sentence.replace(/[.?!]\s*$/, '') + '. ' + it.detail;
+      title.textContent = sentence;
+      const when = document.createElement('p');
+      when.className = 'letter-time';
+      when.textContent = letterWhen(it.created_at);
+      body.append(title, when);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'verb';
+      btn.textContent = 'Seen';
+      btn.addEventListener('click', () => markInboxSeen(it.id));
+      li.append(body, btn);
+      list.appendChild(li);
+    });
+  } catch (e) {
+    const emptyTitle = document.getElementById('inbox-empty-title');
+    const emptyNote = document.getElementById('inbox-empty-note');
+    if (empty) empty.hidden = false;
+    if (emptyTitle) emptyTitle.textContent = 'The inbox cannot be reached right now.';
+    if (emptyNote) emptyNote.textContent = 'It will be here when the house can read it again.';
+  }
+}
+
+function letterWhen(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return time;
+  const day = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  return day + ' · ' + time;
+}
+
+async function markInboxSeen(id) {
+  try {
+    await fetch('/personal/inbox/seen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id }),
+    });
+  } catch (e) {}
+  refreshInbox();
+  refreshToday();
+}
+
+function dayPeriod(d) {
+  const h = d.getHours();
+  if (h >= 5 && h < 12) return 'morning';
+  if (h >= 12 && h < 17) return 'afternoon';
+  if (h >= 17 && h < 22) return 'evening';
+  return 'night';
+}
+
+function paintClock() {
+  const now = new Date();
+  const period = dayPeriod(now);
+  document.documentElement.dataset.period = period;
+  const greet = document.getElementById('today-greet');
+  if (greet) {
+    const word = period === 'morning' ? 'Good morning' : (period === 'afternoon' ? 'Good afternoon' : 'Good evening');
+    greet.textContent = word;
+  }
+  const clock = document.getElementById('today-clock');
+  if (clock) {
+    clock.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    clock.dateTime = now.toISOString();
+  }
+}
+
+function paintKeyHint() {
+  const el = document.getElementById('key-hint');
+  if (!el) return;
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || '') || /Mac/.test(navigator.userAgent || '');
+  el.textContent = (mac ? '⌘K' : 'Ctrl K') + ' asks. G then T, A, I, H, or V. Esc returns here.';
+}
+
+function initHome() {
+  paintClock();
+  paintKeyHint();
+  setInterval(paintClock, 1000);
+  const initial = surfaceFromHash();
+  showSurface(initial, true);
+  if (!location.hash) history.replaceState({surface: 'today'}, '', '#today');
+  document.querySelectorAll('[data-go]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dest = btn.getAttribute('data-go');
+      if (dest === 'ask') openAskBlank();
+      else showSurface(dest);
+    });
+  });
+  const word = document.getElementById('wordmark');
+  if (word) word.addEventListener('click', (e) => { e.preventDefault(); showSurface('today'); });
+  const back = document.getElementById('ask-back');
+  if (back) back.addEventListener('click', () => showSurface('today'));
+  const listen = document.getElementById('listen-btn');
+  if (listen) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance !== 'function') {
+      listen.disabled = true;
+      listen.textContent = 'Voice unavailable';
+    } else {
+      listen.addEventListener('click', speakBrief);
+    }
+  }
+  const chat = document.getElementById('today-open-chat');
+  if (chat) chat.addEventListener('click', (e) => { e.preventDefault(); openAskBlank(); });
+  const draftUse = document.getElementById('ask-draft-use');
+  if (draftUse) draftUse.addEventListener('click', () => fillAskComposer(askDraftText));
+  const askMic = document.getElementById('ask-mic');
+  if (askMic) askMic.addEventListener('click', () => { toggleAskMic(); });
+  const askForm = document.getElementById('ask-composer');
+  if (askForm) askForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('ask-input');
+    sendAsk(input ? input.value : '');
+  });
+  const askInput = document.getElementById('ask-input');
+  if (askInput) askInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendAsk(askInput.value);
+    }
+  });
+  const askConnect = document.getElementById('ask-connect');
+  if (askConnect) askConnect.addEventListener('click', openHouseConnect);
+  const vaultHouse = document.getElementById('vault-to-house');
+  if (vaultHouse) vaultHouse.addEventListener('click', openHouseConnect);
+  const draftCopy = document.getElementById('ask-draft-copy');
+  if (draftCopy) draftCopy.addEventListener('click', async () => {
+    if (!askDraftText) return;
+    try {
+      await navigator.clipboard.writeText(askDraftText);
+      draftCopy.textContent = 'Copied';
+    } catch (e) {
+      draftCopy.textContent = 'Select the line';
+    }
+    setTimeout(() => { draftCopy.textContent = 'Copy'; }, 1600);
+  });
+  const inboxBtn = document.getElementById('today-open-inbox');
+  if (inboxBtn) inboxBtn.addEventListener('click', () => showSurface('inbox'));
+  initConnect();
+  initPublishApps();
+  document.addEventListener('keydown', onHomeKey);
+  window.addEventListener('popstate', () => showSurface(surfaceFromHash(), true));
+}
+
+function refreshAll() { refreshServices(); refreshArtifacts(); refreshToday(); refreshInbox(); refreshVault(); refreshVpnDns(); refreshVpnConfigs(); refreshPublishedApps(); refreshUpdates(); refreshAnnouncements(); refreshKnowledge(); checkPDF(); }
 
 window.addEventListener('DOMContentLoaded', () => {
+  initHome();
   if (localStorage.getItem('control-token')===null) localStorage.setItem('control-token','');
   const tok=document.getElementById('control-token-input');
   if(tok) tok.value=localStorage.getItem('control-token')||'';
@@ -959,6 +3473,9 @@ window.addEventListener('DOMContentLoaded', () => {
   refreshAllowlist();
   refreshAll();
   setInterval(refreshServices, 15000);
+  setInterval(refreshInbox, 30000);
+  setInterval(refreshArtifacts, 20000);
+  setInterval(refreshVpnDns, 30000);
   setInterval(checkPDF, 3000);
   setInterval(refreshAnnouncements, 60000);
 });
