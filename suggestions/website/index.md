@@ -14,7 +14,7 @@ Participation stays on GitHub. These pages explain how the community system work
 
 ## Why this exists
 
-TU-VM already has strong operational surfaces (`tu-vm.sh`, helper API, Nginx dashboard, playbooks, CI, smoke/pre-push gates, Compose IPAM, local tar backup, and digest-pinned images). Historical suggestion branches repeatedly asked for the same foundations:
+LifeForge already has strong operational surfaces (`lifeforge.sh`, helper API, Nginx dashboard, playbooks, CI, smoke/pre-push gates, Compose IPAM, local tar backup, and digest-pinned images). Historical suggestion branches repeatedly asked for the same foundations:
 
 1. Clear website information architecture for docs, operations, and community
 2. Lightweight governance and contribution workflow
@@ -105,7 +105,7 @@ When merged from the Stage 1 website proposal, keep these as siblings (same fold
 | Page | Purpose |
 |---|---|
 | `mcp-catalog-ci-contract.md` | `mcp-tools/catalog.yaml` schema + CI validation |
-| `operator-profile-cli.md` | `tu-vm.sh profile` list/show/apply `--plan` |
+| `operator-profile-cli.md` | `lifeforge.sh profile` list/show/apply `--plan` |
 | `extension-pilot-scaffold.md` | First `extensions/<id>/` package + validator |
 | `supply-chain-community-gates.md` | Image CVE scans, severity gates, optional SBOM |
 | `dashboard-modularization-smoke.md` | Extract Nginx assets + Playwright Tier-1 smoke |
@@ -223,7 +223,7 @@ When merged from the Stage 1 website proposal, keep these as siblings (same fold
 
 | Page | Purpose |
 |---|---|
-| `cli-subcommand-contribution-contract.md` | Safe community path for extending `tu-vm.sh` |
+| `cli-subcommand-contribution-contract.md` | Safe community path for extending `lifeforge.sh` |
 | `changelog-release-notes-contribution-contract.md` | Human + automation path for release communication |
 | `rollout-gates-proof-store-contract.md` | Pre/post-release proof-store quality gates |
 | `n8n-mcp-sidecar-contribution-contract.md` | Enrichment sidecar rules distinct from workflow catalogs |
@@ -275,7 +275,7 @@ When merged from the Stage 1 website proposal, keep these as siblings (same fold
 | `compose-resource-budget-contract.md` | Energy-aware CPU/memory limits for community Compose changes |
 | `mcp-tool-sandbox-contribution-contract.md` | Safe community path for Playwright, filesystem, fetch, and memory |
 | `beginner-quickstart-contribution-contract.md` | Portable-default onboarding without silent full-stack starts |
-| `local-backup-restore-contribution-contract.md` | `tu-vm.sh backup` / `restore` format, rotation, and secret-safe archives |
+| `local-backup-restore-contribution-contract.md` | `lifeforge.sh backup` / `restore` format, rotation, and secret-safe archives |
 | `helper-control-auth-contract.md` | `CONTROL_TOKEN`, header-first auth, and unauthenticated 401 behavior |
 | `container-hardening-baseline-contract.md` | cap_drop / no-new-privileges / docker.sock review for Compose PRs |
 
@@ -285,7 +285,7 @@ When merged from the Stage 1 website proposal, keep these as siblings (same fold
 |---|---|
 | `tika-xml-config-contribution-contract.md` | Parsers, OCR, and timeouts in bind-mounted Tika XML |
 | `prometheus-exporter-opt-in-contract.md` | Exporters stay off default start / energy budget |
-| `compose-native-profiles-contract.md` | Align Compose `profiles:` with `tu-vm.sh` tier arrays |
+| `compose-native-profiles-contract.md` | Align Compose `profiles:` with `lifeforge.sh` tier arrays |
 | `grafana-dashboard-as-code-contract.md` | Provisioned JSON dashboards beside the datasource file |
 | `nginx-login-rate-limit-contract.md` | Apply unused `login` zone to verified auth locations |
 | `affine-backup-volume-coverage-contract.md` | Include AFFiNE volumes in the existing backup loop |
@@ -313,14 +313,14 @@ When merged from the Stage 1 website proposal, keep these as siblings (same fold
 | `multi-arch-image-policy-contract.md` | Digest pins that work on amd64 and arm64 |
 | `podman-rootless-contributor-path-contract.md` | Optional Docker-compatible runtime lane |
 | `apparmor-seccomp-profile-contract.md` | Optional LSM profiles on top of existing limits |
-| `restic-borg-backup-backend-contract.md` | Optional backend behind `tu-vm.sh backup` / `restore` |
+| `restic-borg-backup-backend-contract.md` | Optional backend behind `lifeforge.sh backup` / `restore` |
 
 ## Expected sibling Stage 22 pages
 
 | Page | Purpose |
 |---|---|
 | `helper-index-image-bake-contract.md` | Bake apk/pip into `helper/Dockerfile`; keep the bind-mount |
-| `postgres-wal-pitr-policy-contract.md` | Name dump-plus-volume as default; opt-in WAL behind `tu-vm.sh` |
+| `postgres-wal-pitr-policy-contract.md` | Name dump-plus-volume as default; opt-in WAL behind `lifeforge.sh` |
 | `image-provenance-cosign-contract.md` | Verify digest pins without replacing Trivy or safe-update |
 | `compose-secrets-contribution-contract.md` | Optional `secrets:` / `*_FILE`; `.env` stays the clone path |
 | `qdrant-snapshot-compaction-contract.md` | Official snapshot API plus volume tar; no second vector DB |
@@ -502,13 +502,13 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Chromium shm_size](./chromium-shm-size-contract.md) | 1G `/dev/shm` on browserless and mcp-playwright |
 | [CI workflow contribution contract](./ci-workflow-contribution-contract.md) | Primary Actions gate that calls `scripts/` |
 | [Circuit breaker threshold](./circuit-breaker-threshold-contract.md) | The quiet period must restore the configured failure threshold |
-| [CLI subcommand contribution contract](./cli-subcommand-contribution-contract.md) | Safe community path for extending `tu-vm.sh` |
+| [CLI subcommand contribution contract](./cli-subcommand-contribution-contract.md) | Safe community path for extending `lifeforge.sh` |
 | [CODEOWNERS review routing contract](./codeowners-review-routing-contract.md) | Path ownership and review routing |
 | [Community health digest](./community-health-digest.md) | Privacy-safe metrics published as static markdown |
 | [Label and board contract](./community-label-and-board-contract.md) | GitHub labels + Projects as the community operating system |
 | [Community quality gates](./community-quality-gates.md) | Day-to-day evidence map for contributors and maintainers |
 | [Compose CI live profile](./compose-ci-live-profile.md) | Minimal Compose profile to exercise live `/status/full` |
-| [Compose CLI selection](./compose-cli-selection-contract.md) | `tu-vm.sh` must pick the same Compose CLI the other scripts already pick |
+| [Compose CLI selection](./compose-cli-selection-contract.md) | `lifeforge.sh` must pick the same Compose CLI the other scripts already pick |
 | [Compose depends_on health](./compose-depends-on-health-contract.md) | `service_healthy` when a probe exists |
 | [Compose extension fields DRY](./compose-extension-fields-dry-contract.md) | `x-*` anchors for repeated DNS (and later logging) |
 | [Compose healthcheck contribution contract](./compose-healthcheck-contribution-contract.md) | Healthcheck design rules that keep `docker compose ps` honest |
@@ -516,7 +516,7 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Compose init / tini](./compose-init-tini-contract.md) | `init: true` on helper and processor |
 | [Compose IPAM address registry](./compose-ipam-address-registry.md) | Unique static IPv4 allocation on `172.20.0.0/16` so new services cannot collide |
 | [Compose mem_swappiness](./compose-mem-swappiness-contract.md) | Per-container swap policy vs host sysctl |
-| [Native Compose profiles](./compose-native-profiles-contract.md) | Align Compose `profiles:` with `tu-vm.sh` Tier arrays instead of a second start model |
+| [Native Compose profiles](./compose-native-profiles-contract.md) | Align Compose `profiles:` with `lifeforge.sh` Tier arrays instead of a second start model |
 | [Compose non-root user](./compose-nonroot-user-contract.md) | Numeric `user:` on stateless first-party services |
 | [Compose override contribution contract](./compose-override-contribution-contract.md) | Safe community path for local Compose customizations |
 | [Compose resource-budget contract](./compose-resource-budget-contract.md) | Energy-aware CPU/memory limits for community Compose changes |
@@ -613,7 +613,7 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Landing font privacy](./landing-font-privacy-contract.md) | The dashboard does not load typefaces from Google |
 | [LangGraph supervisor smoke contract](./langgraph-supervisor-smoke-contract.md) | Day-2 trust-path smoke without a parallel QA platform |
 | [Leftover timezone literals](./leftover-timezone-literal-contract.md) | `TU_VM_TZ` for n8n and Pi-hole after Stage 23 |
-| [Local backup/restore contribution contract](./local-backup-restore-contribution-contract.md) | `tu-vm.sh backup` / `restore` format, rotation, and secret-safe archives |
+| [Local backup/restore contribution contract](./local-backup-restore-contribution-contract.md) | `lifeforge.sh backup` / `restore` format, rotation, and secret-safe archives |
 | [Local resource usage history](./local-resource-history.md) | Local-only CPU/memory trend snapshots for operators |
 | [Logging driver journald](./logging-driver-journald-contract.md) | json-file default; opt-in journald without Loki |
 | [MCP catalog CI contract](./mcp-catalog-ci-contract.md) | `mcp-tools/catalog.yaml` schema + CI validation without a marketplace |
@@ -743,7 +743,7 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Tool-call iterations](./openwebui-tool-call-iteration-contract.md) | Official cap of 8; never `-1` |
 | [Open WebUI version update check](./openwebui-version-update-check-contract.md) | Official `ENABLE_VERSION_UPDATE_CHECK=false` |
 | [Fetch URL length](./openwebui-web-fetch-length-contract.md) | Official `WEB_FETCH_MAX_CONTENT_LENGTH=50000` |
-| [Operator profile CLI](./operator-profile-cli.md) | `tu-vm.sh profile` list/show/apply `--plan` thin wrapper |
+| [Operator profile CLI](./operator-profile-cli.md) | `lifeforge.sh profile` list/show/apply `--plan` thin wrapper |
 | [Operator service profiles](./operator-service-profiles.md) | Named Tier 1/Tier 2 profiles for day-to-day resource control |
 | [Optional command arguments](./optional-command-argument-contract.md) | Help text that marks an argument optional must survive `set -u` |
 | [PDF command probes](./pdf-cli-probe-contract.md) | Pipeline checks reach Tika on the Docker network and MinIO with the password from `.env` |
@@ -766,7 +766,7 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Postgres runtime GUCs](./postgres-runtime-guc-contract.md) | Tuning values on the Postgres service are server settings, not unused environment names |
 | [Postgres shm size](./postgres-shm-size-contract.md) | `/dev/shm` for official shared_buffers |
 | [Postgres GUCs / pooling](./postgres-statement-timeout-pooling-contract.md) | Real `-c` flags; optional PgBouncer later |
-| [Platform Postgres WAL/PITR](./postgres-wal-pitr-policy-contract.md) | Name dump-plus-volume as default; opt-in WAL behind `tu-vm.sh` |
+| [Platform Postgres WAL/PITR](./postgres-wal-pitr-policy-contract.md) | Name dump-plus-volume as default; opt-in WAL behind `lifeforge.sh` |
 | [Pull request checklist](./pr-template-checklist-contract.md) | One security section and one verification section |
 | [Pre-commit hooks contribution contract](./pre-commit-hooks-contribution-contract.md) | Optional local hooks wrapping shared syntax gates |
 | [Pre-push check contribution contract](./pre-push-check-contribution-contract.md) | Fast local contributor gate wrapping shared scripts |
@@ -804,8 +804,8 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Redis memory headroom](./redis-maxmemory-headroom-contract.md) | `maxmemory` and the client query cap sit below the 256M cgroup |
 | [Release canary community program](./release-canary-community-program.md) | Lightweight pre-release testing using GitHub + existing smoke tools |
 | [Release Drafter contribution contract](./release-drafter-contribution-contract.md) | Label-driven draft releases without a second changelog bot |
-| [Restart preserves the running set](./restart-preserves-running-set-contract.md) | `./tu-vm.sh restart` must bring back the services that were running |
-| [restic / borg backup backend](./restic-borg-backup-backend-contract.md) | Optional backend behind `tu-vm.sh backup` / `restore` |
+| [Restart preserves the running set](./restart-preserves-running-set-contract.md) | `./lifeforge.sh restart` must bring back the services that were running |
+| [restic / borg backup backend](./restic-borg-backup-backend-contract.md) | Optional backend behind `lifeforge.sh backup` / `restore` |
 | [Rollout gates / proof-store contract](./rollout-gates-proof-store-contract.md) | Pre/post-release proof-store quality gates |
 | [Safe-update contribution contract](./safe-update-contribution-contract.md) | Extend pin maps and check/apply/rollback without a second updater |
 | [Safe-update wrapper](./safe-update-wrapper-contract.md) | One update implementation, with the old script as a flag-compatible wrapper |
@@ -820,10 +820,10 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Smoke test contribution contract](./smoke-test-contribution-contract.md) | Static default + optional Tier-1 `--live` probes |
 | [Source text files](./source-text-file-contract.md) | A source `.txt` must reach the text processor that already exists |
 | [Stage merge playbook](./stage-merge-playbook.md) | Reconcile Stage 1–3 `website/` hubs without losing siblings |
-| [Startup secret gate](./startup-secret-gate-contract.md) | `./tu-vm.sh start` flags every published default `generate_secrets` can replace |
+| [Startup secret gate](./startup-secret-gate-contract.md) | `./lifeforge.sh start` flags every published default `generate_secrets` can replace |
 | [Status access curl](./status-access-curl-contract.md) | "Services are accessible" follows Tier 1 health, not a static curl |
 | [Status board](./status-board.md) | Curated projection of suggestion lifecycle |
-| [Stop preserves containers](./stop-preserves-containers-contract.md) | `./tu-vm.sh stop` must leave containers for the dashboard Start button |
+| [Stop preserves containers](./stop-preserves-containers-contract.md) | `./lifeforge.sh stop` must leave containers for the dashboard Start button |
 | [Stopped container prune](./stopped-container-prune-contract.md) | Cleanup must leave the Tier 2 containers the dashboard starts |
 | [Suggestion corpus registry](./suggestion-corpus-registry.md) | YAML registry + CI so historical suggestions are discoverable, not rewritten |
 | [Supervisor callback credential](./supervisor-callback-credential-contract.md) | Only the supervisor token may skip a second delegation |
@@ -833,7 +833,7 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [systemd user-unit install](./systemd-user-unit-install-contract.md) | Optional oneshot `--user` unit; not a second supervisor |
 | [Tailscale LAN bridge contract](./tailscale-lan-bridge-contract.md) | Optional Tailscale dual-stack access using existing `sync-dns` |
 | [Gzip tar suffix](./tar-gz-archive-suffix-contract.md) | A `.tar.gz` upload must be opened as a tar archive |
-| [Task runner wrapper](./task-runner-wrapper.md) | `just`/`make` thin facade over `tu-vm.sh` and scripts |
+| [Task runner wrapper](./task-runner-wrapper.md) | `just`/`make` thin facade over `lifeforge.sh` and scripts |
 | [Tier 1 startup gate](./tier1-startup-gate-contract.md) | A health status of `starting` must not skip bucket setup and cron |
 | [Tier 2 idle auto-stop policy](./tier2-idle-autostop-policy.md) | Opt-in idle timeout for heavy on-demand services |
 | [Tika client and server timeout](./tika-client-server-timeout-contract.md) | The processor must not wait longer than Tika's task cap |
@@ -842,7 +842,7 @@ Extend `stage-merge-playbook.md` through **Stage 30** when reconciling hubs so s
 | [Tika and MinIO resource limits](./tika-minio-resource-limits-contract.md) | Cgroup CPU/RAM on the unbounded Tier 1 pair |
 | [Tika OCR runtime](./tika-ocr-runtime-contract.md) | OCR uses the official full image and `timeoutSeconds`, not a no-op XML element on the minimal image |
 | [Tika pipeline readiness](./tika-pipeline-readiness-contract.md) | Wait until Tika listens, with a probe the image can run |
-| [Tika update track](./tika-update-track-contract.md) | `./tu-vm.sh update` follows the 3.3.1 full tag, not Tika 4.1.0 `latest` |
+| [Tika update track](./tika-update-track-contract.md) | `./lifeforge.sh update` follows the 3.3.1 full tag, not Tika 4.1.0 `latest` |
 | [Tika XML config contribution](./tika-xml-config-contribution-contract.md) | Safe community path for `tika-config/tika-config.xml` without a second extractor |
 | [TLS certificate lifecycle contract](./tls-certificate-lifecycle-contract.md) | Self-signed and CA-ready cert lifecycle using existing SSL helpers |
 | [TLS certificate SAN refresh](./tls-certificate-san-refresh-contract.md) | The self-signed certificate includes the IPv4 names the default vhost already allows |

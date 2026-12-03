@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Official n8n Assistant setup documents a preview module (`instance-ai`) that needs a cloud or local LLM API key plus a sandbox (bundled `n8n-sandbox` or managed Daytona) and optional Brave/SearXNG search. TU-VM already routes LLM-to-tool work through Open WebUI, MCP Gateway, and LangGraph Supervisor.
+Official n8n Assistant setup documents a preview module (`instance-ai`) that needs a cloud or local LLM API key plus a sandbox (bundled `n8n-sandbox` or managed Daytona) and optional Brave/SearXNG search. LifeForge already routes LLM-to-tool work through Open WebUI, MCP Gateway, and LangGraph Supervisor.
 
 The `n8n` service does not set `N8N_DISABLED_MODULES`. Leaving the module enabled-by-UI later would invite a Daytona account, privileged Docker-in-Docker runners, and cloud model keys—exactly the kind of sidecar stack this community asked not to reinvent.
 
@@ -21,7 +21,7 @@ This is distinct from:
 - Stage 32 `n8n-runners-enabled-contract.md` (task runners for Code node, not Assistant)
 - Stage 33 `n8n-block-env-access-in-node-contract.md` (Code node env block)
 - Stage 34 `n8n-community-packages-contract.md` (npm community nodes)
-- MCP Gateway / LangGraph (TU-VM’s existing tool router and write guard)
+- MCP Gateway / LangGraph (LifeForge’s existing tool router and write guard)
 - Stage 37 Open WebUI code-execution pages (different product)
 
 ## Existing scan (reuse first)

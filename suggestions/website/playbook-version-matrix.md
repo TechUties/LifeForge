@@ -1,6 +1,6 @@
 ---
 title: Playbook Version Matrix
-description: Constructional suggestion for a release-aware version matrix on operator playbooks so community recipes stay trustworthy across TU-VM tags.
+description: Constructional suggestion for a release-aware version matrix on operator playbooks so community recipes stay trustworthy across LifeForge tags.
 last_updated: 2026-07-28
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-[`docs/playbooks/README.md`](../../docs/playbooks/README.md) already provides concise operator recipes with stable dashboard anchors. As Compose pins, `tu-vm.sh` flows, and helper contracts evolve, a playbook that was correct on tag `vX` can quietly mislead operators on `vY`. Implementation backlog item “Playbook version notes” remains open. Historical suggestions often proposed a full docs CMS versioning system before a lightweight matrix existed.
+[`docs/playbooks/README.md`](../../docs/playbooks/README.md) already provides concise operator recipes with stable dashboard anchors. As Compose pins, `lifeforge.sh` flows, and helper contracts evolve, a playbook that was correct on tag `vX` can quietly mislead operators on `vY`. Implementation backlog item “Playbook version notes” remains open. Historical suggestions often proposed a full docs CMS versioning system before a lightweight matrix existed.
 
 ## Existing scan (reuse first)
 
@@ -34,11 +34,11 @@ Out of scope:
 
 ## Proposal
 
-Add a **short matrix** at the top of `docs/playbooks/README.md` (and mirror a website-facing explanation on this page) that maps playbook sections to TU-VM major/minor applicability.
+Add a **short matrix** at the top of `docs/playbooks/README.md` (and mirror a website-facing explanation on this page) that maps playbook sections to LifeForge major/minor applicability.
 
 ### Matrix shape (v1)
 
-| Playbook anchor | Minimum TU-VM | Notes / breaking cues |
+| Playbook anchor | Minimum LifeForge | Notes / breaking cues |
 |---|---|---|
 | `#playbook-safe-update` | `v?` / `main` | Commands that changed (`update` vs legacy paths) |
 | `#playbook-recovery` | … | Rollback prerequisites |
@@ -57,7 +57,7 @@ This Stage 5 page is the **contract** for how the matrix is maintained:
 
 ### Contribution checklist (add to PR template or CONTRIBUTING)
 
-When a PR touches `tu-vm.sh` operator flows, Compose service names used in recipes, or playbook markdown:
+When a PR touches `lifeforge.sh` operator flows, Compose service names used in recipes, or playbook markdown:
 
 - [ ] Playbook steps still match flags/subcommands.
 - [ ] Version matrix row updated or marked unchanged.

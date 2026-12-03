@@ -20,7 +20,7 @@ impact: medium
 | `/home/me/src/tu-vm` | `tu-vm` | same |
 | `/tmp/tu-vm-pr-55` | `tu-vm-pr-55` | **different** volumes and network |
 
-Cloud agents, extra worktrees, and `cp -r` checkouts silently create a second stack. `tu-vm.sh` talks to `container_name` (`ai_postgres`), which is global, so two projects **cannot** run at once — but volume names diverge, `docker compose down` in the wrong directory looks like data loss, and CI labels (`com.docker.compose.project`) do not match docs.
+Cloud agents, extra worktrees, and `cp -r` checkouts silently create a second stack. `lifeforge.sh` talks to `container_name` (`ai_postgres`), which is global, so two projects **cannot** run at once — but volume names diverge, `docker compose down` in the wrong directory looks like data loss, and CI labels (`com.docker.compose.project`) do not match docs.
 
 Stage 18 is IPAM. Stage 28 is `include:`. This page is leftover **project identity**.
 
@@ -31,7 +31,7 @@ Stage 18 is IPAM. Stage 28 is `include:`. This page is leftover **project identi
 | Compose Specification `name:` | Official project name |
 | `COMPOSE_PROJECT_NAME` env | Override without editing YAML |
 | `container_name: ai_*` | Already globally unique |
-| `tu-vm.sh` inspect maps | Keyed by `container_name`, not project |
+| `lifeforge.sh` inspect maps | Keyed by `container_name`, not project |
 | Stage 18 `compose-ipam-address-registry.md` (expected sibling) | Addresses, not project id |
 | Stage 28 `compose-include-split-contract.md` (expected sibling) | File split; still one project |
 
@@ -49,7 +49,7 @@ Set an explicit project name at the top of `docker-compose.yml`:
 name: tu-vm
 ```
 
-Document `COMPOSE_PROJECT_NAME` as the escape hatch for intentional isolation (rare). `./tu-vm.sh` should not invent a second naming scheme.
+Document `COMPOSE_PROJECT_NAME` as the escape hatch for intentional isolation (rare). `./lifeforge.sh` should not invent a second naming scheme.
 
 Do **not** rename existing volumes in place. Operators whose current project is already `tu-vm` see no change. Operators whose directory produced another prefix keep their volumes until they migrate or set `COMPOSE_PROJECT_NAME` to the old value.
 
@@ -59,7 +59,7 @@ Do **not** rename existing volumes in place. Operators whose current project is 
 |---|---|---|
 | Compose | top-level `name:` | `tu-vm` |
 | Docs | README / this page | One sentence on clone-path independence |
-| Scripts | `tu-vm.sh` | No new naming API |
+| Scripts | `lifeforge.sh` | No new naming API |
 | CI | `docker compose config` | Confirm `name` survives interpolation |
 
 ### Rules
@@ -78,7 +78,7 @@ Do **not** rename existing volumes in place. Operators whose current project is 
 3. From a differently named directory, compose still uses tu-vm_* prefixes
 4. Existing tu-vm_* volumes still attach
 5. Document COMPOSE_PROJECT_NAME as the override
-6. Leave container_name maps in tu-vm.sh unchanged
+6. Leave container_name maps in lifeforge.sh unchanged
 ```
 
 ### Framework reuse
@@ -112,4 +112,4 @@ Delete `name:`. Compose falls back to the directory. Existing `tu-vm_*` volumes 
 
 - Extra worktrees do not create a second volume prefix by accident.
 - Docs and `docker volume ls` agree on `tu-vm_*`.
-- Contributors stop proposing a `pwd` check in `tu-vm.sh`.
+- Contributors stop proposing a `pwd` check in `lifeforge.sh`.

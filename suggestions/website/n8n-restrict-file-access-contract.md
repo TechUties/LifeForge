@@ -48,7 +48,7 @@ N8N_RESTRICT_FILE_ACCESS_TO: /home/node/.n8n-files
 N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "true"
 ```
 
-Mount that path read-write. Do not point the allowlist at `/home/node/.n8n` (credentials and settings live there). Do not add a TU-VM file-broker API.
+Mount that path read-write. Do not point the allowlist at `/home/node/.n8n` (credentials and settings live there). Do not add a LifeForge file-broker API.
 
 ### Contribution lanes
 

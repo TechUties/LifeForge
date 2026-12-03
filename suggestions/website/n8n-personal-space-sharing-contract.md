@@ -14,7 +14,7 @@ impact: medium
 
 Official n8n can let users publish and share resources from their personal space (`N8N_PERSONAL_SPACE_PUBLISHING_ENABLED` and `N8N_PERSONAL_SPACE_SHARING_ENABLED`, both default `true`). On a multi-user LAN instance that is still a *private* AI platform, those defaults invite in-product distribution of workflows that may contain credentials, webhook URLs, or customer data.
 
-Community suggestions that “add a TU-VM workflow gallery” often propose a dashboard catalog or copying Stage 33 Open WebUI `ENABLE_COMMUNITY_SHARING`. That flag is a different product. n8n already has security-policy environment variables and a `N8N_SECURITY_POLICY_MANAGED_BY_ENV` lock so the UI cannot silently turn sharing back on.
+Community suggestions that “add a LifeForge workflow gallery” often propose a dashboard catalog or copying Stage 33 Open WebUI `ENABLE_COMMUNITY_SHARING`. That flag is a different product. n8n already has security-policy environment variables and a `N8N_SECURITY_POLICY_MANAGED_BY_ENV` lock so the UI cannot silently turn sharing back on.
 
 This is distinct from:
 
@@ -35,7 +35,7 @@ This is distinct from:
 
 Out of scope:
 
-- A TU-VM share catalog, gallery page, or voting UI
+- A LifeForge share catalog, gallery page, or voting UI
 - Rewriting Stage 33 Open WebUI community-sharing
 - Rewriting Stage 34 templates or community-packages
 - Forcing MFA on this page (worth a future contract; do not overload)

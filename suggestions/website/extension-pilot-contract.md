@@ -1,6 +1,6 @@
 ---
 title: Extension Pilot Contract
-description: Constructional community contract for a first TU-VM extension package using Docker Compose fragments and existing tu-vm.sh surfaces.
+description: Constructional community contract for a first LifeForge extension package using Docker Compose fragments and existing lifeforge.sh surfaces.
 last_updated: 2026-07-26
 owner: maintainers
 status: proposed
@@ -22,7 +22,7 @@ Community members want to add optional capabilities (extra automations, niche to
 |---|---|
 | Docker Compose Tier 2 services | Optional runtime units |
 | `nginx/` reverse proxy patterns | Route exposure only when intentional |
-| `tu-vm.sh start-service` / `stop-service` | Enablement without a new orchestrator |
+| `lifeforge.sh start-service` / `stop-service` | Enablement without a new orchestrator |
 | MCP Gateway allowlists | Tooling safety for assistant-connected servers |
 | Stage 1 MCP catalog | Specialized contract for `mcp-tools/*` |
 | Playbooks + doctor/smoke | Validation evidence |
@@ -89,22 +89,22 @@ cat extensions/<id>/README.md
 # validate fragment (proposed helper)
 ./scripts/validate-extension.sh <id>
 
-# enable services the extension documents (today: existing tu-vm.sh)
-./tu-vm.sh start-service <name>
-./tu-vm.sh status
-./tu-vm.sh doctor
+# enable services the extension documents (today: existing lifeforge.sh)
+./lifeforge.sh start-service <name>
+./lifeforge.sh status
+./lifeforge.sh doctor
 ```
 
 Future thin wrappers (only after two successful pilots):
 
 ```text
-./tu-vm.sh extension list
-./tu-vm.sh extension show <id>
-./tu-vm.sh extension enable <id> --plan
-./tu-vm.sh extension disable <id>
+./lifeforge.sh extension list
+./lifeforge.sh extension show <id>
+./lifeforge.sh extension enable <id> --plan
+./lifeforge.sh extension disable <id>
 ```
 
-These wrappers must orchestrate Compose/`tu-vm.sh`—not invent a parallel runtime.
+These wrappers must orchestrate Compose/`lifeforge.sh`—not invent a parallel runtime.
 
 ### Suggested first pilot candidates (pick one)
 
@@ -140,7 +140,7 @@ Community PRs update the catalog the same way as Stage 1 MCP catalog rows.
 2. Add `extensions/README.md` pointing here (implementation PR, not required for this docs stage).
 3. Accept one pilot PR with `extension.yaml` + compose fragment + validation notes.
 4. Add warning-only `validate-extension.sh` in CI for `extensions/**`.
-5. Only then consider `tu-vm.sh extension *` wrappers.
+5. Only then consider `lifeforge.sh extension *` wrappers.
 
 ## Rollback
 

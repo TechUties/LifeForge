@@ -16,7 +16,7 @@ The landing page can tell operators that the stack is healthy when the health qu
 
 `_live_container_health` starts from four empty lists. If `docker_get("/containers/json?all=true")` raises, the exception is swallowed and those empty lists are returned. If the response status is not 200, the function returns the same empty lists before it looks at any container. `announcements()` treats empty health lists as "nothing to report". With no log or update item either, it appends one item titled **All Systems Operational**.
 
-Nginx already proxies `GET /status/announcements` to the helper route `GET /announcements`. The dashboard `refreshAnnouncements` function renders that JSON. Its `catch` path does not say the fetch failed. It replaces the feed with one item titled **System Running** and the message `Welcome to TechUties VM.` A non-OK HTTP response becomes `{}`, so the list is cleared.
+Nginx already proxies `GET /status/announcements` to the helper route `GET /announcements`. The dashboard `refreshAnnouncements` function renders that JSON. Its `catch` path does not say the fetch failed. It replaces the feed with one item titled **System Running** and the message `Welcome to LifeForge.` A non-OK HTTP response becomes `{}`, so the list is cleared.
 
 Checked on 2026-11-10 by replaying those branches in Python 3.12.3. The helper process was not started. The Docker daemon was not started. The landing page was not opened.
 

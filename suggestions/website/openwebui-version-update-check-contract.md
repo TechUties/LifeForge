@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-The `open-webui` service does not set `ENABLE_VERSION_UPDATE_CHECK`. Official Open WebUI defaults that flag to `true` and contacts GitHub to decide whether to show an update notice. On a digest-pinned private VM, that check is noise: the supported bump path is `./tu-vm.sh update` plus Stage 15 safe-update, not “click the cloud badge.”
+The `open-webui` service does not set `ENABLE_VERSION_UPDATE_CHECK`. Official Open WebUI defaults that flag to `true` and contacts GitHub to decide whether to show an update notice. On a digest-pinned private VM, that check is noise: the supported bump path is `./lifeforge.sh update` plus Stage 15 safe-update, not “click the cloud badge.”
 
 `OFFLINE_MODE=true` would also disable the check, but it is a broader official switch (embeddings, remote features). Community suggestions that “just enable offline mode for privacy” over-constrain RAG. Upstream added `ENABLE_VERSION_UPDATE_CHECK` so operators can silence GitHub without full offline mode.
 
@@ -29,7 +29,7 @@ This is distinct from:
 |---|---|
 | `open-webui` environment | No version-check key; image is digest-pinned |
 | Official Open WebUI env | `ENABLE_VERSION_UPDATE_CHECK`, `OFFLINE_MODE` |
-| `./tu-vm.sh update` + Stage 15 (expected sibling) | How this repo bumps the digest |
+| `./lifeforge.sh update` + Stage 15 (expected sibling) | How this repo bumps the digest |
 | GitHub Releases / `CHANGELOG.md` | Human update channel |
 | GitHub Issues suggestion form | Intake if someone wants a LAN release badge later |
 
@@ -55,7 +55,7 @@ Leave `OFFLINE_MODE` unset/false unless a later Issue needs full offline. Do not
 | Lane | Where | Suggested change |
 |---|---|---|
 | Compose | `open-webui` environment | Official flag false |
-| Env schema | `env.example` | Comment that updates are `tu-vm.sh update` |
+| Env schema | `env.example` | Comment that updates are `lifeforge.sh update` |
 | Docs | Open WebUI playbook | No in-app GitHub badge; Releases remain the channel |
 
 ### Rules
@@ -72,7 +72,7 @@ Leave `OFFLINE_MODE` unset/false unless a later Issue needs full offline. Do not
 2. Set the flag false on the open-webui service
 3. Recreate and confirm no GitHub version probe on admin home
 4. Keep OFFLINE_MODE off unless embeddings require it (Stage 33)
-5. Point operators at tu-vm.sh update
+5. Point operators at lifeforge.sh update
 6. Do not rewrite Stage 33 offline-embeddings
 ```
 
@@ -83,7 +83,7 @@ Leave `OFFLINE_MODE` unset/false unless a later Issue needs full offline. Do not
 | Silence GitHub version badge | Official `ENABLE_VERSION_UPDATE_CHECK` | Full `OFFLINE_MODE` |
 | HF model fetch | Stage 33 official HF/offline keys | Mixing model cache with version checks |
 | Scarf / DNT | Stage 35 Scarf page + existing DNT | One mega privacy env |
-| Image bumps | Stage 15 + `tu-vm.sh update` | Teaching operators to follow the in-app badge |
+| Image bumps | Stage 15 + `lifeforge.sh update` | Teaching operators to follow the in-app badge |
 
 ## Rollout
 
@@ -96,7 +96,7 @@ Leave `OFFLINE_MODE` unset/false unless a later Issue needs full offline. Do not
 - [ ] `open-webui` sets `ENABLE_VERSION_UPDATE_CHECK=false`.
 - [ ] `OFFLINE_MODE` is not used as the substitute.
 - [ ] Stage 33 offline-embeddings page is not rewritten.
-- [ ] Docs point at `tu-vm.sh update` / Releases.
+- [ ] Docs point at `lifeforge.sh update` / Releases.
 
 ## Rollback
 

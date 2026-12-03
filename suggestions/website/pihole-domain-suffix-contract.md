@@ -1,6 +1,6 @@
 ---
 title: Pi-hole Domain Suffix Contract
-description: Constructional contract so Pi-hole local names and the URLs tu-vm.sh prints use the same DOMAIN value generate_ssl_certificates already reads.
+description: Constructional contract so Pi-hole local names and the URLs lifeforge.sh prints use the same DOMAIN value generate_ssl_certificates already reads.
 last_updated: 2026-10-17
 owner: maintainers
 status: proposed
@@ -31,7 +31,7 @@ The same literal is what operators are told to open:
 | `show_dns_client_setup` | `*.tu.lan` and `https://tu.lan` |
 | `test_endpoints` | `Host: tu.lan`, `Host: oweb.tu.lan`, `Host: n8n.tu.lan`, `Host: affine.tu.lan`, `Host: pihole.tu.lan` |
 
-Checked on 2026-10-17 by reading those functions. `sync_pihole_dns_records` contains `tu.lan` and does not contain `DOMAIN`. An operator who sets `DOMAIN=home.example` gets a certificate for `home.example` and Pi-hole records for `tu.lan`. `./tu-vm.sh test` then sends `Host: tu.lan`, so a vhost that had been updated for the new suffix would fail the test for the opposite reason.
+Checked on 2026-10-17 by reading those functions. `sync_pihole_dns_records` contains `tu.lan` and does not contain `DOMAIN`. An operator who sets `DOMAIN=home.example` gets a certificate for `home.example` and Pi-hole records for `tu.lan`. `./lifeforge.sh test` then sends `Host: tu.lan`, so a vhost that had been updated for the new suffix would fail the test for the opposite reason.
 
 Stage 32 (open PR #58) owns Nginx `server_name`. Stage 31 owns Compose public URL environment. This page is the control script. It does not template `default.conf`.
 
@@ -76,7 +76,7 @@ One suffix, taken from the same place the certificate function already uses.
 1. **Default stays `tu.lan`.** An unset `DOMAIN` keeps today's names.
 2. **Certificate load and DNS load stay the same.** Source `.env`, then use `${DOMAIN:-tu.lan}`.
 3. **Reject a suffix that is not a hostname.** No spaces, slashes, or empty labels. Fail the sync with the existing `warn`/`error` helpers instead of writing a broken `address=` line.
-4. **Do not edit Nginx in this change.** Stage 32 is the vhost patch. Shipping both is fine later; this page's patch is `tu-vm.sh` only.
+4. **Do not edit Nginx in this change.** Stage 32 is the vhost patch. Shipping both is fine later; this page's patch is `lifeforge.sh` only.
 5. **Do not change IP selection.** `DNS_RECORD_IP`, `resolve_lan_dns_ip`, and `resolve_tailscale_dns_ip` stay as they are.
 6. **Keep the service labels.** `oweb`, `n8n`, `affine`, `pihole`, `ollama`, `minio`, and `api.minio` stay the left-hand labels. Only the parent suffix moves.
 
@@ -96,4 +96,4 @@ One suffix, taken from the same place the certificate function already uses.
 |---|---|---|
 | Suffix | `DOMAIN` already in `.env` | A second domain variable |
 | Records | `sync_pihole_dns_records` | A new DNS container |
-| Operator text | The echo statements already in `tu-vm.sh` | A generated docs site for these four lines |
+| Operator text | The echo statements already in `lifeforge.sh` | A generated docs site for these four lines |

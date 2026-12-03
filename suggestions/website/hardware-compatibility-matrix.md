@@ -1,6 +1,6 @@
 ---
 title: Hardware Compatibility Matrix
-description: Living community artifact for TU-VM host, RAM, GPU, storage, and network fit without reinventing custom hardware detectors.
+description: Living community artifact for LifeForge host, RAM, GPU, storage, and network fit without reinventing custom hardware detectors.
 last_updated: 2026-07-25
 owner: maintainers
 status: proposed
@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-Operators and contributors open Issues that say “TU-VM is slow,” “Ollama will not start,” or “docs say 8GB but chat dies,” without a shared vocabulary for host fit. Historical suggestions repeatedly asked for battery awareness, idle Tier 2 stop, and resource history, but there is still no **publishable matrix** that maps hardware classes to safe service sets.
+Operators and contributors open Issues that say “LifeForge is slow,” “Ollama will not start,” or “docs say 8GB but chat dies,” without a shared vocabulary for host fit. Historical suggestions repeatedly asked for battery awareness, idle Tier 2 stop, and resource history, but there is still no **publishable matrix** that maps hardware classes to safe service sets.
 
 ## Existing scan (reuse first)
 
 | Asset | Reuse as |
 |---|---|
 | [`README.md`](../../README.md) system requirements | Minimum / recommended baseline |
-| `./tu-vm.sh doctor` / `doctor --json` | Host evidence without inventing a new probe tool |
-| `./tu-vm.sh start-service` / `stop-service` | Selective Tier 2 enablement |
+| `./lifeforge.sh doctor` / `doctor --json` | Host evidence without inventing a new probe tool |
+| `./lifeforge.sh start-service` / `stop-service` | Selective Tier 2 enablement |
 | Compose Tier 1 vs Tier 2 split | Profile input for resource classes |
 | [`docs/playbooks/`](../../docs/playbooks/README.md) | Recovery and MCP smoke recipes |
 | [`../historical-suggestions.md`](../historical-suggestions.md) | Battery, idle stop, resource history backlog |
@@ -52,9 +52,9 @@ These are **community guidance**, not hard product SKUs. Defaults must keep LAN-
 
 | Dimension | What the matrix should say | Evidence command |
 |---|---|---|
-| RAM | Minimum for Tier 1; headroom before enabling Ollama/n8n/AFFiNE | `./tu-vm.sh doctor --json` |
+| RAM | Minimum for Tier 1; headroom before enabling Ollama/n8n/AFFiNE | `./lifeforge.sh doctor --json` |
 | Disk | Free space for images, models, MinIO, backups | `doctor` / host `df` summarized by operator |
-| CPU | Concurrent Tier 2 cost; prefer stop unused services | `./tu-vm.sh status` |
+| CPU | Concurrent Tier 2 cost; prefer stop unused services | `./lifeforge.sh status` |
 | GPU | Optional for Ollama acceleration; CPU-only remains supported | Operator note + model size |
 | Network | Ports 80/443/53; Pi-hole DNS bind; Tailscale notes | Playbook `playbook-pihole-tailscale` |
 | Power | Battery-friendly defaults: no always-on heavy Tier 2 | Link to [operator service profiles](./operator-service-profiles.md) |
@@ -72,7 +72,7 @@ Keep rows in a table until automation needs YAML:
 | `tier2_default` | Services safe to enable by default for the class |
 | `tier2_avoid` | Services that need explicit headroom |
 | `validation` | Commands to attach to Issues |
-| `last_verified` | Date + TU-VM tag/commit |
+| `last_verified` | Date + LifeForge tag/commit |
 | `notes` | Battery, GPU, DNS caveats |
 
 Optional later upgrade: `suggestions/website/data/hardware-matrix.yaml` consumed by the static site and a small validator script. Do not split into YAML until at least one CI consumer exists.
@@ -80,7 +80,7 @@ Optional later upgrade: `suggestions/website/data/hardware-matrix.yaml` consumed
 ## Community contribution workflow
 
 1. Operator hits a limit (OOM, disk full, Pi-hole port conflict, model pull failure).
-2. They gather safe evidence with `./tu-vm.sh doctor --json` and `./tu-vm.sh status` — never paste `.env` secrets.
+2. They gather safe evidence with `./lifeforge.sh doctor --json` and `./lifeforge.sh status` — never paste `.env` secrets.
 3. They open a GitHub Issue (bug or suggestion) referencing the matrix `class_id`.
 4. Accepted corrections update this page (and YAML later) via PR with `last_verified`.
 

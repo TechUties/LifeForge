@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`start_services` in `tu-vm.sh` brings Tier 1 up, then calls `wait_for_services`. The success branch is the only place that syncs Pi-hole DNS, creates MinIO buckets, mounts storage, and installs cron:
+`start_services` in `lifeforge.sh` brings Tier 1 up, then calls `wait_for_services`. The success branch is the only place that syncs Pi-hole DNS, creates MinIO buckets, mounts storage, and installs cron:
 
 ```bash
 if wait_for_services "${TIER1_SERVICES[@]}"; then
@@ -49,7 +49,7 @@ Docker keeps a container at `starting` until the first healthcheck succeeds. The
 Two different failures share this gate:
 
 - A slow first probe (`starting`) on Redis, Open WebUI, Pi-hole, Nginx, or PostgreSQL when that container was just created.
-- A probe that can never succeed. The Qdrant page in this stage covers that case. Once `ai_qdrant` is `unhealthy`, every later `./tu-vm.sh start` takes this `else` branch, including boots where every other service is healthy.
+- A probe that can never succeed. The Qdrant page in this stage covers that case. Once `ai_qdrant` is `unhealthy`, every later `./lifeforge.sh start` takes this `else` branch, including boots where every other service is healthy.
 
 The practical miss on a cold start or any recreate:
 
@@ -58,7 +58,7 @@ The practical miss on a cold start or any recreate:
 - the daily checkup cron and the weekly update cron are not installed
 - the script does not print the access URLs
 
-Checked on 2026-10-02 by reading `tu-vm.sh` and `docker-compose.yml` on `dev`. The Docker daemon was not running here. The 20 second budget is the loop. The 180 second delay is the Compose `interval` plus Docker's rule that status stays `starting` until a probe succeeds.
+Checked on 2026-10-02 by reading `lifeforge.sh` and `docker-compose.yml` on `dev`. The Docker daemon was not running here. The 20 second budget is the loop. The 180 second delay is the Compose `interval` plus Docker's rule that status stays `starting` until a probe succeeds.
 
 ## Existing scan (reuse first)
 
@@ -126,8 +126,8 @@ Keep one waiter and one Compose healthcheck per service. Separate "still booting
 ## Rollout
 
 1. Publish this page under `suggestions/website/`.
-2. Prefer **code** in `tu-vm.sh` and the Tier 1 `healthcheck` blocks. Ship the Qdrant probe fix in the same release or the gate will still fail after Qdrant turns `unhealthy`.
-3. A cold `./tu-vm.sh start` must reach `setup_minio_buckets` before this page is marked implemented.
+2. Prefer **code** in `lifeforge.sh` and the Tier 1 `healthcheck` blocks. Ship the Qdrant probe fix in the same release or the gate will still fail after Qdrant turns `unhealthy`.
+3. A cold `./lifeforge.sh start` must reach `setup_minio_buckets` before this page is marked implemented.
 
 ## Acceptance criteria
 

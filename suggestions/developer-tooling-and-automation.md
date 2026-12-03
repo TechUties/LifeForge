@@ -8,17 +8,17 @@ Make daily operations easy for maintainers and contributors by using existing, p
 
 ## 1) Keep the Existing Script as the Main Interface
 
-The project already has `tu-vm.sh` as a strong operator interface. Continue to use it as the single entry point, while improving ergonomics around it.
+The project already has `lifeforge.sh` as a strong operator interface. Continue to use it as the single entry point, while improving ergonomics around it.
 
 ### Suggestions
 
-- Keep `tu-vm.sh` as the "source of truth" for operational actions.
+- Keep `lifeforge.sh` as the "source of truth" for operational actions.
 - Add short aliases in docs (not as extra scripts) for frequent tasks:
   - health checks
   - smoke tests
   - update checks
   - service lifecycle actions
-- Ensure every new operational action is exposed through `tu-vm.sh` first.
+- Ensure every new operational action is exposed through `lifeforge.sh` first.
 
 ### Why
 
@@ -29,7 +29,7 @@ The project already has `tu-vm.sh` as a strong operator interface. Continue to u
 
 ## 2) Introduce a Lightweight Task Runner for Contributors
 
-Use a task runner for developer convenience while preserving `tu-vm.sh` as the operational core.
+Use a task runner for developer convenience while preserving `lifeforge.sh` as the operational core.
 
 ### Recommended options
 
@@ -207,7 +207,7 @@ Use doc automation so docs stay accurate as the platform evolves.
 
 ### Keep as-is (strong existing practice)
 
-- Keep `tu-vm.sh` as primary operational control interface.
+- Keep `lifeforge.sh` as primary operational control interface.
 - Keep tiered architecture and existing smoke scripts.
 - Keep update/backup/rollback flow centralized.
 

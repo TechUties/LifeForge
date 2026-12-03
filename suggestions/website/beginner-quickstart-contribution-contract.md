@@ -1,6 +1,6 @@
 ---
 title: Beginner Quickstart Contribution Contract
-description: Constructional contract for community changes to ./tu-vm.sh quickstart—keep portable-first onboarding and existing setup/firewall helpers instead of a second installer product.
+description: Constructional contract for community changes to ./lifeforge.sh quickstart—keep portable-first onboarding and existing setup/firewall helpers instead of a second installer product.
 last_updated: 2026-08-13
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh quickstart` is the documented beginner path: prepare secrets/DNS/SSL, start **portable** (Tier 1) by default, optionally `--server`, optionally skip firewall with `--no-secure`, then print next steps (`https://tu.lan`, `dns-clients`, `diagnose`). Community PRs that change first-hour behavior have outsized impact: flipping the default to full-stack start, auto-starting Ollama, or skipping `setup_platform` reintroduces the energy and security problems the project already solved.
+`./lifeforge.sh quickstart` is the documented beginner path: prepare secrets/DNS/SSL, start **portable** (Tier 1) by default, optionally `--server`, optionally skip firewall with `--no-secure`, then print next steps (`https://tu.lan`, `dns-clients`, `diagnose`). Community PRs that change first-hour behavior have outsized impact: flipping the default to full-stack start, auto-starting Ollama, or skipping `setup_platform` reintroduces the energy and security problems the project already solved.
 
 Historical suggestion hubs asked for persona entry paths (Stage 2) and CLI subcommand rules (Stage 14). They did not pin a **quickstart contract** so onboarding stays one command, LAN-first, and portable-default.
 
@@ -20,7 +20,7 @@ Historical suggestion hubs asked for persona entry paths (Stage 2) and CLI subco
 
 | Asset | Role |
 |---|---|
-| `quickstart_beginner()` in `tu-vm.sh` | Orchestrates setup → start → optional `secure` → post-checks |
+| `quickstart_beginner()` in `lifeforge.sh` | Orchestrates setup → start → optional `secure` → post-checks |
 | `setup_platform()` | `.env`, SSL, secrets—do not fork a second installer |
 | `start_services --portable` / `--server` | Actual compose start sets |
 | `enable_secure` | Firewall; requires root |
@@ -57,9 +57,9 @@ Publish a **beginner quickstart contribution contract** for PRs that touch `quic
 ### Rules
 
 1. **Portable is the beginner default.** `--server` / `--all` must remain explicit.
-2. **One orchestrated path.** Quickstart calls existing functions; do not add `install.sh` that bypasses `tu-vm.sh`.
+2. **One orchestrated path.** Quickstart calls existing functions; do not add `install.sh` that bypasses `lifeforge.sh`.
 3. **`--no-secure` is opt-out, never implied.** Do not add a hidden skip for firewall in the default path.
-4. **When not root, do not pretend the firewall was applied.** Keep the `sudo ./tu-vm.sh secure` hint.
+4. **When not root, do not pretend the firewall was applied.** Keep the `sudo ./lifeforge.sh secure` hint.
 5. **Post-checks may be best-effort**, but new checks should not secretly `exit 1` on optional Tier 2.
 6. **Printed URLs stay LAN/TLS** (`https://tu.lan`, `https://oweb.tu.lan`) unless access-mode docs change in the same PR.
 7. **GitHub remains intake.** Requests for a graphical installer stay Issues unless accepted.
@@ -67,12 +67,12 @@ Publish a **beginner quickstart contribution contract** for PRs that touch `quic
 ### Suggested contributor checklist
 
 ```text
-1. Keep ./tu-vm.sh quickstart as the documented first command
+1. Keep ./lifeforge.sh quickstart as the documented first command
 2. Confirm default mode is portable (Tier 1)
 3. Confirm --server and --no-secure remain explicit
 4. Reuse setup_platform / start_services / enable_secure
 5. Update README and QUICK_REFERENCE if flags or URLs change
-6. Run bash -n tu-vm.sh and ./tu-vm.sh help
+6. Run bash -n lifeforge.sh and ./lifeforge.sh help
 ```
 
 ### Framework reuse
@@ -96,11 +96,11 @@ Publish a **beginner quickstart contribution contract** for PRs that touch `quic
 - [ ] `--server` and `--no-secure` stay explicit opt-in.
 - [ ] Quickstart reuses `setup_platform` rather than a parallel installer.
 - [ ] Non-root firewall behavior remains a warn + sudo hint.
-- [ ] Docs and `tu-vm.sh help` stay aligned with flags.
+- [ ] Docs and `lifeforge.sh help` stay aligned with flags.
 
 ## Rollback
 
-Revert `tu-vm.sh`/docs independently. Prior quickstart returns. Docs-only publication needs no runtime rollback.
+Revert `lifeforge.sh`/docs independently. Prior quickstart returns. Docs-only publication needs no runtime rollback.
 
 ## Success metrics
 

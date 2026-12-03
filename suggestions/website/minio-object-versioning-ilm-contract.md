@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`setup_minio_buckets()` in `tu-vm.sh` creates `tika-pipe`, `n8n-workflows`, and `shared-documents` (plus related prefixes) with `mc mb --ignore-existing`. There is no versioning and no lifecycle rule. Accidental overwrites in the document pipeline are permanent. Community PRs that notice this often propose Nextcloud, SeaweedFS, or a second MinIO for "backups."
+`setup_minio_buckets()` in `lifeforge.sh` creates `tika-pipe`, `n8n-workflows`, and `shared-documents` (plus related prefixes) with `mc mb --ignore-existing`. There is no versioning and no lifecycle rule. Accidental overwrites in the document pipeline are permanent. Community PRs that notice this often propose Nextcloud, SeaweedFS, or a second MinIO for "backups."
 
 Stage 15 covers **bucket names, retention naming, and corpus hygiene**. Stage 18 covers **volume tar backup**. This page is only **object versioning and ILM** inside the existing `ai_minio`.
 
@@ -21,7 +21,7 @@ Stage 15 covers **bucket names, retention naming, and corpus hygiene**. Stage 18
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `minio` | Single `minio/minio` server on `minio_data` |
-| `tu-vm.sh` `setup_minio_buckets` / `run_minio_mc` | Official `minio/mc` against localhost:9000 |
+| `lifeforge.sh` `setup_minio_buckets` / `run_minio_mc` | Official `minio/mc` against localhost:9000 |
 | `tika_minio_processor` | Watches `tika-pipe` and `n8n-workflows` |
 | Stage 15 `minio-bucket-lifecycle-contract.md` (expected sibling) | Naming and which buckets exist |
 | Stage 10 `document-pipeline-contribution-contract.md` (expected sibling) | Tika + MinIO pipeline behavior |
@@ -32,7 +32,7 @@ Out of scope:
 - Replacing MinIO or adding a second object store
 - Changing bucket names or who may create buckets
 - Publishing port 9000 beyond the existing localhost bind
-- Turning ILM into a substitute for `tu-vm.sh backup`
+- Turning ILM into a substitute for `lifeforge.sh backup`
 
 ## Proposal
 
@@ -42,7 +42,7 @@ Extend `setup_minio_buckets()` with official `mc version` and `mc ilm` so operat
 
 | Lane | Where | Evidence |
 |---|---|---|
-| CLI | `tu-vm.sh` `setup_minio_buckets` | `mc version enable` / `mc ilm rule add` |
+| CLI | `lifeforge.sh` `setup_minio_buckets` | `mc version enable` / `mc ilm rule add` |
 | Env | `env.example` | `MINIO_VERSIONING=false`, `MINIO_ILM_DAYS` |
 | Docs | playbook or this contract | Restore a previous object version with `mc` |
 | Backup | existing volume tar | Versioned objects ride along in `minio_data` |
@@ -60,7 +60,7 @@ Extend `setup_minio_buckets()` with official `mc version` and `mc ilm` so operat
 ### Suggested contributor checklist
 
 ```text
-1. Read setup_minio_buckets and run_minio_mc in tu-vm.sh
+1. Read setup_minio_buckets and run_minio_mc in lifeforge.sh
 2. Add opt-in env flags defaulting to disabled
 3. After mb --ignore-existing, call mc version and mc ilm only when enabled
 4. Target noncurrent versions first; do not expire current objects by default
@@ -76,7 +76,7 @@ Extend `setup_minio_buckets()` with official `mc version` and `mc ilm` so operat
 | Object admin | Official `minio/mc` already wrapped | A new admin API or MinIO SDK service |
 | History | Bucket versioning | A second MinIO / Nextcloud |
 | Expiry | `mc ilm` noncurrent rules | Cron `mc rm` scripts as the policy |
-| Disaster recovery | Existing `tu-vm.sh backup` | Treating ILM as the backup system |
+| Disaster recovery | Existing `lifeforge.sh backup` | Treating ILM as the backup system |
 
 ## Rollout
 

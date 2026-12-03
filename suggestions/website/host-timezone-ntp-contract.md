@@ -21,7 +21,7 @@ There is no existing stage that owns host clock policy. Stage 11 covers **which 
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `n8n` | `GENERIC_TIMEZONE: Europe/Zurich` hardcoded |
-| `tu-vm.sh` weekly cron | `TU_VM_WEEKLY_UPDATE_TZ:-Europe/Zurich` |
+| `lifeforge.sh` weekly cron | `TU_VM_WEEKLY_UPDATE_TZ:-Europe/Zurich` |
 | Container images | Default UTC unless `TZ` is set |
 | Host | systemd-timesyncd or chrony already common on Debian/Ubuntu laptops |
 | Stage 11 `host-cron-maintenance-contract.md` (expected sibling) | Cron install/remove, not TZ |
@@ -45,7 +45,7 @@ Introduce one env, `TU_VM_TZ` (or reuse `TZ`), documented in `env.example`. Pass
 |---|---|---|
 | Env | `env.example` `TU_VM_TZ` | One operator-facing zone |
 | Compose | `n8n.GENERIC_TIMEZONE` and optional `TZ` on others | Interpolated, not hardcoded |
-| Cron | `tu-vm.sh` weekly/daily installers | Same variable as Compose |
+| Cron | `lifeforge.sh` weekly/daily installers | Same variable as Compose |
 | Host docs | playbook / CONTRIBUTING | `timedatectl status`; no Compose NTP |
 
 ### Rules
@@ -76,7 +76,7 @@ Introduce one env, `TU_VM_TZ` (or reuse `TZ`), documented in `env.example`. Pass
 |---|---|---|
 | Zone name | One env interpolated everywhere | Hardcoded Zurich in Compose |
 | Clock sync | Host systemd-timesyncd / chrony | A time container on `ai_network` |
-| Schedules | Existing `tu-vm.sh` cron installers | A second scheduler for TZ reasons |
+| Schedules | Existing `lifeforge.sh` cron installers | A second scheduler for TZ reasons |
 | Logs | Container `TZ` when labels matter | Rewriting the logging driver (Stage 22) |
 
 ## Rollout

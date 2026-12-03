@@ -26,7 +26,7 @@ Stage 18 covers **CPU/memory limits**. Stage 24 covers **host sysctl**. This pag
 | Compose `mem_swappiness` | 0–100 per container (cgroup) |
 | Stage 18 `compose-resource-budget-contract.md` (expected sibling) | CPU/memory numbers |
 | Stage 24 `host-sysctl-tuning-contract.md` (expected sibling) | Host `vm.swappiness` + inotify |
-| `tu-vm.sh doctor` | Read-only host facts |
+| `lifeforge.sh doctor` | Read-only host facts |
 
 Out of scope:
 

@@ -22,7 +22,7 @@ CHANGELOG lists **battery status integration** and power-related improvements as
 | Stage 2 operator profiles / Stage 4 profile CLI | Energy Save and related profiles |
 | Stage 7 idle auto-stop policy | Complementary power-saving control |
 | Stage 2 hardware compatibility matrix | Host class context (laptop vs mini PC) |
-| `./tu-vm.sh doctor` | Host environment sanity checks |
+| `./lifeforge.sh doctor` | Host environment sanity checks |
 | Stage 6 observability contract | Host metrics via Prometheus when monitoring is on |
 
 Out of scope:

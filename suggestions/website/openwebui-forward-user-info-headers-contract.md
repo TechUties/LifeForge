@@ -14,7 +14,7 @@ impact: high
 
 The pinned Open WebUI image sets `ENABLE_FORWARD_USER_INFO_HEADERS` from the environment in `backend/open_webui/env.py`, default `False`. It is not a `ConfigVar`. When the flag is true, Open WebUI attaches the signed-in user's name, id, email, and role to outbound calls, and attaches chat or message ids on a narrower set of backends.
 
-Current Open WebUI env reference lists those backends as OpenAI, Ollama, and Anthropic connections, tool servers, and external embedding, reranking, web-search, audio, image, and document-loader services. TU-VM already runs Ollama, the MCP gateway, and Tika on the Compose network. Compose does not pin the flag, so a later edit can start sending account emails to every tool without a review.
+Current Open WebUI env reference lists those backends as OpenAI, Ollama, and Anthropic connections, tool servers, and external embedding, reranking, web-search, audio, image, and document-loader services. LifeForge already runs Ollama, the MCP gateway, and Tika on the Compose network. Compose does not pin the flag, so a later edit can start sending account emails to every tool without a review.
 
 Custom headers configured on an individual connection are a separate feature. The same env reference says they are sent even when this flag is false. This page does not build a header filter.
 

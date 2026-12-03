@@ -19,7 +19,7 @@ New services and features usually need environment knobs. Historical suggestions
 | Asset | Role |
 |---|---|
 | `env.example` | Canonical commented schema for operators |
-| `./tu-vm.sh generate-secrets` | Local secret materialization into `.env` |
+| `./lifeforge.sh generate-secrets` | Local secret materialization into `.env` |
 | `scripts/check-config.sh` (+ `--ci` / `--strict`) | Required-file and value hygiene |
 | `.gitignore` excluding `.env` | Prevents credential commits |
 | Stage 8 `secret-rotation-credential-hygiene.md` (expected sibling) | Rotation lifecycle after secrets exist |
@@ -43,7 +43,7 @@ Publish an **env schema contribution contract** with lanes for schema, validatio
 | Lane | Where | Evidence |
 |---|---|---|
 | Schema comments | `env.example` | New vars documented with safe placeholders |
-| Secret generation | `generate-secrets` paths in `tu-vm.sh` | Only generates into ignored `.env` |
+| Secret generation | `generate-secrets` paths in `lifeforge.sh` | Only generates into ignored `.env` |
 | Validation | `scripts/check-config.sh` | New required checks are CI-safe |
 | Compose wiring | `docker-compose.yml` `${VAR}` usage | Defaults fail closed or match example |
 | Docs / playbooks | `#playbook-env-schema` (proposed) | Copy example → generate-secrets → check-config |
@@ -64,7 +64,7 @@ Publish an **env schema contribution contract** with lanes for schema, validatio
 ```text
 #playbook-env-schema
 1. cp env.example .env   # if missing
-2. ./tu-vm.sh generate-secrets
+2. ./lifeforge.sh generate-secrets
 3. Edit only the operator-facing knobs you understand
 4. ./scripts/check-config.sh --strict
 5. Never commit .env

@@ -1,6 +1,6 @@
 # Community Suggestions Framework
 
-This framework is designed to help TU-VM accept, evaluate, and implement suggestions from contributors without creating process overhead.
+This framework is designed to help LifeForge accept, evaluate, and implement suggestions from contributors without creating process overhead.
 
 ## 1) Objectives
 

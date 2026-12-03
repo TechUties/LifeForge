@@ -1,6 +1,6 @@
-# Contributing to TU-VM
+# Contributing to LifeForge
 
-TU-VM is operated from this repository and Docker Compose. We keep contribution friction low while preserving LAN-first defaults and safe operational boundaries.
+LifeForge is operated from this repository and Docker Compose. We keep contribution friction low while preserving LAN-first defaults and safe operational boundaries.
 
 ## GitHub does not “create” our Markdown for you
 
@@ -32,7 +32,7 @@ Use the checklist below once your first push is on GitHub so you can confirm tem
 
 ## Suggestions and roadmap
 
-- **Ideas and enhancements**: open a GitHub Issue using the **Idea / suggestion** template, or start from [Issues](https://github.com/techuties/tu-vm/issues).
+- **Ideas and enhancements**: open a GitHub Issue using the **Idea / suggestion** template, or start from [Issues](https://github.com/TechUties/LifeForge/issues).
 - **Large community proposals**: when an idea affects website structure, governance, security posture, or operator behavior, also capture the durable Markdown record under [`suggestions/`](suggestions/) using the canonical publishing guidance in [`suggestions/website-markdown-publishing-system.md`](suggestions/website-markdown-publishing-system.md).
 - **Bugs**: use the **Bug report** template (include reproduction steps and revision).
 - **Security vulnerabilities**: follow [SECURITY.md](SECURITY.md). Prefer **Security → Report a vulnerability** when GitHub enables private reporting for this repo — do not post exploit chains in public issues.
@@ -75,7 +75,7 @@ From the repository root:
 
 ```bash
 ./scripts/smoke-test.sh
-./tu-vm.sh help
+./lifeforge.sh help
 ```
 
 Optional stricter validation when `.env` is configured:
@@ -100,12 +100,12 @@ pre-commit install
 pre-commit run --all-files
 ```
 
-Configuration lives in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) (EOF/whitespace, merge markers, YAML checks under `.github/`, `bash -n` on `tu-vm.sh` and `scripts/*.sh`). `docker-compose.yml` is excluded from generic YAML lint because Compose uses richer syntax than many YAML linters tolerate.
+Configuration lives in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) (EOF/whitespace, merge markers, YAML checks under `.github/`, `bash -n` on `lifeforge.sh` and `scripts/*.sh`). `docker-compose.yml` is excluded from generic YAML lint because Compose uses richer syntax than many YAML linters tolerate.
 
 ### Release note helper
 
 ```bash
-./tu-vm.sh release-notes v2.0.0
+./lifeforge.sh release-notes v2.0.0
 # or
 ./scripts/release-note-helper.sh v2.0.0
 ```

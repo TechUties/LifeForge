@@ -24,7 +24,7 @@ Stage 11 covers **host** privileged ops (sudoers, cron). Stage 12 covers access 
 | Nginx TLS, CSP, HSTS, `limit_req` zones | Edge hardening |
 | `CONTROL_TOKEN` + allowlist | Control-plane auth |
 | `helper_index` docker.sock mount | Necessary for Compose control; high impact |
-| `scripts/tu-vm.sh validate-security` | `.env` perms, CHANGE_ME, TLS files, UFW present |
+| `scripts/lifeforge.sh validate-security` | `.env` perms, CHANGE_ME, TLS files, UFW present |
 | Stage 4 `supply-chain-community-gates.md` (expected sibling) | Image CVEs / SBOM |
 | Stage 11 `privileged-host-ops-contract.md` (expected sibling) | Host sudoers—not container caps |
 | Stage 11 `autonomous-write-guard-policy.md` (expected sibling) | Operator write-guard flags |

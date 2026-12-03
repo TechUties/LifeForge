@@ -85,7 +85,7 @@ Manual editor runs, error workflows, and sub-workflow executions stay outside th
 | Cap overlapping webhooks | Official `N8N_CONCURRENCY_PRODUCTION_LIMIT` | A custom queue container |
 | Stop hung runs | Stage 34 `EXECUTIONS_TIMEOUT*` | Killing PID 1 from cron |
 | Cap RAM/CPU | Stage 28 Compose budgets | Treating cgroups as a job queue |
-| Scale later | Official n8n queue mode (Issue first) | A TU-VM worker product |
+| Scale later | Official n8n queue mode (Issue first) | A LifeForge worker product |
 
 ## Rollout
 

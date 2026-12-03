@@ -19,11 +19,11 @@ Operators run Postgres, Redis, and Qdrant continuously, but community suggestion
 | Asset | Role |
 |---|---|
 | `postgres`, `redis`, `qdrant` Compose services | Core data plane |
-| `./tu-vm.sh backup` / restore flows | Durability lane |
+| `./lifeforge.sh backup` / restore flows | Durability lane |
 | Stage 6 `backup-restore-community-drill.md` (expected sibling) | Recurring restore proof |
 | Stage 9 `offsite-backup-rclone-contract.md` (expected sibling) | Optional offsite copies |
 | Stage 6 `observability-contribution-contract.md` (expected sibling) | Metrics/alerts |
-| `./tu-vm.sh doctor` / `check-config` | Preflight signals |
+| `./lifeforge.sh doctor` / `check-config` | Preflight signals |
 | Stage 7 `local-resource-history.md` (expected sibling) | Host pressure context |
 | Stage 8 `secret-rotation-credential-hygiene.md` (expected sibling) | DB password rotation lane |
 

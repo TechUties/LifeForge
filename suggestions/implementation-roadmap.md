@@ -6,7 +6,7 @@ This roadmap turns the suggestions into practical implementation loops while kee
 
 1. **Incremental over disruptive**: Keep the current dashboard operational while introducing better foundations.
 2. **Measurable value every step**: Each loop should produce visible improvements for contributors or operators.
-3. **Reuse before build**: Adopt established tools and frameworks first; only custom-build what is unique to TU-VM.
+3. **Reuse before build**: Adopt established tools and frameworks first; only custom-build what is unique to LifeForge.
 4. **Community feedback loop**: Publish each completed suggestion and collect structured feedback before the next loop.
 
 ## Loop 1 - Documentation and contribution foundation

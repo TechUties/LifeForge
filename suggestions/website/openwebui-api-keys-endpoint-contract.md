@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Community day-to-day work (n8n HTTP Request nodes, MCP tools, local scripts) needs a stable way to call Open WebUI's OpenAI-compatible API. The `open-webui` service does not set `ENABLE_API_KEYS` or `ENABLE_API_KEYS_ENDPOINT_RESTRICTIONS`. Operators then either share the browser session cookie, punch a second reverse-proxy path, or invent a TU-VM “chat gateway.”
+Community day-to-day work (n8n HTTP Request nodes, MCP tools, local scripts) needs a stable way to call Open WebUI's OpenAI-compatible API. The `open-webui` service does not set `ENABLE_API_KEYS` or `ENABLE_API_KEYS_ENDPOINT_RESTRICTIONS`. Operators then either share the browser session cookie, punch a second reverse-proxy path, or invent a LifeForge “chat gateway.”
 
 Official Open WebUI already issues per-user API keys and can lock them to a path allowlist. That is the community integration framework; it is unused in Compose today.
 

@@ -2160,7 +2160,7 @@ async def openapi_tools_spec() -> JSONResponse:
         }
     spec = {
         "openapi": "3.1.0",
-        "info": {"title": "TU-VM MCP Tools", "version": "2.0.0"},
+        "info": {"title": "LifeForge MCP Tools", "version": "2.0.0"},
         "paths": paths,
     }
     return JSONResponse(content=spec)

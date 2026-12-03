@@ -25,8 +25,8 @@ Two cleanup paths delete those stopped containers.
 
 | Caller | Command | When it runs |
 |---|---|---|
-| `cleanup` | `docker system prune -f` | `./tu-vm.sh cleanup`, including the low-disk announcement that prints `Run: ./tu-vm.sh cleanup` |
-| `perform_docker_cleanup` | `docker container prune -f` | End of `./tu-vm.sh update`, only when `update_healthy` is true |
+| `cleanup` | `docker system prune -f` | `./lifeforge.sh cleanup`, including the low-disk announcement that prints `Run: ./lifeforge.sh cleanup` |
+| `perform_docker_cleanup` | `docker container prune -f` | End of `./lifeforge.sh update`, only when `update_healthy` is true |
 
 On this host, `docker container prune --help` says "Remove all stopped containers". The Docker reference for `docker system prune` warns that the command removes "all stopped containers", plus unused networks, dangling images, and unused build cache. Neither command knows that a stopped `ai_ollama` or `ai_n8n` is how the dashboard starts Tier 2.
 
@@ -44,7 +44,7 @@ Checked on 2026-11-01 by reading `start_services`, `update_system`, `cleanup`, `
 | Helper `control_service` | Starts an existing container and already explains the 404 |
 | `docker image prune -f` | Already the dangling-image step inside `perform_docker_cleanup` |
 | `docker container prune --filter` | Existing way to limit which stopped containers are removed |
-| Low-disk announcement | The operator-facing hint that names `./tu-vm.sh cleanup` |
+| Low-disk announcement | The operator-facing hint that names `./lifeforge.sh cleanup` |
 | Stage 46 volume prefixes (open PR #72) | How volume names are discovered. Unchanged here |
 | Stage 63 backup rotation (open PR #89) | Keep-latest tar rules. Unchanged here |
 | Stage 48 startup gate (open PR #74) | Why `--no-start` must still be reached. Unchanged here |
@@ -70,11 +70,11 @@ Leave Compose project containers in place when they are stopped. Keep dangling-i
 | Leftover non-project containers | Same function, if a prune remains | `docker container prune -f --filter label!=com.docker.compose.project` |
 | Images | Same function | Keep `docker image prune -f` (dangling only) |
 | Volumes | Same function | Keep `docker volume prune -f` without `--all`, or delete that line. Do not add `--all` |
-| Banner | Helper low-disk text | It may keep naming `./tu-vm.sh cleanup` once that command no longer deletes Tier 2 containers |
+| Banner | Helper low-disk text | It may keep naming `./lifeforge.sh cleanup` once that command no longer deletes Tier 2 containers |
 
 ### Rules
 
-1. **A stopped Tier 2 container survives cleanup.** After `./tu-vm.sh cleanup`, `docker inspect ai_ollama` still succeeds when that container existed beforehand.
+1. **A stopped Tier 2 container survives cleanup.** After `./lifeforge.sh cleanup`, `docker inspect ai_ollama` still succeeds when that container existed beforehand.
 2. **A successful update does not delete the containers it just created with `--no-start`.** `perform_docker_cleanup` may still run when `update_healthy` is true.
 3. **`docker system prune` is the wrong single command.** It always includes stopped containers. Dangling images already have `docker image prune -f`.
 4. **Named volumes stay.** Do not pass `--all` to `docker volume prune`. Stage 46 still decides the volume names.
@@ -102,7 +102,7 @@ Leave Compose project containers in place when they are stopped. Keep dangling-i
 
 ### Acceptance check
 
-- [ ] `./tu-vm.sh cleanup` does not run `docker system prune`.
+- [ ] `./lifeforge.sh cleanup` does not run `docker system prune`.
 - [ ] Post-update cleanup does not remove containers labeled as part of this Compose project.
 - [ ] `docker volume prune` is never passed `--all` by these functions.
 - [ ] Dashboard Start for an existing stopped Tier 2 container is still a Docker start call.

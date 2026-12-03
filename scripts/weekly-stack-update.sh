@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Weekly full-stack update for cron (non-interactive).
-# Runs: tu-vm.sh update (backup, OS packages, image pull, compose recreate, health gates).
+# Runs: lifeforge.sh update (backup, OS packages, image pull, compose recreate, health gates).
 #
 # Requires root. Either:
 #   - run this script from root's crontab, or
-#   - allow passwordless sudo for tu-vm.sh update (see scripts/tu-vm-update.sudoers.example).
+#   - allow passwordless sudo for lifeforge.sh update (see scripts/tu-vm-update.sudoers.example).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 LOG_FILE="$ROOT_DIR/logs/weekly-update.log"
 LOCK_FILE="/tmp/tu-vm-weekly-update.lock"
-TU_VM="$ROOT_DIR/tu-vm.sh"
+TU_VM="$ROOT_DIR/lifeforge.sh"
 
 mkdir -p "$ROOT_DIR/logs"
 

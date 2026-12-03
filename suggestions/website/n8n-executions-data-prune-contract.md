@@ -14,7 +14,7 @@ impact: medium
 
 n8n stores execution history in Postgres (`DB_TYPE: postgresdb`, schema `n8n`) and binary payloads on `n8n_data` (`N8N_BINARY_DATA_MODE: filesystem`). Compose does not set official prune keys. A busy community workshop can fill the named volume and the shared `ai_platform` database.
 
-Community suggestions then add a `tu-vm.sh prune-n8n` cron or rewrite Stage 11 (container json-file logs) or Stage 29 (binary-data volume layout). Those pages are different products. This page is only **official n8n execution retention**.
+Community suggestions then add a `lifeforge.sh prune-n8n` cron or rewrite Stage 11 (container json-file logs) or Stage 29 (binary-data volume layout). Those pages are different products. This page is only **official n8n execution retention**.
 
 This is distinct from:
 
@@ -53,7 +53,7 @@ EXECUTIONS_DATA_PRUNE_MAX_COUNT: "5000"
 
 `168` is hours (seven days) in current n8n docs—confirm against the pinned image before merging code. Expose the three keys in `env.example` so operators who need longer audit trails can raise them without a fork.
 
-Do not add a SQL delete script in `tu-vm.sh`. n8n already prunes when these flags are set.
+Do not add a SQL delete script in `lifeforge.sh`. n8n already prunes when these flags are set.
 
 ### Contribution lanes
 

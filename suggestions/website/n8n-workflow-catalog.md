@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-TU-VM already ships n8n (and n8n-MCP) as Tier 2 automation, MinIO buckets for `n8n-workflows`, and `./tu-vm.sh chain-smoke` for Open WebUI → MCP → n8n evidence. Community suggestions repeatedly ask for “shared automations” or a custom workflow marketplace. Stage 1/4 cover **MCP tool** catalogs; they do not cover **n8n workflow JSON** contribution, review, or discovery.
+LifeForge already ships n8n (and n8n-MCP) as Tier 2 automation, MinIO buckets for `n8n-workflows`, and `./lifeforge.sh chain-smoke` for Open WebUI → MCP → n8n evidence. Community suggestions repeatedly ask for “shared automations” or a custom workflow marketplace. Stage 1/4 cover **MCP tool** catalogs; they do not cover **n8n workflow JSON** contribution, review, or discovery.
 
 Without a catalog contract, contributors paste opaque workflow exports into Issues, skip credential hygiene, or propose replacing n8n with yet another orchestrator.
 
@@ -22,7 +22,7 @@ Without a catalog contract, contributors paste opaque workflow exports into Issu
 |---|---|
 | `n8n` / `n8n_mcp` Compose services | Runtime automation (Tier 2) |
 | MinIO `n8n-workflows` bucket + mounts | Input/output artifact storage |
-| `./tu-vm.sh chain-smoke` | Cross-service execution evidence |
+| `./lifeforge.sh chain-smoke` | Cross-service execution evidence |
 | `scripts/extract-n8n-node-types.sh` | Node-type refresh after updates |
 | Stage 1 `mcp-tools-catalog.md` (expected sibling) | Parallel pattern for MCP images |
 | Stage 3/4 extension pilot contracts | Compose-backed optional packages |

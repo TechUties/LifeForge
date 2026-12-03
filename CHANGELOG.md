@@ -1,6 +1,11 @@
 # Changelog
 
-All notable changes to the TechUties VM project will be documented in this file.
+All notable changes to the LifeForge project will be documented in this file.
+
+## [Unreleased]
+
+- Public name is LifeForge. `./lifeforge.sh` is the control script; `./tu-vm.sh` forwards to it.
+- Docker volume prefix `tu-vm_*`, `TU_VM_*` settings, `tu-vm.log`, and the default DNS suffix `tu.lan` stay so existing installs keep their data.
 
 ## [2.3.0] - 2026-01-11 - PDF Processing Improvements & Dashboard Notifications
 
@@ -46,7 +51,7 @@ All notable changes to the TechUties VM project will be documented in this file.
 - **Tier 2 Services**: Expanded to 6 services (Ollama, n8n, MinIO, Qdrant, Tika, tika_minio_processor)
 
 ### 🔧 Service Management
-- All Tier 2 services can be started/stopped via dashboard or `./tu-vm.sh start-service/stop-service`
+- All Tier 2 services can be started/stopped via dashboard or `./lifeforge.sh start-service/stop-service`
 - Services start automatically when needed (e.g., Tika when processing documents, Qdrant when using embeddings)
 - Updated daily checkup script to correctly classify new Tier 2 services
 
@@ -269,7 +274,7 @@ All notable changes to the TechUties VM project will be documented in this file.
 - Nginx reverse proxy with SSL/TLS
 - Comprehensive monitoring and backup system
 - Security-first access control
-- One-command management via tu-vm.sh
+- One-command management via lifeforge.sh
 
 ### 🔒 Security Features
 - Three-level access control (Secure/Public/Locked)

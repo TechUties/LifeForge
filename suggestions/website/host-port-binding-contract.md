@@ -19,7 +19,7 @@ Cloud and laptop hosts often already bind ports 53, 80, or 443 (`systemd-resolve
 | Asset | Role |
 |---|---|
 | Compose `ports:` for `nginx`, `pihole`, and related services | Canonical host publishes |
-| `./tu-vm.sh doctor` / `diagnose` | Host/stack snapshots that can surface conflicts |
+| `./lifeforge.sh doctor` / `diagnose` | Host/stack snapshots that can surface conflicts |
 | AGENTS.md / cloud notes | Port 53 and 80/443 prerequisites |
 | Stage 9 Pi-hole hygiene + Stage 11 Tailscale bridge (expected siblings) | DNS-related operations above bind success |
 | Stage 12 LAN DNS onboarding / access-mode / Nginx edge siblings | Operator flows that assume binds work |
@@ -50,7 +50,7 @@ Publish a **host port binding contract** that makes conflicts visible and remedi
 
 ### Common conflict matrix (documentation target)
 
-| Port | Typical TU-VM owner | Frequent host conflict | First remediation idea |
+| Port | Typical LifeForge owner | Frequent host conflict | First remediation idea |
 |---|---|---|---|
 | 53/tcp+udp | Pi-hole | `systemd-resolved`, other DNS | Stop/disable conflicting DNS or follow documented bind strategy |
 | 80/tcp | Nginx | Host Apache/Nginx | Stop host listener or move it |
@@ -70,7 +70,7 @@ Publish a **host port binding contract** that makes conflicts visible and remedi
 
 ```text
 #playbook-port-conflicts
-1. ./tu-vm.sh doctor
+1. ./lifeforge.sh doctor
 2. Identify listeners: ss -lntup | grep -E ':53|:80|:443'
 3. Remediate host conflict (documented systemd-resolved / host proxy steps)
 4. sudo docker compose up -d pihole nginx

@@ -14,7 +14,7 @@ impact: medium
 
 Current n8n images warn when `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS` is unset. Compose does not set the official key. The `n8n_data` volume holds `~/.n8n` including encryption-adjacent settings.
 
-Community suggestions that “harden n8n” often propose extra sidecars, `chmod` loops in `tu-vm.sh`, or copying Stage 30 cookie/hops work. The official switch is already there.
+Community suggestions that “harden n8n” often propose extra sidecars, `chmod` loops in `lifeforge.sh`, or copying Stage 30 cookie/hops work. The official switch is already there.
 
 This is distinct from:
 
@@ -47,7 +47,7 @@ Set the official flag on the `n8n` service:
 N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
 ```
 
-If a community clone already has a too-open settings file, n8n may refuse to start until the operator fixes mode on the volume. Document that recovery (`docker compose run` + `chmod` on the named volume path, or official n8n guidance)—do not add a TU-VM repair daemon.
+If a community clone already has a too-open settings file, n8n may refuse to start until the operator fixes mode on the volume. Document that recovery (`docker compose run` + `chmod` on the named volume path, or official n8n guidance)—do not add a LifeForge repair daemon.
 
 ### Contribution lanes
 

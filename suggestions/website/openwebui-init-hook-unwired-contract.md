@@ -81,7 +81,7 @@ Compose `entrypoint` replaces an image entrypoint. This image's entrypoint is em
 
 1. **The wrapper execs the image Cmd.** After the patch attempt, the process image must be `bash start.sh` from `/app/backend`. Confirm with `docker inspect` `Path` and `Args` on a running container before merge.
 2. **A missing snippet is a warning, not a failed boot.** Keep the exit 0 path. A changed upstream file must not make `depends_on` health fail.
-3. **Re-check the Cmd when the digest changes.** `./tu-vm.sh update` bumps the pin. The entrypoint line stays. The Cmd inside the new config blob must still be what `"$@"` execs. Record the new Cmd in the pull request when it changes.
+3. **Re-check the Cmd when the digest changes.** `./lifeforge.sh update` bumps the pin. The entrypoint line stays. The Cmd inside the new config blob must still be what `"$@"` execs. Record the new Cmd in the pull request when it changes.
 4. **Do not add a second init container.** Open WebUI is the process that needs the patched file inside its own filesystem.
 5. **Leave the patch text to Stage 15.** This page only connects the mount to process 1.
 

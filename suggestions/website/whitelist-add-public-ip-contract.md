@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh whitelist-add` with no argument is documented as auto-detecting the machine's own address. The first attempt is the host route. The second attempt leaves the machine.
+`./lifeforge.sh whitelist-add` with no argument is documented as auto-detecting the machine's own address. The first attempt is the host route. The second attempt leaves the machine.
 
 ```bash
 whitelist_add() {
@@ -39,12 +39,12 @@ That prints the source address of the host's route to the LAN or upstream gatewa
 
 When it is empty, the function calls `api.ipify.org`. The response is the host's egress address as seen from the public internet. That call has two effects:
 
-- The host contacts a third party during an access-control change. TU-VM's day-to-day path is otherwise LAN-local.
-- The address written into `control_allowlist.conf` is not the address Nginx uses. The landing server sets `X-Real-IP` from `$remote_addr`. For a person on the LAN, that is a private address. For a person on Tailscale, `get_tailscale_ip` already exists in `tu-vm.sh` and is not consulted here. The public egress address matches neither of those clients, so the new `allow` line does not open `/control/` for the operator who ran the command.
+- The host contacts a third party during an access-control change. LifeForge's day-to-day path is otherwise LAN-local.
+- The address written into `control_allowlist.conf` is not the address Nginx uses. The landing server sets `X-Real-IP` from `$remote_addr`. For a person on the LAN, that is a private address. For a person on Tailscale, `get_tailscale_ip` already exists in `lifeforge.sh` and is not consulted here. The public egress address matches neither of those clients, so the new `allow` line does not open `/control/` for the operator who ran the command.
 
 The dashboard path does not do this. `whitelist_auto` records `_client_ip()` from the request that just hit the helper. Stage 45 owns a different lookup: the helper's UDP connect to `8.8.8.8` for the VM IP tile. Stage 51 owns the landing tile that reads `external_ip`. Neither of those is this shell fallback.
 
-Checked on 2026-10-06 by reading `whitelist_add`, `get_vm_ip`, and `get_tailscale_ip` in `tu-vm.sh`. The public URL was not requested.
+Checked on 2026-10-06 by reading `whitelist_add`, `get_vm_ip`, and `get_tailscale_ip` in `lifeforge.sh`. The public URL was not requested.
 
 ## Existing scan (reuse first)
 
@@ -116,7 +116,7 @@ Keep auto-detect local. Delete the public fallback.
 
 ## Verification notes
 
-Read on 2026-10-06 at `tu-vm.sh` `whitelist_add` (the `api.ipify.org` curl sits in the empty-argument branch after `get_vm_ip`). `get_tailscale_ip` is defined later in the same file and is not referenced from `whitelist_add`. The URL was not requested.
+Read on 2026-10-06 at `lifeforge.sh` `whitelist_add` (the `api.ipify.org` curl sits in the empty-argument branch after `get_vm_ip`). `get_tailscale_ip` is defined later in the same file and is not referenced from `whitelist_add`. The URL was not requested.
 
 ## Rollback
 

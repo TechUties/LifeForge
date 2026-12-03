@@ -14,7 +14,7 @@ impact: high
 
 The pinned Open WebUI image sets `AIOHTTP_CLIENT_ALLOW_REDIRECTS` from the environment in `backend/open_webui/env.py`, default `False`. The comment in that revision says outbound HTTP requests do not follow `3xx` redirects when the flag is false. It is not a `ConfigVar`.
 
-Current Open WebUI env reference says this default has held since v0.9.6 and names the call sites: RAG web loader, image loading and base64 conversion, OAuth pre-flight, code-interpreter login, and tool-server execution. Following redirects lets a public URL that passed an allowlist `302` to a loopback, RFC 1918, or cloud-metadata address. Compose does not pin the flag. TU-VM already sets `WEB_LOADER_ENGINE` to `safe_web`. That loader choice is not a substitute for the redirect flag.
+Current Open WebUI env reference says this default has held since v0.9.6 and names the call sites: RAG web loader, image loading and base64 conversion, OAuth pre-flight, code-interpreter login, and tool-server execution. Following redirects lets a public URL that passed an allowlist `302` to a loopback, RFC 1918, or cloud-metadata address. Compose does not pin the flag. LifeForge already sets `WEB_LOADER_ENGINE` to `safe_web`. That loader choice is not a substitute for the redirect flag.
 
 ## Existing scan (reuse first)
 

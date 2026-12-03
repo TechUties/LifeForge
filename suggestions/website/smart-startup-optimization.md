@@ -1,6 +1,6 @@
 ---
 title: Smart Startup Optimization
-description: Constructional contract for Tier-aware quick-start planning that reuses tu-vm.sh portable mode, operator profiles, and the service dependency map instead of inventing a new orchestrator.
+description: Constructional contract for Tier-aware quick-start planning that reuses lifeforge.sh portable mode, operator profiles, and the service dependency map instead of inventing a new orchestrator.
 last_updated: 2026-08-01
 owner: maintainers
 status: proposed
@@ -18,7 +18,7 @@ impact: high
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh start --portable` / `--tier1` | Already-on Tier 1 quick path |
+| `./lifeforge.sh start --portable` / `--tier1` | Already-on Tier 1 quick path |
 | Stage 2 `operator-service-profiles.md` (expected sibling) | Named Work / AI / Energy profiles |
 | Stage 4 `operator-profile-cli.md` (expected sibling) | `profile list\|show\|apply --plan` |
 | Stage 7 `service-dependency-map.md` (expected sibling) | Declared deps and `--with-deps` |
@@ -50,10 +50,10 @@ Treat smart startup as a **thin planner** over existing start modes and profiles
 ### Suggested CLI shape
 
 ```text
-./tu-vm.sh start --plan          # show staged plan, no changes
-./tu-vm.sh start --portable      # Tier 1 (existing)
-./tu-vm.sh start --profile work  # after profile CLI lands
-./tu-vm.sh startup-summary       # last plan + deferred reasons
+./lifeforge.sh start --plan          # show staged plan, no changes
+./lifeforge.sh start --portable      # Tier 1 (existing)
+./lifeforge.sh start --profile work  # after profile CLI lands
+./lifeforge.sh startup-summary       # last plan + deferred reasons
 ```
 
 ### Community contribution opportunities
@@ -66,7 +66,7 @@ Treat smart startup as a **thin planner** over existing start modes and profiles
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Process model | Docker Compose + `tu-vm.sh` | New init system beside Compose |
+| Process model | Docker Compose + `lifeforge.sh` | New init system beside Compose |
 | Resource control | Profiles + dependency map | Per-service custom agents |
 | Operator UX | Plan/apply + dashboard badge | Silent background starts |
 | Evidence | Smoke after Tier 1 healthy | “It looked up” without checks |
@@ -95,4 +95,4 @@ Keep planner flags advisory. Operators can always run explicit `docker compose u
 
 - Fewer “machine unusable after reboot” support threads.
 - Measurable reduction in default boot RAM vs full-stack start on common hardware classes.
-- Community PRs contribute presets instead of forking `tu-vm.sh start`.
+- Community PRs contribute presets instead of forking `lifeforge.sh start`.

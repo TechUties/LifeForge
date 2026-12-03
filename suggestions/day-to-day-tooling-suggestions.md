@@ -1,6 +1,6 @@
 # Day-to-Day Tooling Suggestions
 
-These suggestions focus on reducing repetitive operational work and improving contributor productivity while fitting TU-VM's existing architecture.
+These suggestions focus on reducing repetitive operational work and improving contributor productivity while fitting LifeForge's existing architecture.
 
 ## 1) Suggestion Registry Script
 

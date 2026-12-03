@@ -1,6 +1,6 @@
 ---
 title: Image Update Channel Policy
-description: Community-facing policy for pin, check, update, and rollback of Compose images using existing tu-vm.sh update flows and supply-chain gates—not a custom updater product.
+description: Community-facing policy for pin, check, update, and rollback of Compose images using existing lifeforge.sh update flows and supply-chain gates—not a custom updater product.
 last_updated: 2026-08-01
 owner: maintainers
 status: proposed
@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-Operators need predictable updates without surprise breakage. Historical suggestions proposed auto-updaters, floating `:latest` everywhere, or external fleets managers. TU-VM already has `update-check`, `update`, `update-rollback`, weekly cron, and digest pinning—but the **community website lacks a clear channel policy** that ties those tools to supply-chain gates and playbooks.
+Operators need predictable updates without surprise breakage. Historical suggestions proposed auto-updaters, floating `:latest` everywhere, or external fleets managers. LifeForge already has `update-check`, `update`, `update-rollback`, weekly cron, and digest pinning—but the **community website lacks a clear channel policy** that ties those tools to supply-chain gates and playbooks.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh update-check` | Non-destructive availability check |
-| `./tu-vm.sh update` | Full-stack update flow with safety backup behavior |
-| `./tu-vm.sh update-rollback` | Return to compose backup snapshot |
+| `./lifeforge.sh update-check` | Non-destructive availability check |
+| `./lifeforge.sh update` | Full-stack update flow with safety backup behavior |
+| `./lifeforge.sh update-rollback` | Return to compose backup snapshot |
 | `scripts/weekly-stack-update.sh` + cron | Scheduled maintenance window |
 | [`docs/playbooks/README.md`](../../docs/playbooks/README.md) `#playbook-safe-update` | Operator recipe |
 | Stage 4 `supply-chain-community-gates.md` (expected sibling) | Image CVE scans / SBOM direction |
@@ -68,7 +68,7 @@ Define three **update channels** as website policy; implement with existing comm
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Update engine | Existing `tu-vm.sh update*` | New updater microservice |
+| Update engine | Existing `lifeforge.sh update*` | New updater microservice |
 | Scheduling | Existing weekly cron helper | Random reboot storms |
 | Risk signal | Trivy/Grype + release notes | Blind `:latest` pulls |
 | Communication | CHANGELOG + deprecation notices | Discord-only rumors |

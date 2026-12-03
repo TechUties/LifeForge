@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create a stable extension model so community members can add capabilities without changing core TU-VM internals on every contribution.
+Create a stable extension model so community members can add capabilities without changing core LifeForge internals on every contribution.
 
 ## Why this matters
 
@@ -11,7 +11,7 @@ The platform already includes a broad stack (Open WebUI, n8n, MinIO, Tika, monit
 ## Existing assets to leverage
 
 - Existing reverse proxy and routing patterns in `nginx/`
-- Existing script-driven operations in `tu-vm.sh` and `scripts/`
+- Existing script-driven operations in `lifeforge.sh` and `scripts/`
 - Existing service metadata and status surface from helper API
 - Docker Compose as the runtime orchestration layer
 
@@ -23,7 +23,7 @@ Each extension follows a small contract:
 
 - `extension.yaml` metadata:
   - id, version, owner, summary
-  - compatible TU-VM version range
+  - compatible LifeForge version range
   - required services (e.g., MinIO, Redis)
   - external network requirements
 - optional `docker-compose.extension.yml` for service fragments
@@ -67,11 +67,11 @@ This allows maintainers to review risk and dependencies quickly.
 2. Add validation script (`scripts/validate-extension.sh`)
 3. Add a template and one reference extension; validate the contract and removal path
 4. Add read-only discovery and dry-run commands:
-   - `./tu-vm.sh extension list`
-   - `./tu-vm.sh extension validate <id>`
+   - `./lifeforge.sh extension list`
+   - `./lifeforge.sh extension validate <id>`
 5. After the pilot succeeds, add activation/deactivation commands:
-   - `./tu-vm.sh extension enable <id>`
-   - `./tu-vm.sh extension disable <id>`
+   - `./lifeforge.sh extension enable <id>`
+   - `./lifeforge.sh extension disable <id>`
 6. Add extension discovery endpoint to helper API only if static metadata is insufficient
 7. Add extension directory convention:
    - `/extensions/<id>/...`

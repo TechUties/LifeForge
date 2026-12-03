@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Create a community-based operating model around TU-VM so contributions are easier, safer, and faster to ship.
+Create a community-based operating model around LifeForge so contributions are easier, safer, and faster to ship.
 
 ## Current strengths to build on
 
@@ -39,7 +39,7 @@ Define maintainers/reviewers by subsystem:
 
 - Website/dashboard (`nginx/html`)
 - Helper API (`helper/uploader.py`)
-- Orchestration (`docker-compose.yml`, `tu-vm.sh`)
+- Orchestration (`docker-compose.yml`, `lifeforge.sh`)
 - AI pipeline (`mcp-gateway/`, `langgraph-supervisor/`)
 - Document pipeline (`tika-minio-processor/`)
 

@@ -16,7 +16,7 @@ n8n `2.25.7` (image `n8nio/n8n@sha256:761374d4eb841b0a22771d6bd68f0e8d827b4979ae
 
 When the flag is true, HTTP nodes that take a user-controlled URL apply `N8N_SSRF_BLOCKED_IP_RANGES`. The built-in `default` list includes RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), loopback, link-local (`169.254.0.0/16`, which covers cloud metadata), and the other reserved ranges in that file. `N8N_SSRF_ALLOWED_IP_RANGES` takes precedence over the block list.
 
-TU-VM's Compose network is `172.20.0.0/16` (gateway `172.20.0.1`). That subnet sits inside `172.16.0.0/12`. Turning protection on with only the default block list would reject workflow HTTP calls to Ollama, MinIO, Tika, Qdrant, and the other mesh services.
+LifeForge's Compose network is `172.20.0.0/16` (gateway `172.20.0.1`). That subnet sits inside `172.16.0.0/12`. Turning protection on with only the default block list would reject workflow HTTP calls to Ollama, MinIO, Tika, Qdrant, and the other mesh services.
 
 Compose sets neither the enable flag nor an allow range. Workflows can therefore request link-local metadata and the operator's home LAN.
 

@@ -46,7 +46,7 @@ Out of scope:
 
 ## Proposal
 
-Change **defaults** to Compose service names. Leave `container_name` and `tu-vm.sh` docker-inspect maps alone.
+Change **defaults** to Compose service names. Leave `container_name` and `lifeforge.sh` docker-inspect maps alone.
 
 Suggested first wave:
 
@@ -80,7 +80,7 @@ Existing `.env` files that already contain `http://ai_n8n:5678` keep working unt
 1. Replace ai_n8n / ai_affine / ai_n8n_mcp / ai_mcp_gateway / ai_langgraph_supervisor in env.example
 2. Match mcp_gateway Compose fallbacks
 3. Point processor TIKA_URL and MINIO_ENDPOINT at tika / minio
-4. Leave container_name and tu-vm.sh inspect maps unchanged
+4. Leave container_name and lifeforge.sh inspect maps unchanged
 5. docker compose config still renders
 6. With a fresh .env, mcp_gateway and the processor resolve peers
 ```

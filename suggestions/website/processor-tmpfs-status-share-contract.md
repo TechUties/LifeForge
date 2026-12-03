@@ -49,7 +49,7 @@ Split **status** from **scratch**. Then give the processor a tmpfs `/tmp`.
 | Shared status | Named volume `processor_status` (or a dedicated host dir) mounted on **both** helper and processor | e.g. `/var/lib/tu-vm/status` |
 | Code paths | `STATUS_FILE` in processor + helper | Same new path on both; one constant |
 | Scratch | Processor `tmpfs: /tmp` **after** the status path is no longer under `/tmp` | Host `/tmp` bind removed from processor |
-| Helper host `/tmp` | Keep helper's `/tmp:/tmp` for update/log JSON until those move | Do not break `tu-vm.sh` status files in the same step |
+| Helper host `/tmp` | Keep helper's `/tmp:/tmp` for update/log JSON until those move | Do not break `lifeforge.sh` status files in the same step |
 
 ### Rules
 

@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-TU-VM assumes a Linux host with Docker Compose, port 53 for Pi-hole, and Unix line endings. A large share of community contributors work on Windows. Without a documented WSL2 path they install Docker Desktop *and* a second copy of the stack on Windows, bind-mount `/mnt/c/...` (NTFS) into Compose, or open PRs with CRLF and `docker.sock` from Windows.
+LifeForge assumes a Linux host with Docker Compose, port 53 for Pi-hole, and Unix line endings. A large share of community contributors work on Windows. Without a documented WSL2 path they install Docker Desktop *and* a second copy of the stack on Windows, bind-mount `/mnt/c/...` (NTFS) into Compose, or open PRs with CRLF and `docker.sock` from Windows.
 
 Stage 5 covers Dev Containers/Codespaces. Stage 18 covers portable quickstart. Neither names **WSL2** as the Windows contributor environment.
 
@@ -46,7 +46,7 @@ Document **Ubuntu WSL2 + Docker Engine inside the distro** as the Windows commun
 | Docs | `CONTRIBUTING.md` short section + this page | Clone **inside** `~/` not `/mnt/c` |
 | Line endings | `.gitattributes` for `*.sh` `eol=lf` | Prevents `bash -n` surprises |
 | systemd | `wsl.conf` `[boot] systemd=true` | Needed for user units and some Docker installs |
-| DNS | Port 53 vs Windows / systemd-resolved | Same conflict `tu-vm.sh` already handles |
+| DNS | Port 53 vs Windows / systemd-resolved | Same conflict `lifeforge.sh` already handles |
 | Engine | docker-ce in WSL, or Docker Desktop *WSL backend* | One engine, not two |
 | Tests | `./scripts/pre-push-check.sh` | Identical to Linux |
 
@@ -54,9 +54,9 @@ Document **Ubuntu WSL2 + Docker Engine inside the distro** as the Windows commun
 
 1. **Repo lives on the Linux filesystem.** `~/src/tu-vm`, not `/mnt/c/Users/...`. NTFS bind mounts break overlayfs, exec bits, and inotify for the processor.
 2. **One Docker.** Either Docker Engine in WSL **or** Docker Desktop with the WSL integration backend — not both fighting over the socket.
-3. **Same scripts.** Do not add `tu-vm.ps1` as a parallel control plane. Contributors run `./tu-vm.sh` from bash.
+3. **Same scripts.** Do not add `tu-vm.ps1` as a parallel control plane. Contributors run `./lifeforge.sh` from bash.
 4. **CRLF is a defect.** Shell scripts and Compose files must be LF. Prefer `.gitattributes`.
-5. **Port 53.** Document that Windows Internet Connection Sharing, mirrored networking, and local DNS can steal 53; Pi-hole guidance stays the existing `tu-vm.sh`/playbook path.
+5. **Port 53.** Document that Windows Internet Connection Sharing, mirrored networking, and local DNS can steal 53; Pi-hole guidance stays the existing `lifeforge.sh`/playbook path.
 6. **Do not lower LAN-first defaults** to make Windows easier (no “publish everything to 0.0.0.0” shortcut).
 7. **GitHub remains intake.** Requests for a Windows installer MSI stay Issues.
 

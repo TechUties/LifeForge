@@ -1,6 +1,6 @@
 ---
 title: Offsite Backup Rclone Contract
-description: Constructional contract for optional offsite backup remotes that reuse tu-vm.sh backup artifacts and existing rclone usage instead of inventing a cloud disaster-recovery control plane.
+description: Constructional contract for optional offsite backup remotes that reuse lifeforge.sh backup artifacts and existing rclone usage instead of inventing a cloud disaster-recovery control plane.
 last_updated: 2026-08-02
 owner: maintainers
 status: proposed
@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-`tu-vm.sh` already creates local backups and uses rclone for MinIO host mounts. Historical suggestions jump to mandatory cloud DR appliances, proprietary agents, or reinvented sync daemons. Community operators who want an **optional offsite copy** need a reuse-first contract that layers rclone remotes on top of existing backup artifacts—and stays opt-in.
+`lifeforge.sh` already creates local backups and uses rclone for MinIO host mounts. Historical suggestions jump to mandatory cloud DR appliances, proprietary agents, or reinvented sync daemons. Community operators who want an **optional offsite copy** need a reuse-first contract that layers rclone remotes on top of existing backup artifacts—and stays opt-in.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh backup` / `restore` | Local backup artifacts |
+| `./lifeforge.sh backup` / `restore` | Local backup artifacts |
 | Stage 6 `backup-restore-community-drill.md` (expected sibling) | Practiced local recovery |
-| rclone usage in `tu-vm.sh` (MinIO mounts) | Already-present rclone dependency path |
+| rclone usage in `lifeforge.sh` (MinIO mounts) | Already-present rclone dependency path |
 | Stage 8 `secret-rotation-credential-hygiene.md` (expected sibling) | Remote credential hygiene |
 | Stage 8 `image-update-channel-policy.md` (expected sibling) | Snapshot-before-update habits |
 | [`docs/playbooks/`](../../docs/playbooks/README.md) | Operator recipes |
@@ -40,7 +40,7 @@ Define an **optional offsite lane**: local backup first, rclone copy second.
 ### Recommended flow
 
 ```text
-./tu-vm.sh backup pre-offsite-YYYYMMDD
+./lifeforge.sh backup pre-offsite-YYYYMMDD
 rclone copy ./backups/<artifact> <remote>:<path> --checksum
 # record evidence in a private operator log or redacted drill note
 ```
@@ -68,7 +68,7 @@ rclone copy ./backups/<artifact> <remote>:<path> --checksum
 | Need | Prefer | Avoid |
 |---|---|---|
 | Transfer | rclone (already in operator toolchain) | New sync agent binary |
-| Artifact format | Existing `tu-vm.sh backup` outputs | Parallel backup format per cloud |
+| Artifact format | Existing `lifeforge.sh backup` outputs | Parallel backup format per cloud |
 | Scheduling | cron / systemd timers calling documented commands | Hidden dashboard cron SaaS |
 | Proof | Stage 6 drill + optional offsite checkbox | “We enabled cloud” without restore test |
 
@@ -76,7 +76,7 @@ rclone copy ./backups/<artifact> <remote>:<path> --checksum
 
 1. Publish this page; link from Stage 6 backup drill as an optional extension.
 2. Add playbook anchor with S3-compatible and SFTP examples using placeholders.
-3. Only then consider `./tu-vm.sh backup --offsite --plan` as a thin wrapper.
+3. Only then consider `./lifeforge.sh backup --offsite --plan` as a thin wrapper.
 4. Keep MinIO rclone **mount** docs distinct from rclone **offsite copy** docs to avoid confusion.
 
 ## Acceptance criteria

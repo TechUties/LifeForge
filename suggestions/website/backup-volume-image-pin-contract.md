@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-`create_backup` in `tu-vm.sh` packs each Docker volume by starting a helper container:
+`create_backup` in `lifeforge.sh` packs each Docker volume by starting a helper container:
 
 ```text
 docker run --rm -v "$volume":/data -v "$(pwd)/$backup_path":/backup \

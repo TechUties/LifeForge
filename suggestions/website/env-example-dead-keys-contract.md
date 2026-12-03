@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-`env.example` documents operator knobs that **nothing reads**. A scan of Compose, `tu-vm.sh`, helper, and scripts (this run) found no consumers for:
+`env.example` documents operator knobs that **nothing reads**. A scan of Compose, `lifeforge.sh`, helper, and scripts (this run) found no consumers for:
 
 | Key | Section today | Why it looks real |
 |---|---|---|
@@ -23,7 +23,7 @@ impact: medium
 | `ENABLE_RATE_LIMITING` / `ENABLE_CORS` / `ENABLE_CSRF_PROTECTION` / `SESSION_TIMEOUT` | Security | Sounds like Nginx/Open WebUI |
 | `TIKA_SERVER_PORT` / `TIKA_LOG_LEVEL` | Service-specific | Tika uses `JAVA_TOOL_OPTIONS` + image defaults |
 
-Memory limits in Compose are hardcoded `deploy.resources`, not these keys. Nginx rate limits live in `nginx/conf.d`. Backup retention is implemented in `tu-vm.sh` with its own arguments, not these names. Stage 24 already owns unused `NGINX_WORKER_*` and `HEALTH_CHECK_*` — do not rewrite those pages.
+Memory limits in Compose are hardcoded `deploy.resources`, not these keys. Nginx rate limits live in `nginx/conf.d`. Backup retention is implemented in `lifeforge.sh` with its own arguments, not these names. Stage 24 already owns unused `NGINX_WORKER_*` and `HEALTH_CHECK_*` — do not rewrite those pages.
 
 This is distinct from Stage 31 `dead-postgres-env-honesty-contract.md` (ignored official-image env on the `postgres` service).
 
@@ -33,7 +33,7 @@ This is distinct from Stage 31 `dead-postgres-env-honesty-contract.md` (ignored 
 |---|---|
 | `env.example` | Advertises the keys |
 | `docker-compose.yml` | Does not interpolate them |
-| `tu-vm.sh` | No references (this run) |
+| `lifeforge.sh` | No references (this run) |
 | Stage 4 supply-chain / Stage 19 observability (expected siblings) | Real metrics path when adopted |
 | Stage 24 nginx-worker + healthcheck-interval (expected siblings) | Same honesty pattern |
 | Stage 24 backup-archive-encryption (expected sibling) | Real backup wrap; not `BACKUP_ENCRYPTION=true` |
@@ -52,9 +52,9 @@ Out of scope:
 Move the dead block behind a short comment:
 
 ```text
-# Not consumed by Compose or tu-vm.sh. Do not set expecting runtime changes.
+# Not consumed by Compose or lifeforge.sh. Do not set expecting runtime changes.
 # Resource limits: docker-compose.yml deploy.resources
-# Backups: ./tu-vm.sh backup (see playbooks)
+# Backups: ./lifeforge.sh backup (see playbooks)
 # Metrics: Stage 19 observability contribution contract
 ```
 
@@ -62,14 +62,14 @@ Or delete the keys. Community clones that copied them keep harmless unused lines
 
 ### Path B: wire only with an owner
 
-A key may stay if the **same PR** connects it to an existing surface (for example `BACKUP_RETENTION_DAYS` → `tu-vm.sh backup` default). One owner per key. Do not batch-wire twelve flags.
+A key may stay if the **same PR** connects it to an existing surface (for example `BACKUP_RETENTION_DAYS` → `lifeforge.sh backup` default). One owner per key. Do not batch-wire twelve flags.
 
 ### Contribution lanes
 
 | Lane | Where | Suggested change |
 |---|---|---|
 | Env schema | `env.example` | Path A comment/delete |
-| Optional code | `tu-vm.sh backup` | Only if Path B for retention |
+| Optional code | `lifeforge.sh backup` | Only if Path B for retention |
 | Docs | README | Resource table points at Compose, not these keys |
 | CI | Optional | Grep job that fails new `env.example` keys without a Compose/script hit |
 
@@ -96,7 +96,7 @@ A key may stay if the **same PR** connects it to an existing surface (for exampl
 | Need | Prefer | Avoid |
 |---|---|---|
 | Resource caps | Existing Compose `deploy.resources` | Parallel `*_MEMORY` env |
-| Backups | Existing `tu-vm.sh backup` | A second backup.yml driven by unused flags |
+| Backups | Existing `lifeforge.sh backup` | A second backup.yml driven by unused flags |
 | Rate limits | Existing Nginx config | Flask CORS middleware “because ENABLE_CORS” |
 | Schema discipline | Stage 12 + optional CI grep | Growing env.example as a wishlist |
 

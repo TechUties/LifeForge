@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-`.env` already has `DOMAIN=tu.lan`. `tu-vm.sh` uses it for certificate SANs. The helper **intends** to build `https://n8n.{domain}` style links. Compose still hardcodes public origins:
+`.env` already has `DOMAIN=tu.lan`. `lifeforge.sh` uses it for certificate SANs. The helper **intends** to build `https://n8n.{domain}` style links. Compose still hardcodes public origins:
 
 | Service | Hardcoded today |
 |---|---|
@@ -39,7 +39,7 @@ This is distinct from Stage 31 `openwebui-public-url-contract.md` (official `WEB
 Out of scope:
 
 - A Jinja/nginx templating product or new `render-vhosts` daemon
-- Changing Pi-hole local DNS record generation (already DOMAIN-aware in `tu-vm.sh`)
+- Changing Pi-hole local DNS record generation (already DOMAIN-aware in `lifeforge.sh`)
 - IPv6 dual-stack (Stage 20 — do not rewrite)
 - Replacing Nginx with Traefik/Caddy for automatic hostnames
 
@@ -59,7 +59,7 @@ MINIO_BROWSER_REDIRECT_URL: ${MINIO_BROWSER_REDIRECT_URL:-https://minio.${DOMAIN
 
 **Nginx vhosts stay static `*.tu.lan` until a maintainer explicitly adds a generate-or-sed step** that already matches how allowlists and certs are produced. Do not invent a second reverse-proxy. Document: changing `DOMAIN` without matching `server_name` lines is incomplete.
 
-Optional later (same contract, not a new page): a `tu-vm.sh` snippet that rewrites `server_name` when `DOMAIN` ≠ `tu.lan`, using the existing ssl/DNS helpers.
+Optional later (same contract, not a new page): a `lifeforge.sh` snippet that rewrites `server_name` when `DOMAIN` ≠ `tu.lan`, using the existing ssl/DNS helpers.
 
 ### Contribution lanes
 
@@ -74,7 +74,7 @@ Optional later (same contract, not a new page): a `tu-vm.sh` snippet that rewrit
 
 1. **One suffix.** Do not add `N8N_DOMAIN`, `AFFINE_DOMAIN`, and `MINIO_DOMAIN` unless an RFC proves split publishing.
 2. **Defaults stay tu.lan.** Existing LAN installs do not change behavior.
-3. **Do not template Nginx in the first code PR** unless the same change updates certs and Pi-hole records (already in `tu-vm.sh`).
+3. **Do not template Nginx in the first code PR** unless the same change updates certs and Pi-hole records (already in `lifeforge.sh`).
 4. **MinIO console URLs are env, not a new MinIO feature.** Distinct from Stage 23 ILM and Stage 24 SSE.
 5. **GitHub remains intake.** “Automatic Let’s Encrypt for custom domains” is a different product.
 
@@ -94,7 +94,7 @@ Optional later (same contract, not a new page): a `tu-vm.sh` snippet that rewrit
 | Need | Prefer | Avoid |
 |---|---|---|
 | Hostname suffix | Existing `DOMAIN` | Per-service domain keys |
-| Certs / DNS | Existing `tu-vm.sh` helpers | A new ACME container by default |
+| Certs / DNS | Existing `lifeforge.sh` helpers | A new ACME container by default |
 | Edge routing | Existing Nginx files | Traefik as a prerequisite |
 | App public URL | Official n8n / AFFiNE / MinIO env | HTML rewrite proxies |
 

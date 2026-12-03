@@ -21,7 +21,7 @@ if [[ "$total_deleted" -gt 0 ]] && [[ "${ALLOW_TRACKED_DELETIONS:-0}" != "1" ]];
   exit 1
 fi
 
-for required in "tu-vm.sh" "docker-compose.yml" "README.md" "env.example"; do
+for required in "lifeforge.sh" "tu-vm.sh" "docker-compose.yml" "README.md" "env.example"; do
   if [[ ! -f "$required" ]]; then
     echo "[pre-push] ERROR: required file missing: $required"
     exit 1
@@ -31,8 +31,8 @@ done
 echo "[2/4] scripts/smoke-test.sh (compose render, bash -n, check-config)"
 ./scripts/smoke-test.sh
 
-echo "[3/4] ./tu-vm.sh help"
-./tu-vm.sh help >/dev/null
+echo "[3/4] ./lifeforge.sh help"
+./lifeforge.sh help >/dev/null
 
 echo "[4/4] git status sanity"
 git status --short --branch >/dev/null

@@ -23,7 +23,7 @@ The pinned `pihole/pihole` image is a v6 digest. Compose still sets v5 names:
 | `LIGHTTPD_ENABLED` / `INSTALL_WEB_SERVER` / `INSTALL_WEB_INTERFACE` | Embedded lighttpd | v6 ships its own webserver; lighttpd keys are dead |
 | `QUERY_LOGGING` / `BLOCKING_ENABLED` / `CACHE_SIZE` | Privacy and cache | Map to `FTLCONF_dns_*` / `FTLCONF_misc_*` |
 
-`tu-vm.sh generate-secrets` writes `PIHOLE_PASSWORD`. Compose interpolates it into `WEBPASSWORD`. After a v6 recreate the container can come up with an empty or first-boot password while `.env` still looks correct.
+`lifeforge.sh generate-secrets` writes `PIHOLE_PASSWORD`. Compose interpolates it into `WEBPASSWORD`. After a v6 recreate the container can come up with an empty or first-boot password while `.env` still looks correct.
 
 Stage 9 is Pi-hole DNS hygiene (blocklists). Stage 11 is Tailscale. Stage 12 is LAN client onboarding. This page is the leftover **image-native env schema**.
 
@@ -33,7 +33,7 @@ Stage 9 is Pi-hole DNS hygiene (blocklists). Stage 11 is Tailscale. Stage 12 is 
 |---|---|
 | Compose `pihole.environment` | Current v5 names |
 | `env.example` `PIHOLE_PASSWORD` | Operator-facing secret |
-| `./tu-vm.sh generate-secrets` | Writes `PIHOLE_PASSWORD` |
+| `./lifeforge.sh generate-secrets` | Writes `PIHOLE_PASSWORD` |
 | Official Pi-hole v6 `FTLCONF_<section>_<key>` | Documented env → FTL TOML mapping |
 | Bind-mount `./pihole/01-custom.conf` | Stays; not a substitute for FTLCONF |
 | Stage 9 `pihole-dns-hygiene-contribution.md` (expected sibling) | Blocklist recipes |

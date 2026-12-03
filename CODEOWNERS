@@ -1,4 +1,4 @@
-# Code ownership — optional until GitHub team handles exist.
+# Code ownership for LifeForge — optional until GitHub team handles exist.
 # Replace @techuties/tu-vm-maintainers with your org team or @user handles (Settings → Code owners).
 # Then enable branch protection: require review from Code Owners on matching paths.
 

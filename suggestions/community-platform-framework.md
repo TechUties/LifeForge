@@ -38,7 +38,7 @@ Suggested information structure:
    - Performance tuning recipes (battery mode, low-memory setup)
 3. **Troubleshooting Playbooks**
    - Symptom -> diagnostics -> fix mapping
-   - Links to `tu-vm.sh` commands and relevant logs
+   - Links to `lifeforge.sh` commands and relevant logs
 4. **Community Showcase**
    - Shared n8n workflows
    - Compose overlays

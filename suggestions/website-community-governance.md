@@ -46,7 +46,7 @@ Require each proposal to include:
 3. **Proposed change**
    - What exactly should be added/changed?
 4. **Reuse strategy**
-   - Which existing TU-VM component(s) can handle this?
+   - Which existing LifeForge component(s) can handle this?
 5. **Operational impact**
    - Complexity, maintenance burden, and security considerations.
 6. **Success criteria**
@@ -146,7 +146,7 @@ These indicate process friction or unclear documentation.
 
 ---
 
-## 7) Integration with TU-VM operations
+## 7) Integration with LifeForge operations
 
 Leverage existing assets without expanding the control plane:
 

@@ -22,7 +22,7 @@ apache/tika@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae
 
 That digest is the multi-arch index fetched on 2026-10-18. The linux/amd64 config history for that index records `TIKA_VERSION=3.3.1` and one `apt-get install` of `openjdk-21-jre-headless` and `ca-certificates`. The history does not install `tesseract-ocr`. The image was created 2026-05-27.
 
-The same registry tag `3.3.1.0-full` has index digest `sha256:d8e6ed96260ad89307a93195a1b856102987a818ac648502f8efbaf313d32470`, created the same day, with the same `TIKA_VERSION=3.3.1`. Its linux/amd64 history installs `tesseract-ocr` and the language packs `eng`, `ita`, `fra`, `spa`, `deu`, and `jpn`. That is the official full image line. It is not a TU-VM Dockerfile.
+The same registry tag `3.3.1.0-full` has index digest `sha256:d8e6ed96260ad89307a93195a1b856102987a818ac648502f8efbaf313d32470`, created the same day, with the same `TIKA_VERSION=3.3.1`. Its linux/amd64 history installs `tesseract-ocr` and the language packs `eng`, `ita`, `fra`, `spa`, `deu`, and `jpn`. That is the official full image line. It is not a LifeForge Dockerfile.
 
 `tika-config/tika-config.xml` is mounted and passed as `--config`:
 
@@ -65,7 +65,7 @@ Checked on 2026-10-18 from the image config history and from tag `3.3.1` of `apa
 
 Out of scope:
 
-- A custom Tika Dockerfile or `apt-get install tesseract` in `tu-vm.sh`
+- A custom Tika Dockerfile or `apt-get install tesseract` in `lifeforge.sh`
 - A second OCR container, or a hosted OCR API
 - Changing `TIKA_TIMEOUT_OCR_SECONDS` or `X-Tika-Timeout-Millis` math (Stage 50)
 - Raising `taskTimeoutMillis` above 900000 in this change
@@ -111,7 +111,7 @@ The `parser-exclude` keeps the service loader from also constructing `TesseractO
 
 ### Rules
 
-1. **Use the official full image.** The Dockerfile that installs `tesseract-ocr` is Apache's. TU-VM only changes the pin.
+1. **Use the official full image.** The Dockerfile that installs `tesseract-ocr` is Apache's. LifeForge only changes the pin.
 2. **Name `timeoutSeconds`.** `<ocr><timeout>` is not a setter on Tika 3.3.1.
 3. **Stay inside the task cap.** `timeoutSeconds` times 1000 must be less than or equal to `taskTimeoutMillis`.
 4. **Leave the client budget to Stage 50.** Do not edit `TIKA_TIMEOUT_*` here.

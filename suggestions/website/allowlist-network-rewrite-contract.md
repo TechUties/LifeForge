@@ -1,6 +1,6 @@
 ---
 title: Allowlist Network Rewrite Contract
-description: Constructional contract so tu-vm.sh allowlist rewrites keep the CIDR networks Nginx and the helper already accept.
+description: Constructional contract so lifeforge.sh allowlist rewrites keep the CIDR networks Nginx and the helper already accept.
 last_updated: 2026-10-06
 owner: maintainers
 status: proposed
@@ -31,7 +31,7 @@ def _normalize_allow_entry(raw):
 
 `_read_allowlist` keeps a valid network. `_write_allowlist` writes it back as `allow 192.168.1.0/24;`. The dashboard list shows whatever that reader returns.
 
-`./tu-vm.sh whitelist-list`, `whitelist-add`, and `whitelist-remove` do not use that helper. Each embedded snippet does:
+`./lifeforge.sh whitelist-list`, `whitelist-add`, and `whitelist-remove` do not use that helper. Each embedded snippet does:
 
 ```python
 raw = line[len("allow "):].strip().rstrip(";").strip()
@@ -56,7 +56,7 @@ The dashboard add route has the same split. `whitelist_add` validates with `ipad
 
 `is_docker_ip` in `whitelist_auto` also calls `ip_address`. A network never counts as docker-internal. An allowlist that contains only `172.20.0.0/16` is treated as a real client entry, and the empty-list bootstrap will not run. A LAN network such as `192.168.1.0/24` should keep blocking bootstrap; that part is right once the entry is classified as a non-docker network.
 
-Checked on 2026-10-06 in `tu-vm.sh` (`whitelist_list`, `whitelist_add`, `whitelist_remove`) and `helper/uploader.py` (`_normalize_allow_entry`, `whitelist_add`, `is_docker_ip`). The commands were not run against a live Nginx.
+Checked on 2026-10-06 in `lifeforge.sh` (`whitelist_list`, `whitelist_add`, `whitelist_remove`) and `helper/uploader.py` (`_normalize_allow_entry`, `whitelist_add`, `is_docker_ip`). The commands were not run against a live Nginx.
 
 ## Existing scan (reuse first)
 
@@ -65,7 +65,7 @@ Checked on 2026-10-06 in `tu-vm.sh` (`whitelist_list`, `whitelist_add`, `whiteli
 | `_normalize_allow_entry` | Already returns an address or a network |
 | `_read_allowlist` / `_write_allowlist` | Round-trip those values and finish with `deny all;` |
 | `whitelist_auto` | Bootstrap only when no non-docker entry remains |
-| `./tu-vm.sh whitelist-list`, `whitelist-add`, `whitelist-remove` | The day-to-day commands that drop networks on rewrite |
+| `./lifeforge.sh whitelist-list`, `whitelist-add`, `whitelist-remove` | The day-to-day commands that drop networks on rewrite |
 | Dashboard `whitelist_add` | Rejects the form the helper writer accepts |
 | `nginx/conf.d/default.conf` `include` of `control_allowlist.conf` | Nginx is what enforces the file |
 | Stage 13 `ip-allowlist-day2-contract.md` (expected sibling) | How operators add and remove entries. It does not define the parser |
@@ -118,7 +118,7 @@ Use one entry rule in the helper and in the three shell snippets.
 | Parse | `ipaddress`, already imported in both files | A regex ACL library |
 | Persist | The existing atomic temp-file replace | A database of allow entries |
 | Enforce | The Nginx `include` already on `/control/` and `/whitelist/` | An application-level copy of `allow`/`deny` |
-| Operator CLI | `./tu-vm.sh whitelist-*` | A new control binary |
+| Operator CLI | `./lifeforge.sh whitelist-*` | A new control binary |
 
 ## Acceptance criteria
 

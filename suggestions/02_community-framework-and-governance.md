@@ -2,10 +2,10 @@
 
 ## Objective
 
-Create a sustainable community model that keeps TechUties VM open to contributions while maintaining security, quality, and roadmap coherence.
+Create a sustainable community model that keeps LifeForge open to contributions while maintaining security, quality, and roadmap coherence.
 
 This framework is designed to fit the current repo and architecture:
-- one primary operational script (`tu-vm.sh`)
+- one primary operational script (`lifeforge.sh`)
 - multiple service components (`nginx`, `helper`, `monitoring`, `tika-minio-processor`)
 - practical docs (`README.md`, `QUICK_REFERENCE.md`, `CHANGELOG.md`)
 
@@ -19,7 +19,7 @@ To avoid reinventing successful patterns, retain these foundations:
    - Keep secure defaults and explicit opt-in for broader exposure.
 
 2. **Script-first operations model**
-   - Continue making `tu-vm.sh` the source of truth for common workflows.
+   - Continue making `lifeforge.sh` the source of truth for common workflows.
 
 3. **Operational transparency**
    - Keep changelog updates and status surfaces visible to users.
@@ -52,7 +52,7 @@ No heavy bureaucracy is required. The point is to clarify expectations.
 
 Use a component ownership table (can live in README section for now):
 
-- `tu-vm.sh` (operations and CLI UX)
+- `lifeforge.sh` (operations and CLI UX)
 - `helper/uploader.py` (control/status API)
 - `nginx/` (networking, security boundaries, landing page)
 - `monitoring/` + `scripts/daily-checkup.sh` (observability)

@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Autonomous n8n writes are powerful and dangerous. Historical suggestions swing between “remove all guards for speed” and “build a multi-person approval SaaS.” TU-VM already has supervisor delegation, optional write-approval tokens, rate limits, daily caps, and an n8n circuit breaker. The community website needs an **operator-facing policy page** that explains day-to-day safe defaults—distinct from Stage 7’s code-contribution contract for gateway/supervisor changes.
+Autonomous n8n writes are powerful and dangerous. Historical suggestions swing between “remove all guards for speed” and “build a multi-person approval SaaS.” LifeForge already has supervisor delegation, optional write-approval tokens, rate limits, daily caps, and an n8n circuit breaker. The community website needs an **operator-facing policy page** that explains day-to-day safe defaults—distinct from Stage 7’s code-contribution contract for gateway/supervisor changes.
 
 ## Existing scan (reuse first)
 

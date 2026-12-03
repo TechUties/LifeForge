@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-TU-VM already ships AFFiNE as a Tier 2 collaborative knowledge workspace (with its own Postgres). Historical suggestions often propose Notion clones, custom wikis, or dashboard-embedded editors for community runbooks. That reinvents a wheel the stack already includes. Contributors need a **reuse-first contract** for AFFiNE-related docs, recipes, and optional gateway hooks.
+LifeForge already ships AFFiNE as a Tier 2 collaborative knowledge workspace (with its own Postgres). Historical suggestions often propose Notion clones, custom wikis, or dashboard-embedded editors for community runbooks. That reinvents a wheel the stack already includes. Contributors need a **reuse-first contract** for AFFiNE-related docs, recipes, and optional gateway hooks.
 
 ## Existing scan (reuse first)
 
@@ -52,7 +52,7 @@ Publish contribution lanes that **extend AFFiNE operations**, not fork its produ
 1. **AFFiNE is optional Tier 2.** Docs must show how to leave it stopped.
 2. **Do not store community proposals only inside AFFiNE**—GitHub remains the system of record.
 3. **Separate knowledge planes:** AFFiNE (human collaboration) ≠ MinIO/Qdrant RAG packs (Stage 8).
-4. **Backups.** Call out whether `tu-vm.sh backup` covers `affine_postgres`; if gaps exist, document them rather than inventing a second backup tool.
+4. **Backups.** Call out whether `lifeforge.sh backup` covers `affine_postgres`; if gaps exist, document them rather than inventing a second backup tool.
 5. **No scraped workspace content in CI fixtures.**
 
 ### Framework reuse

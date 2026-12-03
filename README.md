@@ -1,8 +1,8 @@
-# TU-VM by TechUties - Private AI Automation Platform
+# LifeForge by TechUties - Private AI Automation Platform
 
-Built by TechUties and its contributors, TU-VM turns a single machine into a professional-grade AI automation stack: private LLM chat, autonomous n8n workflow engineering, document intelligence, and secure service orchestration - all under your control.
+Built by TechUties and its contributors, LifeForge turns a single machine into a professional-grade AI automation stack: private LLM chat, autonomous n8n workflow engineering, document intelligence, and secure service orchestration - all under your control.
 
-The power of TU-VM is in how the parts work together: Open WebUI for operator-facing AI, MCP Gateway for controlled tool access, LangGraph Supervisor for guarded workflow writes, and n8n for production automation. You get fast iteration, strong guardrails, and a reproducible system that can be updated safely without losing your operational context.
+The power of LifeForge is in how the parts work together: Open WebUI for operator-facing AI, MCP Gateway for controlled tool access, LangGraph Supervisor for guarded workflow writes, and n8n for production automation. You get fast iteration, strong guardrails, and a reproducible system that can be updated safely without losing your operational context.
 
 ### Key Features
 - Local AI Operations   - Run AI models and workflows without cloud dependencies
@@ -35,9 +35,9 @@ Perfect for developers and researchers who need a reliable, private environment 
 
 ### Contributing & suggestions
 
-Ideas and improvements are tracked on [GitHub Issues](https://github.com/techuties/tu-vm/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) for labels, releases, and a **post-push GitHub checklist** (Actions, templates, `SECURITY.md`, Dependabot). Historical and website-ready community proposals live in [suggestions/](suggestions/), including the canonical [website markdown publishing system](suggestions/website-markdown-publishing-system.md). Report vulnerabilities per [SECURITY.md](SECURITY.md). Operator-focused recipes are under [docs/playbooks/](docs/playbooks/).
+Ideas and improvements are tracked on [GitHub Issues](https://github.com/TechUties/LifeForge/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) for labels, releases, and a **post-push GitHub checklist** (Actions, templates, `SECURITY.md`, Dependabot). Historical and website-ready community proposals live in [suggestions/](suggestions/), including the canonical [website markdown publishing system](suggestions/website-markdown-publishing-system.md). Report vulnerabilities per [SECURITY.md](SECURITY.md). Operator-focused recipes are under [docs/playbooks/](docs/playbooks/).
 
-<img width="754" height="735" alt="tu-vm_dashboard" src="https://github.com/user-attachments/assets/8129c82c-748b-40be-95f2-d719b597d993" />
+<img width="754" height="735" alt="LifeForge dashboard" src="https://github.com/user-attachments/assets/8129c82c-748b-40be-95f2-d719b597d993" />
 
 The Dashboard
 
@@ -213,6 +213,15 @@ These are the checks that span **Open WebUI → Nginx → MCP Gateway → LangGr
 
 - `scripts/rollout-gates.sh` reads the MCP Gateway **proof store** and checks that, over a time window, **claimed** operations stay consistent with **supervisor verification** (default thresholds: 99.9% verified, ≤0.1% mismatch). Use this before or after a release if you rely on supervised writes. The default proof path assumes the Docker volume name prefix `tu-vm_`; pass an explicit path if your Compose project name differs.
 
+**Legacy internal names.** LifeForge is the product name. These identifiers stay so an existing install does not lose data:
+
+- Docker volume and network prefix `tu-vm_*` when the Compose project name is `tu-vm`
+- Environment variables `TU_VM_*`
+- Log and status files `tu-vm.log` and `/tmp/tu-vm-*`
+- Default DNS suffix `tu.lan` in this revision (`DOMAIN` in `env.example`)
+- `./tu-vm.sh` forwards to `./lifeforge.sh`
+
+
 ### Smoke test (edge path)
 
 - `scripts/langgraph-e2e-smoke.sh` exercises **`/api/langgraph/health`**, **`/api/mcp/health`**, and a deterministic **read-only** `n8n_list_workflows` call through `https://oweb.tu.lan` (or `BASE_URL`), then verifies the **write confirm guard** by expecting a denied write without `confirm=true`.
@@ -247,7 +256,8 @@ The **Workflow Operator** is an Open WebUI model profile that enables LLMs to au
 .
 ├── docker-compose.yml          # Service orchestration (all services)
 ├── env.example                 # Environment template (copy to .env)
-├── tu-vm.sh                    # Main control script
+├── lifeforge.sh                # Main control script
+├── tu-vm.sh                    # Compatibility wrapper (forwards to lifeforge.sh)
 ├── README.md                   # This documentation
 │
 ├── mcp-gateway/                # MCP Gateway service
@@ -288,7 +298,7 @@ The **Workflow Operator** is an Open WebUI model profile that enables LLMs to au
 ├── tika-config/                # Apache Tika XML config
 │
 ├── scripts/
-│   ├── safe-update.sh          # Compatibility wrapper (use ./tu-vm.sh update)
+│   ├── safe-update.sh          # Compatibility wrapper (use ./lifeforge.sh update)
 │   ├── daily-checkup.sh        # Daily health + pipeline integrity
 │   ├── pre-push-check.sh       # Local smoke gate before push
 │   ├── changelog-refresh.sh    # Refresh Unreleased from git log
@@ -368,9 +378,11 @@ sudo reboot
 
 #### 2. Clone and Setup
 ```bash
-git clone https://github.com/techuties/tu-vm.git
-cd tu-vm
-./tu-vm.sh quickstart
+git clone https://github.com/TechUties/LifeForge.git
+cd LifeForge
+./lifeforge.sh quickstart
+
+A fresh clone directory is named `LifeForge`, so Docker Compose uses that directory as the project name. This host's checkout stays `/home/srv/tu-vm`, and existing volumes stay `tu-vm_*`. Do not rename those volumes.
 ```
 
 This one command automatically:
@@ -383,14 +395,14 @@ This one command automatically:
 
 Optional variants:
 ```bash
-./tu-vm.sh quickstart --server      # full stack mode
-./tu-vm.sh quickstart --no-secure   # skip firewall step
+./lifeforge.sh quickstart --server      # full stack mode
+./lifeforge.sh quickstart --no-secure   # skip firewall step
 ```
 
 **Or manually:**
 ```bash
 cp env.example .env
-./tu-vm.sh generate-secrets   # Replace all CHANGE_ME placeholders
+./lifeforge.sh generate-secrets   # Replace all CHANGE_ME placeholders
 ```
 
 #### 3. Configure External API Keys (if needed)
@@ -404,12 +416,12 @@ These are **not** auto-generated and must be set manually in `.env` if you use t
 
 #### 4. Start Services (manual path)
 ```bash
-./tu-vm.sh start
+./lifeforge.sh start
 ```
 
 #### 5. Enable Secure Access (manual path)
 ```bash
-sudo ./tu-vm.sh secure
+sudo ./lifeforge.sh secure
 ```
 
 ### Post-Setup: Workflow Operator
@@ -440,53 +452,53 @@ All services are accessed through Nginx. Direct container ports are bound to `12
 
 To access `*.tu.lan` from client devices (iPad, phones, laptops) without editing hosts files:
 
-1. Set client DNS (or router LAN DHCP DNS) to your TU-VM Pi-hole IP.
-2. Run `./tu-vm.sh sync-dns` after IP/domain changes.
-3. Verify with `./tu-vm.sh dns-clients` for step-by-step setup instructions.
+1. Set client DNS (or router LAN DHCP DNS) to your LifeForge Pi-hole IP.
+2. Run `./lifeforge.sh sync-dns` after IP/domain changes.
+3. Verify with `./lifeforge.sh dns-clients` for step-by-step setup instructions.
 
-Pi-hole is configured with wildcard routing so any `*.tu.lan` name resolves to the TU-VM host IP.
+Pi-hole is configured with wildcard routing so any `*.tu.lan` name resolves to the LifeForge host IP.
 
 ## Control Commands
 
 ### Basic Operations
 ```bash
-./tu-vm.sh quickstart         # Beginner one-command setup (recommended)
-./tu-vm.sh start              # Start all services
-./tu-vm.sh stop               # Stop all services
-./tu-vm.sh restart            # Restart all services
-./tu-vm.sh status             # Show service status
-./tu-vm.sh logs [service]     # Show service logs
+./lifeforge.sh quickstart         # Beginner one-command setup (recommended)
+./lifeforge.sh start              # Start all services
+./lifeforge.sh stop               # Stop all services
+./lifeforge.sh restart            # Restart all services
+./lifeforge.sh status             # Show service status
+./lifeforge.sh logs [service]     # Show service logs
 ```
 
 ### Energy-Efficient Mode
 ```bash
-./tu-vm.sh start --tier1              # Start core services only
-./tu-vm.sh start-service ollama       # Start a specific service
-./tu-vm.sh stop-service ollama        # Stop a specific service
+./lifeforge.sh start --tier1              # Start core services only
+./lifeforge.sh start-service ollama       # Start a specific service
+./lifeforge.sh stop-service ollama        # Stop a specific service
 ```
 
 ### Access Control
 ```bash
-sudo ./tu-vm.sh secure        # Local network only (recommended)
-sudo ./tu-vm.sh public        # Allow internet access
-sudo ./tu-vm.sh lock          # Block all external access
+sudo ./lifeforge.sh secure        # Local network only (recommended)
+sudo ./lifeforge.sh public        # Allow internet access
+sudo ./lifeforge.sh lock          # Block all external access
 ```
 
 ### Maintenance
 ```bash
-./tu-vm.sh update-check               # Unified check for updates
-sudo ./tu-vm.sh update                # Self-contained full-stack update (recommended)
-sudo ./tu-vm.sh update-rollback       # Roll back to previous snapshot
-./tu-vm.sh backup                     # Create manual backup
-sudo ./tu-vm.sh restore file.tar.gz   # Restore from backup
+./lifeforge.sh update-check               # Unified check for updates
+sudo ./lifeforge.sh update                # Self-contained full-stack update (recommended)
+sudo ./lifeforge.sh update-rollback       # Roll back to previous snapshot
+./lifeforge.sh backup                     # Create manual backup
+sudo ./lifeforge.sh restore file.tar.gz   # Restore from backup
 ```
 
 ### Diagnostics
 ```bash
-./tu-vm.sh health             # Check service health
-./tu-vm.sh diagnose           # Run comprehensive diagnostics
-./tu-vm.sh check-openwebui-websearch  # Validate web-search loader safety
-./tu-vm.sh chain-smoke        # Strict oweb -> mcp -> n8n smoke gate
+./lifeforge.sh health             # Check service health
+./lifeforge.sh diagnose           # Run comprehensive diagnostics
+./lifeforge.sh check-openwebui-websearch  # Validate web-search loader safety
+./lifeforge.sh chain-smoke        # Strict oweb -> mcp -> n8n smoke gate
 ./scripts/daily-checkup.sh    # Run daily health + pipeline integrity check
 ./scripts/pre-push-check.sh   # Local smoke checks before push
 ./scripts/rollout-gates.sh    # Proof-store quality gate (supervised writes vs verification)
@@ -496,7 +508,7 @@ sudo ./tu-vm.sh restore file.tar.gz   # Restore from backup
 
 ## Update System
 
-`./tu-vm.sh update` is the single source of truth for updates. The flow is fully self-contained in `tu-vm.sh`:
+`./lifeforge.sh update` is the single source of truth for updates. The flow is fully self-contained in `lifeforge.sh`:
 
 1. Creates a backup (`docker-compose.yml`, DB/config snapshots)
 2. Pulls image-based services and refreshes pinned digest refs
@@ -520,13 +532,13 @@ Upload files to MinIO bucket `tika-pipe` and they are automatically processed:
 
 Files uploaded to Open WebUI are synced to MinIO via `scripts/sync-openwebui-minio.sh`, processed by Tika, and the `.txt` output is synced back.
 
-**Web search and Playwright:** The stock Open WebUI image does not ship Playwright browser binaries. Default stack uses `WEB_LOADER_ENGINE=safe_web` (HTTP fetch). For JavaScript-heavy pages, start the optional Tier 2 service **`browserless`** (`./tu-vm.sh start-service browserless`), set `BROWSERLESS_TOKEN` and `PLAYWRIGHT_WS_URL=ws://browserless:3000/chromium/playwright?token=...` plus `WEB_LOADER_ENGINE=playwright` in `.env`, recreate `open-webui`, and align **Admin → Settings → Web search** (saved settings override env until changed). You can instead use a hosted Browserless URL (`wss://…/chromium/playwright?token=…`) without running the local service.
+**Web search and Playwright:** The stock Open WebUI image does not ship Playwright browser binaries. Default stack uses `WEB_LOADER_ENGINE=safe_web` (HTTP fetch). For JavaScript-heavy pages, start the optional Tier 2 service **`browserless`** (`./lifeforge.sh start-service browserless`), set `BROWSERLESS_TOKEN` and `PLAYWRIGHT_WS_URL=ws://browserless:3000/chromium/playwright?token=...` plus `WEB_LOADER_ENGINE=playwright` in `.env`, recreate `open-webui`, and align **Admin → Settings → Web search** (saved settings override env until changed). You can instead use a hosted Browserless URL (`wss://…/chromium/playwright?token=…`) without running the local service.
 
 ## Security
 
 ### Secrets Management
 
-All secrets are managed through `.env` (gitignored). Running `./tu-vm.sh setup` or `./tu-vm.sh generate-secrets` replaces all placeholder values with cryptographically random strings.
+All secrets are managed through `.env` (gitignored). Running `./lifeforge.sh setup` or `./lifeforge.sh generate-secrets` replaces all placeholder values with cryptographically random strings.
 
 **Important:** `docker-compose.yml` contains fallback default values (e.g., `${POSTGRES_PASSWORD:-ai_password_2024}`) that are used only if `.env` is missing or incomplete. These exist to prevent Docker Compose from failing to parse, but **they must never be used in production**. Always run `generate-secrets` before first start.
 
@@ -555,9 +567,9 @@ All secrets are managed through `.env` (gitignored). Running `./tu-vm.sh setup` 
 
 | Level | Command | Use Case |
 |-------|---------|----------|
-| Secure | `sudo ./tu-vm.sh secure` | Local network only (recommended) |
-| Public | `sudo ./tu-vm.sh public` | Internet-accessible |
-| Locked | `sudo ./tu-vm.sh lock` | No external access |
+| Secure | `sudo ./lifeforge.sh secure` | Local network only (recommended) |
+| Public | `sudo ./lifeforge.sh public` | Internet-accessible |
+| Locked | `sudo ./lifeforge.sh lock` | No external access |
 
 ### Security Features
 - Container network isolation (172.20.0.0/16)
@@ -596,8 +608,8 @@ The `scripts/daily-checkup.sh` script runs automatically and checks:
 
 ### Automatic Backups
 ```bash
-./tu-vm.sh backup              # Manual backup
-sudo ./tu-vm.sh update         # Update includes automatic pre-update backup
+./lifeforge.sh backup              # Manual backup
+sudo ./lifeforge.sh update         # Update includes automatic pre-update backup
 ```
 
 ### Backup Contents
@@ -608,14 +620,14 @@ sudo ./tu-vm.sh update         # Update includes automatic pre-update backup
 
 ### Restore
 ```bash
-sudo ./tu-vm.sh restore backups/backup_YYYYMMDD_HHMMSS.tar.gz
+sudo ./lifeforge.sh restore backups/backup_YYYYMMDD_HHMMSS.tar.gz
 ```
 
 ## Troubleshooting
 
 ### Services Not Starting
 ```bash
-./tu-vm.sh status
+./lifeforge.sh status
 docker compose logs <service-name>
 docker compose config   # Validate compose file
 ```
@@ -640,15 +652,15 @@ docker exec ai_mcp_gateway curl -s http://localhost:9002/openapi-tools.json | py
 
 ### Open WebUI STT Error
 ```bash
-./tu-vm.sh check-openwebui-audio
-./tu-vm.sh fix-openwebui-audio whisper-1
+./lifeforge.sh check-openwebui-audio
+./lifeforge.sh fix-openwebui-audio whisper-1
 ```
 
 ### Open WebUI Web Search / Playwright Issues
 ```bash
-./tu-vm.sh check-openwebui-websearch
-./tu-vm.sh start-service browserless
-./tu-vm.sh chain-smoke
+./lifeforge.sh check-openwebui-websearch
+./lifeforge.sh start-service browserless
+./lifeforge.sh chain-smoke
 ```
 
 ### RAG Embeddings Not Working
@@ -662,11 +674,11 @@ docker exec ai_postgres psql -U ai_admin -d ai_platform -c "SELECT key, value FR
 This project is designed to be **safe-by-default on a home network (LAN)**.
 
 If exposing to the public internet:
-- Run `./tu-vm.sh generate-secrets` to replace all default passwords
+- Run `./lifeforge.sh generate-secrets` to replace all default passwords
 - Use real TLS certificates (not self-signed)
 - Keep admin ports on localhost; only expose via Nginx
 - Rotate `CONTROL_TOKEN` regularly
-- Review firewall rules with `sudo ./tu-vm.sh secure`
+- Review firewall rules with `sudo ./lifeforge.sh secure`
 - Set `N8N_REQUIRE_API_KEY=true` (default)
 
 ## Quick References
@@ -685,5 +697,5 @@ If exposing to the public internet:
 ---
 
 **Security Level**: HIGH - Token-based auth, TLS, network isolation, HMAC signing
-**Complexity**: LOW - One script for everything (`tu-vm.sh`)
+**Complexity**: LOW - One script for everything (`lifeforge.sh`)
 **Maintenance**: EASY - Safe updates with backup/rollback, daily health checks

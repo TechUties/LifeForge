@@ -13,7 +13,7 @@ repos:
   - repo: local
     hooks:
       - id: bash-syntax-scripts
-        name: bash -n tu-vm.sh + scripts/*.sh
-        entry: bash -c 'bash -n tu-vm.sh && while IFS= read -r f; do bash -n "$f"; done < <(find scripts -maxdepth 1 -name "*.sh" -type f | sort)'
+        name: bash -n lifeforge.sh + tu-vm.sh + scripts/*.sh
+        entry: bash -c 'bash -n lifeforge.sh && bash -n tu-vm.sh && while IFS= read -r f; do bash -n "$f"; done < <(find scripts -maxdepth 1 -name "*.sh" -type f | sort)'
         language: system
         pass_filenames: false

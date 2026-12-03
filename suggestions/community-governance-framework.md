@@ -10,7 +10,7 @@ priority: high
 
 ## Why this suggestion exists
 
-TU-VM already has strong technical foundations. The missing multiplier is a repeatable way for the community to:
+LifeForge already has strong technical foundations. The missing multiplier is a repeatable way for the community to:
 
 - propose changes
 - debate trade-offs

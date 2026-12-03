@@ -16,7 +16,7 @@ Use this page first when planning website, governance, contributor tooling, or d
 | Contributor tooling | [`website-contributor-tooling.md`](./website-contributor-tooling.md) | Lists practical checks and tools for daily contribution work. |
 | Roadmap | [`website-roadmap-from-historical-suggestions.md`](./website-roadmap-from-historical-suggestions.md) | Sequences prior feature ideas into implementation phases. |
 | Current backlog | [`implementation-backlog.md`](./implementation-backlog.md) | Separates shipped items from open recommendations. |
-| Project patterns | [`historical-patterns-from-project.md`](./historical-patterns-from-project.md) | Keeps proposals aligned with TU-VM's actual architecture. |
+| Project patterns | [`historical-patterns-from-project.md`](./historical-patterns-from-project.md) | Keeps proposals aligned with LifeForge's actual architecture. |
 | Integration model | [`extensions-and-integration-framework.md`](./extensions-and-integration-framework.md) | Covers the distinct extension/plugin direction. |
 
 ## Framework recommendation
@@ -52,7 +52,7 @@ Do not build a custom CMS or bespoke suggestion tracker before GitHub Issues, ma
 The website should expose these sections in one consistent navigation model:
 
 1. **Home**
-   - What TU-VM is
+   - What LifeForge is
    - Quick install and operator entry points
    - Links to latest release and changelog
 2. **Install**
@@ -117,7 +117,7 @@ Required sections:
 3. **Suggestion**
    - What should change?
 4. **Reuse plan**
-   - Which existing TU-VM surfaces are reused first?
+   - Which existing LifeForge surfaces are reused first?
 5. **Implementation path**
    - Concrete steps, preferably small and reversible.
 6. **Risks and mitigations**
@@ -204,7 +204,7 @@ This community website system is working when:
 - Maintainers can tell which ideas are draft, accepted, superseded, rejected, or released.
 - The dashboard or website shows community status without manual page rewrites.
 - Released work links back to the originating suggestion or issue.
-- The project gains framework benefits without replacing working TU-VM surfaces.
+- The project gains framework benefits without replacing working LifeForge surfaces.
 
 ## Guardrails
 

@@ -24,7 +24,7 @@ Without that contract, every new tool risks ad-hoc Compose edits and duplicate �
 | `mcp-tools/*/Dockerfile` | Buildable stdio server images |
 | `docker-compose.yml` MCP services | Runtime wiring and resource bounds |
 | `mcp_gateway` + `MCP_ALLOWED_SERVERS` | Explicit enablement policy |
-| `./tu-vm.sh chain-smoke` | Open WebUI → MCP → n8n evidence |
+| `./lifeforge.sh chain-smoke` | Open WebUI → MCP → n8n evidence |
 | GitHub Actions CI | Existing compose/smoke/docs gates |
 | Static docs site (future) | Renders catalog rows from YAML |
 
@@ -67,7 +67,7 @@ tools:
     health_check: "compose health or documented probe"
     smoke: "chain-smoke subset or tool-specific"
     maintainer: "@techuties/tu-vm-maintainers"
-    compatibility: "TU-VM mainline"
+    compatibility: "LifeForge mainline"
     status: core                 # core | community-pilot | deprecated
 ```
 
@@ -127,7 +127,7 @@ Keep the check fast and dependency-light (stdlib + PyYAML already used elsewhere
 3. Add a catalog row with honest `capability_class` and `security_notes`.
 4. Run the validator locally before push.
 5. Document enablement via gateway allowlists—never imply default-on for browser/write tools.
-6. Prove with `./tu-vm.sh chain-smoke` (or a documented subset) when the stack is available.
+6. Prove with `./lifeforge.sh chain-smoke` (or a documented subset) when the stack is available.
 
 ### Website rendering later
 

@@ -1,6 +1,6 @@
 ---
 title: Backup Archive Encryption Contract
-description: Constructional contract for optional encryption of local tu-vm.sh backup tarballs so README claims match the archive format, without replacing tar with restic or rclone.
+description: Constructional contract for optional encryption of local lifeforge.sh backup tarballs so README claims match the archive format, without replacing tar with restic or rclone.
 last_updated: 2026-08-23
 owner: maintainers
 status: proposed
@@ -22,7 +22,7 @@ Stage 18 covers **archive format, rotation, and secret-safe listing**. Stage 9 c
 
 | Asset | Role |
 |---|---|
-| `tu-vm.sh` `create_backup` / `restore_backup` | tar + gzip; keep-latest rotation; excludes Ollama models |
+| `lifeforge.sh` `create_backup` / `restore_backup` | tar + gzip; keep-latest rotation; excludes Ollama models |
 | `README.md` Data Protection | Claims encryption that is not implemented |
 | `backups/` | Gitignored local directory |
 | Stage 6 `backup-restore-community-drill.md` (expected sibling) | Drill cadence, not crypto |

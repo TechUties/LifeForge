@@ -1,6 +1,6 @@
 ---
 title: Weekly Apt Prompt Contract
-description: Constructional contract so tu-vm.sh update applies OS packages without a dpkg config-file prompt during the weekly cron job.
+description: Constructional contract so lifeforge.sh update applies OS packages without a dpkg config-file prompt during the weekly cron job.
 last_updated: 2026-11-01
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`scripts/weekly-stack-update.sh` is the Sunday cron entry. It takes a lock on `/tmp/tu-vm-weekly-update.lock` and then runs `tu-vm.sh update`. The lock is held until that process exits. A second Sunday logs "Skipped: another weekly update is already running" and exits 0.
+`scripts/weekly-stack-update.sh` is the Sunday cron entry. It takes a lock on `/tmp/tu-vm-weekly-update.lock` and then runs `lifeforge.sh update`. The lock is held until that process exits. A second Sunday logs "Skipped: another weekly update is already running" and exits 0.
 
 Inside `update_system`, the package step is:
 
@@ -37,14 +37,14 @@ This runs before Pi-hole DNS is switched and before images are pulled. `apt-get`
 
 The apt lines were not executed. No package was upgraded while checking this.
 
-The same `tu-vm.sh update` is what an operator runs by hand from the landing-page update panel. The flags belong on that one command so both the button's instructions and the cron job share one non-interactive package step.
+The same `lifeforge.sh update` is what an operator runs by hand from the landing-page update panel. The flags belong on that one command so both the button's instructions and the cron job share one non-interactive package step.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
 | `update_system` apt lines | The only package step to change |
-| `scripts/weekly-stack-update.sh` | Already calls `tu-vm.sh update` and already holds the lock |
+| `scripts/weekly-stack-update.sh` | Already calls `lifeforge.sh update` and already holds the lock |
 | `dpkg --force-confdef` and `--force-confold` | The pair dpkg documents as not prompting |
 | `scripts/tu-vm-update.sudoers.example` | Root rights for that same update command |
 | Stage 53 safe-update wrapper (open PR #79) | `safe-update.sh` should delegate here. It should not grow a third apt invocation |
@@ -70,12 +70,12 @@ Pass dpkg the two flags that keep the current conffile and do not prompt. Set `D
 | Environment | The apt sequence in `update_system` | `DEBIAN_FRONTEND=noninteractive` for those four apt-get commands |
 | Conffiles | `upgrade` and `autoremove` | `-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` |
 | Lock | `weekly-stack-update.sh` | Leave the flock. It is correct once apt cannot wait |
-| Wrapper | `scripts/safe-update.sh` | Do not add apt there. Stage 53 already points that script at `tu-vm.sh` |
+| Wrapper | `scripts/safe-update.sh` | Do not add apt there. Stage 53 already points that script at `lifeforge.sh` |
 
 ### Rules
 
 1. **Operator-edited configs stay.** `confold` with `confdef` keeps the installed conffile when the package also ships one. Do not pass `confnew`.
-2. **One package step.** Cron and the manual `./tu-vm.sh update` both use these flags because both call `update_system`.
+2. **One package step.** Cron and the manual `./lifeforge.sh update` both use these flags because both call `update_system`.
 3. **The DNS switch stays where Stage 55 put it.** This change only stops apt from blocking before that call.
 4. **A failed apt still fails the update.** `-y` plus the dpkg flags is not `--force-yes`. Essential-package and held-package aborts stay apt's job.
 5. **Do not add a second updater.** `unattended-upgrades` is a different product. The weekly script already has a job.
@@ -86,7 +86,7 @@ Pass dpkg the two flags that keep the current conffile and do not prompt. Set `D
 1. Confirm upgrade and autoremove pass Dpkg::Options for confdef and confold
 2. Confirm DEBIAN_FRONTEND=noninteractive is set on those apt-get commands
 3. Confirm confnew is absent
-4. Confirm weekly-stack-update.sh still only calls tu-vm.sh update
+4. Confirm weekly-stack-update.sh still only calls lifeforge.sh update
 5. Confirm handle_pihole_dns_replacement call order is unchanged
 6. Confirm safe-update.sh did not gain its own apt-get upgrade
 ```
@@ -105,7 +105,7 @@ Pass dpkg the two flags that keep the current conffile and do not prompt. Set `D
 - [ ] `update_system` passes `--force-confdef` and `--force-confold` to `apt-get upgrade` and `apt-get autoremove`.
 - [ ] Those commands run with `DEBIAN_FRONTEND=noninteractive`.
 - [ ] `--force-confnew` is not added.
-- [ ] `weekly-stack-update.sh` still delegates to `tu-vm.sh update` and still uses the existing flock.
+- [ ] `weekly-stack-update.sh` still delegates to `lifeforge.sh update` and still uses the existing flock.
 - [ ] The Pi-hole DNS replacement calls are unmoved.
 - [ ] `apt-get upgrade` was not executed to write this page.
 

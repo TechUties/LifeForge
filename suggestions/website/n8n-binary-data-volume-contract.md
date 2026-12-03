@@ -30,7 +30,7 @@ Stage 28 is n8n `/healthz` and Postgres DNS. This page is leftover **volume hone
 | `N8N_BINARY_DATA_MODE: filesystem` | Already chosen; do not switch back to `default` in DB |
 | Volume `n8n_data` → `/home/node/.n8n` | Config, encryption key material, default binary root |
 | n8n official env | `N8N_DEFAULT_BINARY_DATA_FILESYSTEM_DIRECTORY`, `EXECUTIONS_DATA_*` |
-| `./tu-vm.sh backup` | Tars named volumes, including `n8n_data` |
+| `./lifeforge.sh backup` | Tars named volumes, including `n8n_data` |
 | Stage 10 `disk-pressure-volume-ops-contract.md` (expected sibling) | Host disk pressure, not n8n schema |
 | Stage 15 `minio-bucket-lifecycle-contract.md` (expected sibling) | Object corpus, not execution blobs |
 | Stage 28 `n8n-healthz-when-started-contract.md` (expected sibling) | Probe only |
@@ -95,7 +95,7 @@ Document the keys in `env.example` next to the existing n8n block.
 |---|---|---|
 | Blob storage | Official n8n filesystem mode + `n8n_data` | A second MinIO bucket for executions |
 | Retention | n8n `EXECUTIONS_DATA_PRUNE` | A cron that `rm`s inside the volume |
-| Backup | Existing `tu-vm.sh backup` | A custom n8n dump format |
+| Backup | Existing `lifeforge.sh backup` | A custom n8n dump format |
 
 ## Rollout
 

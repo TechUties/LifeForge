@@ -18,9 +18,9 @@ Operators need to add or remove client IPs for control endpoints without weakeni
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh whitelist-list` | Show allowed IPs for control endpoints |
-| `./tu-vm.sh whitelist-add [ip]` | Add an IP (auto-detect public IP if omitted) |
-| `./tu-vm.sh whitelist-remove <ip>` | Remove an IP |
+| `./lifeforge.sh whitelist-list` | Show allowed IPs for control endpoints |
+| `./lifeforge.sh whitelist-add [ip]` | Add an IP (auto-detect public IP if omitted) |
+| `./lifeforge.sh whitelist-remove <ip>` | Remove an IP |
 | `nginx/dynamic/control_allowlist.conf` | Generated allow/deny file Nginx includes |
 | Stage 5 `control-plane-contribution-contract.md` (expected sibling) | PR classes A–C, 401 anonymous, default-deny |
 | Stage 12 `access-mode-and-firewall-contract.md` (expected sibling) | Host UFW modes (complementary layer) |
@@ -63,9 +63,9 @@ Publish an **IP allowlist day-2 contract** for operators and for docs/script UX 
 
 ```text
 #playbook-ip-allowlist
-1. ./tu-vm.sh whitelist-list
-2. ./tu-vm.sh whitelist-add <client-ip>
-3. ./tu-vm.sh whitelist-list            # confirm
+1. ./lifeforge.sh whitelist-list
+2. ./lifeforge.sh whitelist-add <client-ip>
+3. ./lifeforge.sh whitelist-list            # confirm
 4. Retry the dashboard control action from that client
 5. On lockout: local console → ensure 127.0.0.1 allowed → whitelist-add correct IP
 6. ./scripts/helper-contract-check.sh   # when helper is up; anonymous control still 401

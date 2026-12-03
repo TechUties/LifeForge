@@ -1,6 +1,6 @@
 ---
 title: Day-to-Day Community Tools
-description: Frameworks and practical tools that ease daily TU-VM operator and contributor work.
+description: Frameworks and practical tools that ease daily LifeForge operator and contributor work.
 last_updated: 2026-07-24
 owner: maintainers
 status: proposed
@@ -14,7 +14,7 @@ Reduce daily friction for operators and contributors by standardizing on **prove
 
 ## Principles
 
-1. **One discoverable entry point:** `./tu-vm.sh` for operations; GitHub for collaboration.
+1. **One discoverable entry point:** `./lifeforge.sh` for operations; GitHub for collaboration.
 2. **Thin wrappers over mature tools:** Compose, pre-commit, Trivy, static docs frameworks, n8n, AFFiNE.
 3. **Evidence over ceremony:** every suggested tool must produce clear exit codes and reviewer-friendly output.
 4. **LAN-first and secret-safe:** never require public SaaS for core validation; never print `.env` values.
@@ -23,19 +23,19 @@ Reduce daily friction for operators and contributors by standardizing on **prove
 
 | Need | Use this |
 |---|---|
-| Host/config diagnostics | `./tu-vm.sh doctor` (`--json` for structured evidence) |
+| Host/config diagnostics | `./lifeforge.sh doctor` (`--json` for structured evidence) |
 | Config policy | `./scripts/check-config.sh` / `--ci` / `--strict` |
 | Static + optional live probes | `./scripts/smoke-test.sh` [`--live`] |
 | Helper API contract | `./scripts/helper-contract-check.sh` |
 | Broad local gate | `./scripts/pre-push-check.sh` |
 | Status shape | `python3 scripts/validate_status_full_contract.py` |
 | Operator recipes | [`../../docs/playbooks/README.md`](../../docs/playbooks/README.md) |
-| Release notes assist | `./tu-vm.sh release-notes` / `scripts/release-note-helper.sh` |
-| MCP path smoke | `./tu-vm.sh chain-smoke` |
+| Release notes assist | `./lifeforge.sh release-notes` / `scripts/release-note-helper.sh` |
+| MCP path smoke | `./lifeforge.sh chain-smoke` |
 | Collaboration notes | AFFiNE (Tier 2) for working docs; GitHub for decisions |
 | Lightweight automation | n8n (Tier 2) for reminders—not a second issue tracker |
 
-Website pages should **link** these commands, not retype long flag matrices that drift from `tu-vm.sh help`.
+Website pages should **link** these commands, not retype long flag matrices that drift from `lifeforge.sh help`.
 
 ## Recommended frameworks (constructional)
 
@@ -58,7 +58,7 @@ Details: [`../website-and-docs-framework.md`](../website-and-docs-framework.md).
 **Proposal:** Optional `just` or `Makefile` targets that only wrap existing scripts:
 
 - `check` → `scripts/pre-push-check.sh`
-- `doctor` → `./tu-vm.sh doctor`
+- `doctor` → `./lifeforge.sh doctor`
 - `docs-links` → existing docs link workflow commands
 
 **Anti-pattern:** reimplementing Compose or helper logic inside Make recipes.
@@ -67,7 +67,7 @@ Details: [`../website-and-docs-framework.md`](../website-and-docs-framework.md).
 
 **Problem:** Full pre-push is slow for docs-only edits; guessing a narrow command misses contracts.
 
-**Proposal:** `./tu-vm.sh contribute-check --base origin/dev [--plan|--format json]` that maps changed paths to the smallest trustworthy evidence set.
+**Proposal:** `./lifeforge.sh contribute-check --base origin/dev [--plan|--format json]` that maps changed paths to the smallest trustworthy evidence set.
 
 This orchestrates existing checks; it does not replace them. See also open design discussion in historical contributor-tooling suggestions.
 
@@ -123,7 +123,7 @@ Do not store the suggestion system of record in either tool.
 - Contributors can find the correct daily command without reading the full README
 - No new tracker, auth system, or executable plugin host is introduced
 - Every recommended tool names an existing repo path or a mature upstream project
-- Rollback for any new wrapper is “delete the wrapper; keep `tu-vm.sh` scripts”
+- Rollback for any new wrapper is “delete the wrapper; keep `lifeforge.sh` scripts”
 
 ## Related pages
 

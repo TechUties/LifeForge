@@ -15,19 +15,19 @@ Adopt repeatable local environments so contributors spend less time on setup iss
 - Standardized environment checks (`doctor` command)
 - One documented "minimum local validation" path for docs-only, script-only, and service-level changes
 
-Suggested starter commands (still optional — repo uses `./tu-vm.sh` + [`scripts/`](../scripts/) today):
+Suggested starter commands (still optional — repo uses `./lifeforge.sh` + [`scripts/`](../scripts/) today):
 
 - `make setup` (bootstrap dependencies/config)
 - `make check` (lint + static checks)
 - `make test` (test suite)
 - `make docs` (validate documentation)
 
-Implemented baseline: `./tu-vm.sh doctor`, `./scripts/check-config.sh`, `./scripts/smoke-test.sh`, `./scripts/helper-contract-check.sh`, [`scripts/pre-push-check.sh`](../scripts/pre-push-check.sh), and GitHub Actions CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)).
+Implemented baseline: `./lifeforge.sh doctor`, `./scripts/check-config.sh`, `./scripts/smoke-test.sh`, `./scripts/helper-contract-check.sh`, [`scripts/pre-push-check.sh`](../scripts/pre-push-check.sh), and GitHub Actions CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)).
 
 Recommended next wrapper commands:
 
 ```bash
-./tu-vm.sh doctor
+./lifeforge.sh doctor
 ./scripts/pre-push-check.sh
 ./scripts/release-note-helper.sh vX.Y.Z
 ```

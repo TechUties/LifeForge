@@ -22,7 +22,7 @@ GENERIC_TIMEZONE: Europe/Zurich
 TZ: 'Europe/Zurich'
 ```
 
-`tu-vm.sh` weekly update cron already interpolates `${TU_VM_WEEKLY_UPDATE_TZ:-Europe/Zurich}`. Services do not. Operators who set a host timezone (or a future `TU_VM_TZ`) still see n8n execution clocks and Pi-hole log stamps in Zurich. That produces “add a timezone sidecar” or “run chrony in the stack” suggestions Stage 23 already rejected.
+`lifeforge.sh` weekly update cron already interpolates `${TU_VM_WEEKLY_UPDATE_TZ:-Europe/Zurich}`. Services do not. Operators who set a host timezone (or a future `TU_VM_TZ`) still see n8n execution clocks and Pi-hole log stamps in Zurich. That produces “add a timezone sidecar” or “run chrony in the stack” suggestions Stage 23 already rejected.
 
 This page does **not** reopen NTP, host `timedatectl`, or a clock container. It only wires the leftover literals.
 

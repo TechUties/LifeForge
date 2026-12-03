@@ -65,7 +65,7 @@ Each dashboard JSON PR includes:
 
 1. Purpose (one paragraph)
 2. Data source assumptions (local Prometheus)
-3. Rollout (`./tu-vm.sh` or compose service name for monitoring, if any)
+3. Rollout (`./lifeforge.sh` or compose service name for monitoring, if any)
 4. Rollback (remove JSON / revert scrape job)
 
 ### Website placement
@@ -94,7 +94,7 @@ Each dashboard JSON PR includes:
 - [ ] Contract distinguishes host observability from GitHub community digests.
 - [ ] Label/PII rules and rollback notes are explicit.
 - [ ] Contribution paths point at existing `monitoring/` files.
-- [ ] No suggestion page recommends mandatory SaaS APM for TU-VM cores.
+- [ ] No suggestion page recommends mandatory SaaS APM for LifeForge cores.
 
 ## Rollback
 

@@ -1,6 +1,6 @@
 ---
 title: AFFiNE Compose Start Contract
-description: Constructional contract so the landing-page Start and Stop actions for AFFiNE use the Compose command tu-vm.sh already runs, including the database, cache, and migration containers.
+description: Constructional contract so the landing-page Start and Stop actions for AFFiNE use the Compose command lifeforge.sh already runs, including the database, cache, and migration containers.
 last_updated: 2026-10-04
 owner: maintainers
 status: proposed
@@ -30,7 +30,7 @@ depends_on:
     condition: service_completed_successfully
 ```
 
-Those three services set `restart: "no"`. They are also absent from `TIER1_SERVICES` and `TIER2_SERVICES` in `tu-vm.sh`. A normal `./tu-vm.sh start` therefore does not leave them running. After that start, the dashboard button starts `ai_affine` alone. The workspace process comes up without its database, cache, or migration job.
+Those three services set `restart: "no"`. They are also absent from `TIER1_SERVICES` and `TIER2_SERVICES` in `lifeforge.sh`. A normal `./lifeforge.sh start` therefore does not leave them running. After that start, the dashboard button starts `ai_affine` alone. The workspace process comes up without its database, cache, or migration job.
 
 The CLI path already does the right thing. `start_single_service` runs:
 
@@ -42,7 +42,7 @@ Compose then creates and starts `affine_redis`, `affine_postgres`, and `affine_m
 
 `control_service` has a one-off extra start for the MCP gateway and LangGraph. AFFiNE has no equivalent, and a second special case inside the helper would be another hand-maintained graph. The Compose file is already the graph.
 
-Checked by reading `helper/uploader.py` (`name_map` and `control_service`), the `affine*` services in `docker-compose.yml`, and `start_single_service` / `TIER2_SERVICES` in `tu-vm.sh`. No containers were started.
+Checked by reading `helper/uploader.py` (`name_map` and `control_service`), the `affine*` services in `docker-compose.yml`, and `start_single_service` / `TIER2_SERVICES` in `lifeforge.sh`. No containers were started.
 
 ## Existing scan (reuse first)
 

@@ -80,7 +80,7 @@ Lift the suffix match to script scope, or copy that one expression into `create_
 
 | Lane | Where | Suggested change |
 |---|---|---|
-| Matcher | `tu-vm.sh` | One `volume_by_suffix` helper used by retention and backup |
+| Matcher | `lifeforge.sh` | One `volume_by_suffix` helper used by retention and backup |
 | Backup loop | `create_backup` | Suffixes `postgres_data`, `redis_data`, `qdrant_data`, `n8n_data`, `pihole_data`, `minio_data`, `openwebui_files`, `nginx_logs`, `pihole_dnsmasq` |
 | Tarball name | backup directory | Use the suffix (`postgres_data.tar.gz`), not the project-prefixed name, so restore does not care which directory created the backup |
 | Restore | `restore_backup` | For each suffix tarball, resolve the current volume name and extract into it. Create the volume with Compose before extract if it is missing |

@@ -14,7 +14,7 @@ impact: high
 
 The `n8n` service does not set `N8N_TEMPLATES_ENABLED`. Official n8n defaults that flag to `true` and loads the template gallery from `N8N_TEMPLATES_HOST` (`https://api.n8n.io` by default). On a LAN-first private AI VM, opening the template browser phones home and offers cloud workflows that may assume SaaS credentials, public webhooks, or nodes the operator never reviewed.
 
-Community suggestions that “build a TU-VM template store” often propose a scraper, a Markdown CMS, or copying Stage 33 Open WebUI community-sharing work. The official switch is already there and is unset today.
+Community suggestions that “build a LifeForge template store” often propose a scraper, a Markdown CMS, or copying Stage 33 Open WebUI community-sharing work. The official switch is already there and is unset today.
 
 This is distinct from:
 
@@ -47,7 +47,7 @@ Set the official flag on the `n8n` service:
 N8N_TEMPLATES_ENABLED: "false"
 ```
 
-If the community later wants a shared catalog, reuse official `N8N_TEMPLATES_HOST` pointed at a LAN service that implements the same endpoints and response shape as n8n's template API. Do not add a TU-VM template database or dashboard page for that.
+If the community later wants a shared catalog, reuse official `N8N_TEMPLATES_HOST` pointed at a LAN service that implements the same endpoints and response shape as n8n's template API. Do not add a LifeForge template database or dashboard page for that.
 
 ### Contribution lanes
 

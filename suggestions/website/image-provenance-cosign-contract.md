@@ -52,7 +52,7 @@ Add an **opt-in verify lane** that checks signatures for digest pins we already 
 
 1. **Pins stay the source of truth.** Provenance verifies the digest already in Compose. Do not introduce a parallel “signed latest” channel.
 2. **Distinct from CVE and update.** Trivy answers vulnerabilities. `safe-update` answers freshness. Cosign answers authenticity.
-3. **Reuse official cosign.** Do not write a custom signature format or a TU-VM registry.
+3. **Reuse official cosign.** Do not write a custom signature format or a LifeForge registry.
 4. **Default off until keys are listed.** A failing verify job on unsigned upstreams (common for community images) would brick CI. Start with a documented allowlist of images that publish Sigstore identities.
 5. **Multi-arch follows Stage 21.** Verify the **index** digest the compose file uses, not a single-arch child, unless the pin is already arch-specific.
 6. **SBOM is optional evidence**, not a substitute. CycloneDX from Stage 4 may attach later; it does not replace signatures.

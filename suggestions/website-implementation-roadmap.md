@@ -2,7 +2,7 @@
 
 ## Objective
 
-Build a practical, low-maintenance community suggestions system for the TU-VM website by reusing existing infrastructure:
+Build a practical, low-maintenance community suggestions system for the LifeForge website by reusing existing infrastructure:
 
 - `nginx/html/index.html` for landing UX
 - `helper/uploader.py` for lightweight backend APIs

@@ -44,7 +44,7 @@ Out of scope:
 
 ## Proposal
 
-Name the durability choice: keep dump-plus-volume as the documented default, or add an **opt-in** WAL archive lane behind existing `tu-vm.sh backup` / `restore` without a second CLI.
+Name the durability choice: keep dump-plus-volume as the documented default, or add an **opt-in** WAL archive lane behind existing `lifeforge.sh backup` / `restore` without a second CLI.
 
 ### Contribution lanes
 
@@ -59,9 +59,9 @@ Name the durability choice: keep dump-plus-volume as the documented default, or 
 ### Rules
 
 1. **Keep a dedicated platform Postgres.** Open WebUI / n8n / platform data must not share `affine_postgres`.
-2. **Name the choice.** Either (a) dump + volume tar is enough and say so, or (b) opt in to WAL archive / `pg_basebackup` **behind** `tu-vm.sh backup`. A silent `wal_level` change without restore docs is worse than dump-only.
+2. **Name the choice.** Either (a) dump + volume tar is enough and say so, or (b) opt in to WAL archive / `pg_basebackup` **behind** `lifeforge.sh backup`. A silent `wal_level` change without restore docs is worse than dump-only.
 3. **Default recommendation.** Keep `pg_dump` + `docker_postgres_data` for LAN operators. PITR is opt-in for hosts that already keep `BACKUP_DIR` on durable disk.
-4. **Do not invent a backup product.** No Barman, pgBackRest, or WAL-G service unless an Issue proves dump+volume insufficient **and** the new tool is wrapped by `tu-vm.sh backup`.
+4. **Do not invent a backup product.** No Barman, pgBackRest, or WAL-G service unless an Issue proves dump+volume insufficient **and** the new tool is wrapped by `lifeforge.sh backup`.
 5. **Healthcheck stays `pg_isready`.** Durability must not break `service_healthy`.
 6. **Major version stays 15** until a documented `pg_upgrade` path exists (compose comment already warns).
 7. **GitHub remains intake.** Requests for RDS or Patroni stay Issues.
@@ -83,7 +83,7 @@ Name the durability choice: keep dump-plus-volume as the documented default, or 
 | Need | Prefer | Avoid |
 |---|---|---|
 | Default backup | Existing `pg_dump` + volume tar | A new database dump CLI |
-| Optional PITR | Official Postgres WAL + `tu-vm.sh` | Barman / WAL-G as a required service |
+| Optional PITR | Official Postgres WAL + `lifeforge.sh` | Barman / WAL-G as a required service |
 | Isolation | Current `postgres` vs `affine_postgres` | Sharing one cluster |
 | Restore | Existing `restore` + `psql` | A second recovery UI |
 
@@ -91,12 +91,12 @@ Name the durability choice: keep dump-plus-volume as the documented default, or 
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: comment the dump-only policy on the `postgres` service, or add opt-in `wal_level=replica` + archive directory documented in `create_backup()`.
-3. Optional: `tu-vm.sh doctor` check that `database.sql` exists in the latest archive when Postgres is up.
+3. Optional: `lifeforge.sh doctor` check that `database.sql` exists in the latest archive when Postgres is up.
 
 ## Acceptance criteria
 
 - [ ] Dump-plus-volume is an explicit default policy.
-- [ ] WAL/PITR, if added, is opt-in and wrapped by `tu-vm.sh`.
+- [ ] WAL/PITR, if added, is opt-in and wrapped by `lifeforge.sh`.
 - [ ] AFFiNE Postgres is out of scope.
 - [ ] `pg_isready` and Postgres 15 volume warning remain.
 - [ ] No required extra backup product.

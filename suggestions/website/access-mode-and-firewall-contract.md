@@ -1,6 +1,6 @@
 ---
 title: Access Mode and Firewall Contract
-description: Constructional contract for community contributions to secure, public, and locked access modes that reuse tu-vm.sh UFW helpers instead of inventing a second firewall product.
+description: Constructional contract for community contributions to secure, public, and locked access modes that reuse lifeforge.sh UFW helpers instead of inventing a second firewall product.
 last_updated: 2026-08-05
 owner: maintainers
 status: proposed
@@ -12,13 +12,13 @@ impact: high
 
 ## Problem
 
-LAN-first security is a defining TU-VM property. Historical suggestions propose cloud WAFs, reverse-proxy auth gateways, or always-on public inbound exposure as the “community default.” Contributors need a **reuse-first contract** for changing access modes without weakening secure-by-default behavior or reinventing host firewall management.
+LAN-first security is a defining LifeForge property. Historical suggestions propose cloud WAFs, reverse-proxy auth gateways, or always-on public inbound exposure as the “community default.” Contributors need a **reuse-first contract** for changing access modes without weakening secure-by-default behavior or reinventing host firewall management.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh secure` / `public` / `locked` | Documented access-mode switches |
+| `./lifeforge.sh secure` / `public` / `locked` | Documented access-mode switches |
 | UFW rules inside `enable_secure` / `enable_public` / locked helpers | Host firewall implementation |
 | `quickstart --no-secure` | Explicit opt-out (warned, not recommended) |
 | Nginx control allowlist (`nginx/dynamic/control_allowlist.conf`) | App-layer IP allowlist for `/control` and related paths |
@@ -42,7 +42,7 @@ Publish an **access mode and firewall contract** with clear lanes and non-negoti
 
 | Lane | Where | Evidence |
 |---|---|---|
-| Mode helpers | `tu-vm.sh` `enable_secure` / `enable_public` / locked path | Diff shows LAN-first default preserved or explicitly justified |
+| Mode helpers | `lifeforge.sh` `enable_secure` / `enable_public` / locked path | Diff shows LAN-first default preserved or explicitly justified |
 | Quickstart flags | `quickstart --no-secure` docs and warnings | Warning text remains visible |
 | Operator docs / playbooks | `#playbook-access-modes` (proposed) | Table of modes, ports, rollback |
 | Announcement signals | `helper/uploader.py` UFW / public-mode tips | Priority taxonomy per Stage 12 announcements contract |
@@ -62,10 +62,10 @@ Publish an **access mode and firewall contract** with clear lanes and non-negoti
 
 ```text
 #playbook-access-modes
-1. Prefer: sudo ./tu-vm.sh secure
-2. Temporary wider LAN/WAN testing: sudo ./tu-vm.sh public (then return to secure)
-3. Hard lockdown: sudo ./tu-vm.sh locked (or documented locked helper)
-4. Verify: sudo ufw status verbose; ./tu-vm.sh doctor
+1. Prefer: sudo ./lifeforge.sh secure
+2. Temporary wider LAN/WAN testing: sudo ./lifeforge.sh public (then return to secure)
+3. Hard lockdown: sudo ./lifeforge.sh locked (or documented locked helper)
+4. Verify: sudo ufw status verbose; ./lifeforge.sh doctor
 5. Remote LAN: follow Tailscale bridge playbook instead of leaving public mode on
 ```
 
@@ -95,7 +95,7 @@ Publish an **access mode and firewall contract** with clear lanes and non-negoti
 
 ## Rollback
 
-Return operators to `sudo ./tu-vm.sh secure`; remove experimental firewall packages if any were added locally. Access-mode docs can be unpublished without Compose changes.
+Return operators to `sudo ./lifeforge.sh secure`; remove experimental firewall packages if any were added locally. Access-mode docs can be unpublished without Compose changes.
 
 ## Success metrics
 

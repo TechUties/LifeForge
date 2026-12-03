@@ -2,7 +2,7 @@
 
 ## Objective
 
-Provide practical tooling that makes daily maintenance and contribution easier, while staying aligned with existing TU-VM scripts and services.
+Provide practical tooling that makes daily maintenance and contribution easier, while staying aligned with existing LifeForge scripts and services.
 
 ## 1) Suggestion linting tool (metadata + structure)
 

@@ -20,7 +20,7 @@ The repository already contains working building blocks:
 - `CHANGELOG.md` for release history and future direction
 - `nginx/html/index.html` as the existing web surface
 - `helper/uploader.py` for status/control/announcement endpoints
-- `tu-vm.sh` as the canonical operations interface
+- `lifeforge.sh` as the canonical operations interface
 
 Recommendation: preserve this architecture and layer a docs/community website framework around it.
 

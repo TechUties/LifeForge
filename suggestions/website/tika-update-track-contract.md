@@ -1,6 +1,6 @@
 ---
 title: Tika Update Track Contract
-description: Constructional contract so tu-vm.sh update follows the Tika 3.3.1 full tag instead of apache/tika:latest, which is 4.1.0 and has no Tesseract.
+description: Constructional contract so lifeforge.sh update follows the Tika 3.3.1 full tag instead of apache/tika:latest, which is 4.1.0 and has no Tesseract.
 last_updated: 2026-10-25
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh update` will move Tika off the reviewed 3.3.1 line onto Tika 4.1.0.
+`./lifeforge.sh update` will move Tika off the reviewed 3.3.1 line onto Tika 4.1.0.
 
 `OFFICIAL_UPDATE_IMAGE_PAIRS` contains:
 
@@ -36,7 +36,7 @@ That history does not install `tesseract-ocr`. The Compose pin today is the 3.3.
 
 Stage 58 (open PR #84) says the service should pin official `apache/tika:3.3.1.0-full` (`sha256:d8e6ed96260ad89307a93195a1b856102987a818ac648502f8efbaf313d32470`), because that 3.3.1 image is the one that installs Tesseract. Tracking `:latest` replaces either the current pin or that full pin with 4.1.0, and the 4.1.0 history above is still the minimal JRE image. The processor, `tika-config.xml`, and the Stage 58 `timeoutSeconds` property are written for 3.3.1.
 
-`apache/tika:latest` is a floating tag. A later update can move the pin again without a reviewed diff. The community update path is already `./tu-vm.sh update`. It needs a tag that stays on the line Stage 58 names.
+`apache/tika:latest` is a floating tag. A later update can move the pin again without a reviewed diff. The community update path is already `./lifeforge.sh update`. It needs a tag that stays on the line Stage 58 names.
 
 Checked by reading `OFFICIAL_UPDATE_IMAGE_PAIRS` and the registry config history for `apache/tika:latest`. The token used for the manifest was not stored.
 
@@ -44,7 +44,7 @@ Checked by reading `OFFICIAL_UPDATE_IMAGE_PAIRS` and the registry config history
 
 | Asset | Role |
 |---|---|
-| `tu-vm.sh` `OFFICIAL_UPDATE_IMAGE_PAIRS` | The one line to change for `tika` |
+| `lifeforge.sh` `OFFICIAL_UPDATE_IMAGE_PAIRS` | The one line to change for `tika` |
 | `update_system` pull-and-rewrite | Keep this mechanism. Change the tag it pulls |
 | Compose `tika` `image:` | The pin the rewrite compares |
 | Stage 58 OCR runtime (open PR #84) | Names `3.3.1.0-full` and `timeoutSeconds`. This page does not edit the XML |
@@ -54,7 +54,7 @@ Checked by reading `OFFICIAL_UPDATE_IMAGE_PAIRS` and the registry config history
 Out of scope:
 
 - Editing `tika-config.xml` or the processor timeout headers
-- A TU-VM Dockerfile that installs Tesseract
+- A LifeForge Dockerfile that installs Tesseract
 - Pulling images during this docs change
 - Retargeting every other pair in `OFFICIAL_UPDATE_IMAGE_PAIRS`
 - Adding Watchtower, Diun, or a second updater
@@ -80,7 +80,7 @@ The pair stays a single string. The rewrite logic can stay. Only the tag and the
 2. **Refuse a major jump inside `update_system`.** A 4.x pin is a reviewed PR, not a digest rewrite.
 3. **Keep Stage 58's XML and image pin.** This page does not choose a different OCR property.
 4. **Leave the checkup compare on Stage 44.** The daily report and the update rewrite should name the same tag once Stage 44 reads Compose. Until then, this pair is the update side only.
-5. **Do not add an updater container.** `./tu-vm.sh update` remains the command.
+5. **Do not add an updater container.** `./lifeforge.sh update` remains the command.
 
 ### Suggested contributor checklist
 

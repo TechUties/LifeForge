@@ -7,7 +7,7 @@ for publishing community suggestions from Markdown.
 
 ## Problem
 
-TU-VM already has a GitHub suggestion Issue Form, contribution guidance, a
+LifeForge already has a GitHub suggestion Issue Form, contribution guidance, a
 large historical `suggestions/` corpus, and a static Nginx dashboard. Creating a
 new submission database or embedding a custom forum would duplicate those
 systems and create another security boundary.
@@ -39,7 +39,7 @@ not a status board, decision log, and showcase independently.
 
 The landing page should include:
 
-- a plain-language explanation of how community suggestions influence TU-VM;
+- a plain-language explanation of how community suggestions influence LifeForge;
 - one primary **Submit an idea** link to the existing GitHub Issue Form;
 - links to active, decided, implemented, and archived views;
 - the lifecycle and expected information at each state;

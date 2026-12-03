@@ -37,7 +37,7 @@ The `/tmp` mount is shared status files. That behavior is the [update status fil
 |---|---|
 | `docker-compose.yml` `helper_index.volumes` | Mount list to trim |
 | `helper/uploader.py` | Talks to the Docker socket and writes `ALLOWLIST_FILE` under `/nginx-dynamic` |
-| `./tu-vm.sh generate-secrets` | Creates `.env` and `chmod 600` |
+| `./lifeforge.sh generate-secrets` | Creates `.env` and `chmod 600` |
 | `ssl/nginx.crt` and `ssl/nginx.key` | TLS material that must stay on the Nginx service, which already mounts `./ssl` read-only |
 | Stage 18 helper control-auth (expected sibling) | Token, 401, socket review |
 
@@ -88,7 +88,7 @@ Mount only paths the helper reads or writes.
 |---|---|---|
 | Secret injection | Compose `environment` from `.env` | Bind-mounting the env file “just in case” |
 | TLS | The existing Nginx `./ssl` mount | A second copy of the key in the helper |
-| Allowlist edits | The existing `/nginx-dynamic` mount and `./tu-vm.sh whitelist-*` | A new config service |
+| Allowlist edits | The existing `/nginx-dynamic` mount and `./lifeforge.sh whitelist-*` | A new config service |
 | Review | A Compose volume assertion in the existing config check | A custom policy daemon |
 
 ## Rollout

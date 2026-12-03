@@ -32,7 +32,7 @@ Recurring themes identified across historical branches:
 
 ## Design principles for all suggestions
 
-1. Reuse existing project surfaces first (`README.md`, `CHANGELOG.md`, `tu-vm.sh`, helper API, nginx landing page).
+1. Reuse existing project surfaces first (`README.md`, `CHANGELOG.md`, `lifeforge.sh`, helper API, nginx landing page).
 2. Add modular improvements over deep rewrites.
 3. Keep secure defaults and LAN-first behavior as non-negotiable.
 4. Prioritize contribution quality, reproducibility, and maintainability.
@@ -44,7 +44,7 @@ For the **trimmed backlog** (implemented items removed) and **ten prioritized ne
 ## Consolidated entries from parallel suggestion branches
 
 5. Link accepted or implemented suggestions back to issues, PRs, and [`CHANGELOG.md`](../CHANGELOG.md).
-1. Reuse existing project surfaces first: [`README.md`](../README.md), [`CHANGELOG.md`](../CHANGELOG.md), [`tu-vm.sh`](../tu-vm.sh), [`helper/uploader.py`](../helper/uploader.py), and [`nginx/html/index.html`](../nginx/html/index.html).
+1. Reuse existing project surfaces first: [`README.md`](../README.md), [`CHANGELOG.md`](../CHANGELOG.md), [`lifeforge.sh`](../lifeforge.sh), [`helper/uploader.py`](../helper/uploader.py), and [`nginx/html/index.html`](../nginx/html/index.html).
 2. [`community-system-framework.md`](./community-system-framework.md) — proposal review and decision model.
 5. [`day-to-day-tooling.md`](./day-to-day-tooling.md) — contributor and maintainer tooling.
 6. [`extensions-and-integration-framework.md`](./extensions-and-integration-framework.md) — safe community extension contract.

@@ -25,7 +25,7 @@ The MCP gateway already calls `/webhook/` and `/webhook-test/` on the **internal
 | `nginx/conf.d/default.conf` `server_name n8n.tu.lan` | `location /mcp-server/`, `location /`, `location /health` |
 | `nginx/nginx.conf` | `zone=api` 10 r/s; `zone=login` 1 r/s |
 | `mcp-gateway` `n8n_run_webhook` | Internal `/webhook/` and `/webhook-test/` |
-| `./tu-vm.sh chain-smoke` | Open WebUI → MCP → n8n |
+| `./lifeforge.sh chain-smoke` | Open WebUI → MCP → n8n |
 | Stage 12 `nginx-edge-routing-contract.md` (expected sibling) | Vhost rules |
 | Stage 12 `access-mode-and-firewall-contract.md` (expected sibling) | Secure / public / lock |
 | Stage 14 `n8n-mcp-sidecar-contribution-contract.md` (expected sibling) | Sidecar, not edge split |

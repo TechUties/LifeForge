@@ -1,6 +1,6 @@
 ---
 title: Service Dependency Map
-description: Constructional contract for declaring Tier 2 service dependencies and safe start ordering by reusing Docker Compose and tu-vm.sh instead of a new orchestration framework.
+description: Constructional contract for declaring Tier 2 service dependencies and safe start ordering by reusing Docker Compose and lifeforge.sh instead of a new orchestration framework.
 last_updated: 2026-07-31
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-CHANGELOG potential improvements include **service dependencies** (for example start Ollama when Open WebUI needs it). Historical suggestions propose custom dependency engines. Day-to-day operators need a small, declared map that Compose and `tu-vm.sh` can honor—without Kubernetes operators or a second control plane.
+CHANGELOG potential improvements include **service dependencies** (for example start Ollama when Open WebUI needs it). Historical suggestions propose custom dependency engines. Day-to-day operators need a small, declared map that Compose and `lifeforge.sh` can honor—without Kubernetes operators or a second control plane.
 
 ## Existing scan (reuse first)
 
@@ -20,7 +20,7 @@ CHANGELOG potential improvements include **service dependencies** (for example s
 |---|---|
 | `docker-compose.yml` | Service definitions, `depends_on`, profiles |
 | Tier 1 / Tier 2 startup model | Manual dependency knowledge today |
-| `./tu-vm.sh` service start helpers | Operator entrypoint |
+| `./lifeforge.sh` service start helpers | Operator entrypoint |
 | Stage 2 operator service profiles | Bundles of services for modes |
 | Stage 4 operator profile CLI | Plan/apply named profiles |
 | Stage 7 idle auto-stop policy | Stop side must respect dependency awareness |
@@ -79,9 +79,9 @@ services:
 ### Day-to-day commands
 
 ```bash
-./tu-vm.sh deps show open-webui
-./tu-vm.sh start open-webui --with-deps --plan
-./tu-vm.sh start open-webui --with-deps
+./lifeforge.sh deps show open-webui
+./lifeforge.sh start open-webui --with-deps --plan
+./lifeforge.sh start open-webui --with-deps
 ```
 
 ### Framework reuse
@@ -89,7 +89,7 @@ services:
 | Need | Prefer | Avoid |
 |---|---|---|
 | Runtime | Docker Compose | Custom scheduler framework |
-| UX | `tu-vm.sh` + profiles | Per-service shell scripts that diverge |
+| UX | `lifeforge.sh` + profiles | Per-service shell scripts that diverge |
 | Validation | YAML schema + Compose name check | Hidden magic in dashboard JS only |
 | Docs | Playbook + this website page | Undocumented tribal knowledge |
 
@@ -97,7 +97,7 @@ services:
 
 1. Land this page with initial edges taken from README Tier guidance.
 2. Add `config/service-dependencies.yaml` + validator script.
-3. Wire `--with-deps` / `--plan` into `tu-vm.sh` start paths.
+3. Wire `--with-deps` / `--plan` into `lifeforge.sh` start paths.
 4. Surface missing-dependency hints in helper status messages.
 5. Keep website table generated or curated from the YAML (single source).
 
@@ -111,7 +111,7 @@ services:
 
 ## Rollback
 
-Ignore the map file; `tu-vm.sh start` behaves as today. Remove `--with-deps` flag if needed.
+Ignore the map file; `lifeforge.sh start` behaves as today. Remove `--with-deps` flag if needed.
 
 ## Success metrics
 

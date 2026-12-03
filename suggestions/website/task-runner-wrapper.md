@@ -1,6 +1,6 @@
 ---
 title: Task Runner Wrapper
-description: Constructional contract for a thin just/make task runner that wraps existing tu-vm.sh and scripts without creating a second control plane.
+description: Constructional contract for a thin just/make task runner that wraps existing lifeforge.sh and scripts without creating a second control plane.
 last_updated: 2026-07-28
 owner: maintainers
 status: proposed
@@ -12,13 +12,13 @@ impact: medium
 
 ## Problem
 
-Contributors discover commands through README walls, `./tu-vm.sh help`, and scattered `scripts/` entries. Day-to-day tooling docs already suggest `make` or `just` as optional facades, but nothing landed because the risk of a **second control plane** is real: duplicated flags, drifted semantics, and “which entrypoint is real?” confusion. The community needs shortcuts that stay honest about ownership: `tu-vm.sh` and `scripts/` remain authoritative.
+Contributors discover commands through README walls, `./lifeforge.sh help`, and scattered `scripts/` entries. Day-to-day tooling docs already suggest `make` or `just` as optional facades, but nothing landed because the risk of a **second control plane** is real: duplicated flags, drifted semantics, and “which entrypoint is real?” confusion. The community needs shortcuts that stay honest about ownership: `lifeforge.sh` and `scripts/` remain authoritative.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh` | Primary operator CLI |
+| `./lifeforge.sh` | Primary operator CLI |
 | `scripts/pre-push-check.sh` | Aggregate contributor checks |
 | `scripts/doctor.sh`, `check-config.sh`, `smoke-test.sh` | Diagnostics |
 | `scripts/helper-contract-check.sh` | Helper API contract |
@@ -28,7 +28,7 @@ Contributors discover commands through README walls, `./tu-vm.sh help`, and scat
 
 Out of scope:
 
-- Rewriting `tu-vm.sh` into Make recipes
+- Rewriting `lifeforge.sh` into Make recipes
 - Cross-platform PowerShell-first redesign
 - Hiding security-sensitive operations behind short aliases without documentation
 - Mandatory task runner install for all contributors
@@ -41,7 +41,7 @@ Add an optional **`Justfile`** (preferred) or **`Makefile`** that only shells ou
 
 - Clear recipe syntax, no Make tab folklore for newcomers.
 - Easy listing (`just --list`) for community discoverability.
-- Still optional: README continues to show raw `./tu-vm.sh` commands.
+- Still optional: README continues to show raw `./lifeforge.sh` commands.
 
 If maintainers prefer zero new binary, use GNU Make with the same recipe names.
 
@@ -49,7 +49,7 @@ If maintainers prefer zero new binary, use GNU Make with the same recipe names.
 
 | Recipe | Delegates to |
 |---|---|
-| `doctor` | `./tu-vm.sh doctor` |
+| `doctor` | `./lifeforge.sh doctor` |
 | `check-config` | `./scripts/check-config.sh` |
 | `check` | `./scripts/pre-push-check.sh` |
 | `smoke` | `./scripts/smoke-test.sh` |
@@ -61,12 +61,12 @@ If maintainers prefer zero new binary, use GNU Make with the same recipe names.
 Illustrative `Justfile` fragment:
 
 ```make
-# Contributor checks — wrappers only; tu-vm.sh remains authoritative.
+# Contributor checks — wrappers only; lifeforge.sh remains authoritative.
 check:
     ./scripts/pre-push-check.sh
 
 doctor:
-    ./tu-vm.sh doctor
+    ./lifeforge.sh doctor
 
 smoke:
     ./scripts/smoke-test.sh
@@ -75,7 +75,7 @@ smoke:
 ### Hard rules
 
 1. **No duplicated business logic** in recipes—only argument forwarding.
-2. Breaking flag changes happen in `tu-vm.sh` / scripts first; recipes update in the same PR.
+2. Breaking flag changes happen in `lifeforge.sh` / scripts first; recipes update in the same PR.
 3. Dangerous operations (`update`, allowlist rewrites, disk extend) either get no short alias or require an explicit `CONFIRM=` style passthrough already enforced by the underlying script.
 4. `just --list` output is linked from CONTRIBUTING as “optional aliases.”
 
@@ -84,7 +84,7 @@ smoke:
 | Need | Prefer | Avoid |
 |---|---|---|
 | Task runner | `just` or Make | Custom Node task framework for shell ops |
-| Source of truth | `tu-vm.sh` + `scripts/` | Copy-pasted bash inside recipes |
+| Source of truth | `lifeforge.sh` + `scripts/` | Copy-pasted bash inside recipes |
 | Docs | CONTRIBUTING + Stage 1 tools page | Separate command encyclopedia |
 | CI | Keep calling scripts directly | Requiring `just` in CI images unless already present |
 

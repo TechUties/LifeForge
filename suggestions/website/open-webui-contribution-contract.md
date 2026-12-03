@@ -57,7 +57,7 @@ Publish an **Open WebUI contribution contract** with clear lanes.
 3. **Idempotent init.** Re-running init must not duplicate destructive state without an explicit flag.
 4. **Tier honesty.** Document whether the change assumes Ollama, MCP, or n8n are already up.
 5. **Separate content from chrome.** Document/knowledge contributions use Stage 8 packs; UI/config uses this contract.
-6. **Smoke evidence.** Prefer `./tu-vm.sh chain-smoke` or documented UI smoke steps for behavioral changes.
+6. **Smoke evidence.** Prefer `./lifeforge.sh chain-smoke` or documented UI smoke steps for behavioral changes.
 7. **GitHub remains intake.** Feature ideas and reviews stay on Issues/PRs.
 
 ### Framework reuse

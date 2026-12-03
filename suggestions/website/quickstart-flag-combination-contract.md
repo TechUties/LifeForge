@@ -1,6 +1,6 @@
 ---
 title: Quickstart Flag Combination Contract
-description: Constructional contract so tu-vm.sh quickstart accepts --server and --no-secure together, using the case arms the function already has.
+description: Constructional contract so lifeforge.sh quickstart accepts --server and --no-secure together, using the case arms the function already has.
 last_updated: 2026-11-03
 owner: maintainers
 status: proposed
@@ -29,7 +29,7 @@ quickstart|easy-start|easy)
 
 `quickstart_beginner` switches on that single string. Each arm sets one outcome. `--server` sets server mode and leaves `apply_secure=auto`, so a root run calls `enable_secure`. `--no-secure` sets portable mode and `apply_secure=never`. A separate token, `--server-no-secure`, sets both, and help does not mention it.
 
-Replayed on Bash 5.2.21 with the same `case`, without executing `tu-vm.sh`:
+Replayed on Bash 5.2.21 with the same `case`, without executing `lifeforge.sh`:
 
 | Command words | Word `main` passes | Result |
 |---|---|---|
@@ -117,7 +117,7 @@ Forward every word after `quickstart`, and let each existing arm set its own fie
 - [ ] `--server-no-secure` still selects server mode and skips the firewall.
 - [ ] An unknown token still fails with the current usage text.
 - [ ] `enable_secure` is unchanged.
-- [ ] `./tu-vm.sh quickstart` was not executed to prove this, so `.env` was not created.
+- [ ] `./lifeforge.sh quickstart` was not executed to prove this, so `.env` was not created.
 
 ### Rollback
 

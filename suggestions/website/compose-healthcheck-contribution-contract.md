@@ -19,7 +19,7 @@ impact: medium
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `healthcheck:` blocks | Canonical readiness probes |
-| `./tu-vm.sh health` / `status` / `doctor` | Operator visibility |
+| `./lifeforge.sh health` / `status` / `doctor` | Operator visibility |
 | `scripts/smoke-test.sh` / `--live` | Contributor/CI probes |
 | Stage 10 service contracts (Open WebUI, document pipeline, data plane) | Service-specific expectations |
 | Stage 7 `service-dependency-map.md` (expected sibling) | Dependency-aware starts |

@@ -1,6 +1,6 @@
 ---
 title: Podman / Rootless Contributor Path Contract
-description: Constructional contract for an optional Docker-compatible Podman or rootless Docker lane that keeps docker-compose.yml and tu-vm.sh as the source of truth, distinct from the WSL2 Windows path.
+description: Constructional contract for an optional Docker-compatible Podman or rootless Docker lane that keeps docker-compose.yml and lifeforge.sh as the source of truth, distinct from the WSL2 Windows path.
 last_updated: 2026-08-20
 owner: maintainers
 status: proposed
@@ -22,7 +22,7 @@ Community PRs that hit “permission denied on docker.sock” tend to rewrite sc
 
 | Asset | Role |
 |---|---|
-| `tu-vm.sh` / `scripts/*` | Call `docker` and `docker compose` |
+| `lifeforge.sh` / `scripts/*` | Call `docker` and `docker compose` |
 | `helper_index` | Mounts `/var/run/docker.sock` |
 | `docker-compose.yml` | Compose spec source of truth |
 | Stage 5 `devcontainer-contributor-environment.md` (expected sibling) | Codespaces / Dev Containers (Docker) |

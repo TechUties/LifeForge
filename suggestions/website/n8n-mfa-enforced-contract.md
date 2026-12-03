@@ -51,7 +51,7 @@ N8N_MFA_ENFORCED_ENABLED: "true"
 
 If Stage 34 is implemented in the same change, keep personal-space publish/share false on that lock. Do not invent a second `TU_VM_N8N_MFA` flag.
 
-Operators must enroll MFA at next login. Document backup codes in the n8n playbook; recovery stays official n8n owner/reset, not a TU-VM tool.
+Operators must enroll MFA at next login. Document backup codes in the n8n playbook; recovery stays official n8n owner/reset, not a LifeForge tool.
 
 ### Contribution lanes
 

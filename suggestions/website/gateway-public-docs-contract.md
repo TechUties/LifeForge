@@ -23,7 +23,7 @@ location /api/langgraph/ {
 }
 ```
 
-The landing cards say **Internal Only** and print `ai_mcp_gateway:9002` and `ai_langgraph_supervisor:9010`. `status()` and `./tu-vm.sh info` already advertise `https://oweb.tu.lan/api/mcp/` and `https://oweb.tu.lan/api/langgraph/`.
+The landing cards say **Internal Only** and print `ai_mcp_gateway:9002` and `ai_langgraph_supervisor:9010`. `status()` and `./lifeforge.sh info` already advertise `https://oweb.tu.lan/api/mcp/` and `https://oweb.tu.lan/api/langgraph/`.
 
 Both processes are created as `FastAPI(...)` with only `title` and `version`. FastAPI then serves `/docs`, `/redoc`, and `/openapi.json` with no dependency. The gateway also has:
 
@@ -139,7 +139,7 @@ Anonymous `/health` stays a liveness probe. Everything that describes the deploy
 | Supervisor auth | The `/execute` bearer check | A second token name |
 | Liveness | Existing Compose `curl` of `/health` | Putting the token into the healthcheck |
 | Tool spec | `/openapi-tools.json` behind that bearer | Stock `/docs` left on the vhost |
-| Card label | The URL `status()` and `tu-vm.sh info` already print | A new hostname |
+| Card label | The URL `status()` and `lifeforge.sh info` already print | A new hostname |
 
 ## Acceptance criteria
 

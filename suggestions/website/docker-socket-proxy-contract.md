@@ -61,7 +61,7 @@ Add an internal-only proxy service and point the helper at it over TCP. Remove t
 
 1. **Reuse Tecnativa (or an equivalent maintained proxy).** Do not write `helper/docker_acl.py`.
 2. **Never publish 2375.** The proxy stays on `ai_network` without `ports:`.
-3. **Pin the image.** Same digest story as Nginx. Add the pair to `tu-vm.sh`.
+3. **Pin the image.** Same digest story as Nginx. Add the pair to `lifeforge.sh`.
 4. **Least verbs.** CONTAINERS + POST + INFO is the default grant. Add IMAGES/NETWORKS only with a recorded helper call that needs them.
 5. **Helper code change is in scope.** Switching `requests_unixsocket` to TCP is the implementation, not a new framework.
 6. **Keep CONTROL_TOKEN.** The proxy is not an auth replacement.

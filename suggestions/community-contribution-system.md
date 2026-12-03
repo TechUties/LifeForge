@@ -2,7 +2,7 @@
 
 ## Objective
 
-Create a community-based operating model around TU-VM so improvements are:
+Create a community-based operating model around LifeForge so improvements are:
 
 - discoverable,
 - discussable,
@@ -135,7 +135,7 @@ Provide a "first contribution" flow in existing docs:
 Add simple mapping in docs:
 
 - Dashboard UI -> `nginx/html/index.html` and `helper/uploader.py`
-- Service orchestration -> `docker-compose.yml`, `tu-vm.sh`
+- Service orchestration -> `docker-compose.yml`, `lifeforge.sh`
 - MCP stack -> `mcp-gateway/`, `langgraph-supervisor/`
 - Document pipeline -> `tika-minio-processor/`
 
@@ -143,7 +143,7 @@ This reduces contributor ramp-up time.
 
 ### 3) Community reliability guardrails
 
-Given the infra nature of TU-VM, community contributions should default to safe behavior:
+Given the infra nature of LifeForge, community contributions should default to safe behavior:
 
 - fail closed on auth/verification paths,
 - preserve backups before risky updates,

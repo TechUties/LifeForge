@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-`tika_minio_processor` is in `TIER1_SERVICES` in `tu-vm.sh` and in `TIER1_CONTAINERS` in `helper/uploader.py`. Announcements already treat a missing processor as a core service that is down.
+`tika_minio_processor` is in `TIER1_SERVICES` in `lifeforge.sh` and in `TIER1_CONTAINERS` in `helper/uploader.py`. Announcements already treat a missing processor as a core service that is down.
 
 The helper route and the Nginx proxy already exist:
 

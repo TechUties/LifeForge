@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-Operators want a quiet weekly refresh of OS packages and Compose images without babysitting the console. Historical suggestions invent fleet RMM agents, always-on auto-updaters, or broad `NOPASSWD: ALL` sudo. TU-VM already has `scripts/weekly-stack-update.sh` calling `tu-vm.sh update` behind a lock file, plus `scripts/tu-vm-update.sudoers.example`. Contributors need a **reuse-first contract** distinct from daily checkup pulses and digest-pin safe-update.
+Operators want a quiet weekly refresh of OS packages and Compose images without babysitting the console. Historical suggestions invent fleet RMM agents, always-on auto-updaters, or broad `NOPASSWD: ALL` sudo. LifeForge already has `scripts/weekly-stack-update.sh` calling `lifeforge.sh update` behind a lock file, plus `scripts/tu-vm-update.sudoers.example`. Contributors need a **reuse-first contract** distinct from daily checkup pulses and digest-pin safe-update.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
 | `scripts/weekly-stack-update.sh` | Cron-friendly full-stack update wrapper |
-| `scripts/tu-vm-update.sudoers.example` | Narrow passwordless sudo for `tu-vm.sh update` |
-| `tu-vm.sh update` | Backup → packages → pull → recreate → health gates |
+| `scripts/tu-vm-update.sudoers.example` | Narrow passwordless sudo for `lifeforge.sh update` |
+| `lifeforge.sh update` | Backup → packages → pull → recreate → health gates |
 | Stage 11 `host-cron-maintenance-contract.md` (expected sibling) | Cron install/remove hygiene |
 | Stage 11 `privileged-host-ops-contract.md` (expected sibling) | Privileged host ops boundaries |
 | Stage 15 `safe-update-contribution-contract.md` (expected sibling) | Digest pin check/apply/rollback |
@@ -45,15 +45,15 @@ Publish a **weekly stack update contribution contract** for PRs that touch the s
 |---|---|---|
 | Wrapper behavior | `weekly-stack-update.sh` | Lock file, logging, abort conditions |
 | Privilege model | `tu-vm-update.sudoers.example` | Single-command NOPASSWD; path documented |
-| Update body | `tu-vm.sh update` | Prefer extending update, not duplicating pull/recreate |
+| Update body | `lifeforge.sh update` | Prefer extending update, not duplicating pull/recreate |
 | Cron wiring | Host cron / Stage 11 | Opt-in; install/remove documented |
 | Operator docs | playbooks / README | Same verbs as the script |
 
 ### Rules
 
 1. **One weekly full-stack lane.** Prefer extending `weekly-stack-update.sh` over a parallel cron updater.
-2. **Call `tu-vm.sh update`.** Do not re-implement backup/pull/recreate in a second script body.
-3. **Narrow sudo only.** Sudoers examples must name the exact `tu-vm.sh update` path; never `ALL`.
+2. **Call `lifeforge.sh update`.** Do not re-implement backup/pull/recreate in a second script body.
+3. **Narrow sudo only.** Sudoers examples must name the exact `lifeforge.sh update` path; never `ALL`.
 4. **Lock and log.** Keep flock skip behavior and a local log path; do not spam cloud telemetry.
 5. **`.env` required.** Never recreate secrets from `env.example` during unattended update.
 6. **Distinct from checkup and safe-update.** Daily checkup reports; weekly update refreshes; safe-update manages digests.
@@ -73,7 +73,7 @@ Publish a **weekly stack update contribution contract** for PRs that touch the s
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Weekly refresh | `weekly-stack-update.sh` → `tu-vm.sh update` | Second updater product |
+| Weekly refresh | `weekly-stack-update.sh` → `lifeforge.sh update` | Second updater product |
 | Privilege | Narrow sudoers example | Broad NOPASSWD |
 | Health pulse | Stage 16 daily checkup | Treating checkup as the updater |
 | Digest pins | Stage 15 safe-update | Silent pin mutation from weekly cron |
@@ -90,7 +90,7 @@ Publish a **weekly stack update contribution contract** for PRs that touch the s
 - [ ] Narrow sudoers rule is stated.
 - [ ] Lock/log and `.env`-required behaviors are preserved as contribution rules.
 - [ ] Cron remains opt-in via Stage 11 patterns.
-- [ ] Script body prefers calling `tu-vm.sh update`.
+- [ ] Script body prefers calling `lifeforge.sh update`.
 
 ## Rollback
 

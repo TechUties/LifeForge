@@ -2,7 +2,7 @@
 
 ## Objective
 
-Create a maintainable website stack for TU-VM that avoids reinventing common features (docs, search, contributor pages, changelog rendering, release notes, community hub).
+Create a maintainable website stack for LifeForge that avoids reinventing common features (docs, search, contributor pages, changelog rendering, release notes, community hub).
 
 ## Current baseline
 
@@ -90,7 +90,7 @@ Benefits:
   - `status` (`draft`, `active`, `deprecated`)
 - Keep operational runbooks separate from conceptual docs.
 
-## Integration with existing TU-VM setup
+## Integration with existing LifeForge setup
 
 - Keep existing dashboard at current route (`/` if unchanged).
 - Serve docs/community site under a dedicated route (for example `/docs` or `/community`) through Nginx.

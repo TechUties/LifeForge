@@ -46,7 +46,7 @@ Checked on 2026-10-05 by reading `nginx/html/index.html` (the KPI markup and `re
 | `#kpi-ext` | A label with no producer |
 | `status()` | The payload `/status/full` already returns |
 | `fixtures/status-full-contract.json` | The keys CI treats as the status shape |
-| `tu-vm.sh` `HOST_IP` | The LAN address Stage 45 already assigns to `vm_ip` |
+| `lifeforge.sh` `HOST_IP` | The LAN address Stage 45 already assigns to `vm_ip` |
 | Stage 45 `dashboard-vm-ip-source-contract.md` (expected sibling, open PR #71) | `vm_ip` only. It already rules out a public-address lookup |
 | Stage 44 `host-metrics-source-contract.md` (expected sibling, open PR #70) | Load, memory, disk, battery. Not this tile |
 

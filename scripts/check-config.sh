@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-flight configuration validation for TU-VM (no secret values printed).
+# Pre-flight configuration validation for LifeForge (no secret values printed).
 # Usage:
 #   ./scripts/check-config.sh           # warnings default; exit 0 unless --strict
 #   ./scripts/check-config.sh --strict  # exit 1 on insecure placeholders / missing keys
@@ -38,6 +38,7 @@ echo "[check-config] Repository root: $ROOT_DIR"
 required_files=(
   "docker-compose.yml"
   "env.example"
+  "lifeforge.sh"
   "tu-vm.sh"
   "nginx/conf.d/default.conf"
 )
@@ -63,6 +64,8 @@ fi
 echo "[check-config] docker compose config"
 compose_cmd config --quiet || die "docker compose config failed"
 
+echo "[check-config] bash -n lifeforge.sh"
+bash -n lifeforge.sh || die "lifeforge.sh syntax error"
 echo "[check-config] bash -n tu-vm.sh"
 bash -n tu-vm.sh || die "tu-vm.sh syntax error"
 

@@ -112,7 +112,7 @@ Use this section structure in each suggestion markdown file:
 1. Context
 2. Problem
 3. Proposal
-4. Reuse of existing TU-VM components
+4. Reuse of existing LifeForge components
 5. Risks + rollback
 6. Acceptance criteria
 7. KPI / measurable impact

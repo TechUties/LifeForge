@@ -1,6 +1,6 @@
 ---
 title: AFFiNE Backup Volume Coverage Contract
-description: Constructional contract for including AFFiNE named volumes in tu-vm.sh backup/restore so collaboration data is not silently omitted from the existing archive format.
+description: Constructional contract for including AFFiNE named volumes in lifeforge.sh backup/restore so collaboration data is not silently omitted from the existing archive format.
 last_updated: 2026-08-14
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`create_backup()` in `tu-vm.sh` archives a fixed list of Compose volumes:
+`create_backup()` in `lifeforge.sh` archives a fixed list of Compose volumes:
 
 ```text
 docker_postgres_data docker_redis_data docker_qdrant_data
@@ -20,7 +20,7 @@ docker_n8n_data docker_pihole_data docker_minio_data
 docker_openwebui_files docker_nginx_logs docker_pihole_dnsmasq
 ```
 
-AFFiNE declares three named volumes that are **not** in that loop: `affine_storage`, `affine_config`, and `affine_postgres_data`. There is also no `pg_dump` of `affine_postgres`. Operators who run `./tu-vm.sh backup` after using AFFiNE can restore Tier 1 data and still lose workspaces, blobs, and the AFFiNE database.
+AFFiNE declares three named volumes that are **not** in that loop: `affine_storage`, `affine_config`, and `affine_postgres_data`. There is also no `pg_dump` of `affine_postgres`. Operators who run `./lifeforge.sh backup` after using AFFiNE can restore Tier 1 data and still lose workspaces, blobs, and the AFFiNE database.
 
 Stage 9 covers AFFiNE collaboration recipes. Stage 18 covers backup **format and rotation**. This page is the **coverage gap** for AFFiNE volumes only.
 
@@ -59,7 +59,7 @@ Extend the **existing** backup loop and restore path so AFFiNE volumes are first
 
 ### Rules
 
-1. **Reuse `create_backup()`.** Do not add `./tu-vm.sh backup-affine`.
+1. **Reuse `create_backup()`.** Do not add `./lifeforge.sh backup-affine`.
 2. **Inspect before archive.** `docker volume inspect` already skips missing volumes—keep that so hosts that never started AFFiNE stay fast.
 3. **Do not dump AFFiNE into `database.sql`.** That file is `ai_platform`. Use a distinct `affine-database.sql` (or volume-only) so restore cannot apply the wrong dump to `postgres`.
 4. **Secrets.** AFFiNE archives may contain workspace content and `AFFINE_DB_PASSWORD` via `.env` copy. Do not print archive listings of those files.
@@ -92,7 +92,7 @@ Extend the **existing** backup loop and restore path so AFFiNE volumes are first
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: add the three volume names to the loop and a distinct dump filename if logical backup is included.
-3. Mention AFFiNE coverage in `./tu-vm.sh help` backup notes.
+3. Mention AFFiNE coverage in `./lifeforge.sh help` backup notes.
 
 ## Acceptance criteria
 
@@ -108,6 +108,6 @@ Remove the extra volume names from the loop. Existing archives without AFFiNE ta
 
 ## Success metrics
 
-- Operators who use AFFiNE can restore workspaces from `./tu-vm.sh restore`.
+- Operators who use AFFiNE can restore workspaces from `./lifeforge.sh restore`.
 - Hosts that never started AFFiNE see no backup failure or large empty work.
 - Community backup PRs extend the loop instead of adding a product.

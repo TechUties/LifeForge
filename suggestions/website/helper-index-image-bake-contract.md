@@ -93,7 +93,7 @@ Give `helper_index` the same construction as the processor: a small in-repo Dock
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: add `helper/Dockerfile`, switch `helper_index` to `build: ./helper`, drop apk/pip from `command:`.
-3. Optional: `./tu-vm.sh doctor` note when helper restart exceeds a short threshold (install-on-boot smell).
+3. Optional: `./lifeforge.sh doctor` note when helper restart exceeds a short threshold (install-on-boot smell).
 
 ## Acceptance criteria
 

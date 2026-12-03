@@ -1,6 +1,6 @@
 ---
 title: Endpoint Probe SNI Contract
-description: Constructional contract so tu-vm.sh and the live smoke script select a named Nginx vhost by SNI instead of only sending a Host header to an IP.
+description: Constructional contract so lifeforge.sh and the live smoke script select a named Nginx vhost by SNI instead of only sending a Host header to an IP.
 last_updated: 2026-10-06
 owner: maintainers
 status: proposed
@@ -14,7 +14,7 @@ impact: high
 
 Two day-to-day checks report Open WebUI, n8n, AFFiNE, and Pi-hole as down while those vhosts can be healthy. Both checks curl an IP address and set `Host` without setting TLS SNI.
 
-`tu-vm.sh` `test_endpoints` does this after `vm_ip=$(get_vm_ip)`:
+`lifeforge.sh` `test_endpoints` does this after `vm_ip=$(get_vm_ip)`:
 
 ```bash
 status_code="$(curl -k -s -o /dev/null -w '%{http_code}' -H "Host: oweb.tu.lan" "https://$vm_ip/")"
@@ -86,7 +86,7 @@ Point each named check at a URL whose host is the vhost, and pin the address wit
 
 | Lane | Where | Suggested change |
 |---|---|---|
-| Helper in `tu-vm.sh` | Next to `test_endpoints` | One function that runs `curl -k -s -o /dev/null -w '%{http_code}' --resolve "<name>:443:<ip>" "https://<name><path>"`. No separate `Host` header is required once the URL host is the vhost |
+| Helper in `lifeforge.sh` | Next to `test_endpoints` | One function that runs `curl -k -s -o /dev/null -w '%{http_code}' --resolve "<name>:443:<ip>" "https://<name><path>"`. No separate `Host` header is required once the URL host is the vhost |
 | Beginner check | `test_endpoints` | Use that helper for `tu.lan` `/`, `oweb.tu.lan` `/`, and Pi-hole. For n8n and AFFiNE, treat HTTP 502/503 as "vhost reached, Tier 2 stopped" and do not fail beginner setup on those two codes. Fail on `000` and `444` |
 | Smoke | `scripts/smoke-test.sh` Phase C | `--resolve oweb.tu.lan:443:127.0.0.1` and request `https://oweb.tu.lan/health/db`. Keep the landing probe on `tu.lan`, also via `--resolve`, so it does not depend on SNI falling through to `default_server` |
 | Names | Both scripts | Keep the names already in the curls (`tu.lan`, `oweb.tu.lan`, `n8n.tu.lan`, `affine.tu.lan`, `pihole.tu.lan`). A `DOMAIN` override can wait for the existing server-name contract; do not invent a second map here |

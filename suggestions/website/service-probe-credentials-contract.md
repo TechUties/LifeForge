@@ -42,7 +42,7 @@ An empty Postgres row is a failure there (`Could not read Open WebUI config row`
 | `scripts/daily-checkup.sh` `check_pipeline_integrity` | four `psql -U ai_admin -d ai_platform` queries, stderr discarded | none | An empty string is not the ollama marker, so the check continues as if the row were fine |
 | `scripts/switch-pdf-loader.sh` | `psql -U ai_admin -d ai_platform` under `set -e` | none | The UPDATE never runs |
 
-`verify_data_retention` runs at the end of `./tu-vm.sh update`. A failed probe sets `update_healthy` false. `perform_docker_cleanup` is then skipped and the update is recorded as completed with warnings. That happens even when the containers are up, because the probe never authenticated.
+`verify_data_retention` runs at the end of `./lifeforge.sh update`. A failed probe sets `update_healthy` false. `perform_docker_cleanup` is then skipped and the update is recorded as completed with warnings. That happens even when the containers are up, because the probe never authenticated.
 
 The user and database names are the Compose defaults (`ai_admin`, `ai_platform`). They are still wrong once an operator changes `POSTGRES_USER` or `POSTGRES_DB`. The password gap is present on a stock install too, because scram and `requirepass` do not accept a passwordless client.
 

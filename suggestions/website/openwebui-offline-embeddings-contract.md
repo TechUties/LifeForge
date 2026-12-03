@@ -66,7 +66,7 @@ volumes:
 
 Wire them only when set (`${HF_HUB_OFFLINE:-}`) so a fresh clone can still fetch once.
 
-3. Document a one-time warm path: start Open WebUI with outbound access, trigger one RAG embed, then set the offline flags. Do not add a `tu-vm.sh pull-embeddings` downloader unless a later Issue proves the volume warm is not enough.
+3. Document a one-time warm path: start Open WebUI with outbound access, trigger one RAG embed, then set the offline flags. Do not add a `lifeforge.sh pull-embeddings` downloader unless a later Issue proves the volume warm is not enough.
 
 ### Contribution lanes
 

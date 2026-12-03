@@ -34,7 +34,7 @@ The two lines that are not digest-pinned are `python:3-alpine` (helper) and `ghc
 |---|---|
 | `scripts/daily-checkup.sh` `check_for_updates` | Script to fix; it already shells out to `docker buildx imagetools` |
 | `docker-compose.yml` `image:` lines | Source of truth for what the stack runs |
-| `tu-vm.sh` update path | Operator command that should consume the same definition of “outdated” |
+| `lifeforge.sh` update path | Operator command that should consume the same definition of “outdated” |
 | `.github/dependabot.yml` | Existing updater. Add a `docker` ecosystem entry rather than a new bot |
 | [Helper image build](./helper-image-build-contract.md) | Removes the floating `python:3-alpine` service image once the helper is built |
 | Stage 26 n8n-mcp digest notes (expected sibling, open PR #52) | That stage records the n8n-mcp pin policy. This page does not restate the listener or restart rules |
@@ -67,7 +67,7 @@ Teach the checkup to read Compose, and let Dependabot open digest-bump PRs.
 2. **Compose is the inventory.** A new service is checked because its `image:` line exists, not because someone edited a second list.
 3. **A missing local tag is not “up to date”.** If the file pins `repo@sha256:abc` and `RepoDigests` does not contain `abc`, say the image is not present. If the tracked tag’s current manifest digest differs from `abc`, say an update exists.
 4. **Do not pull images** in the daily checkup. `imagetools` / `manifest inspect` are already the no-download path.
-5. **Do not add an updater container.** Applying updates stays `./tu-vm.sh update`.
+5. **Do not add an updater container.** Applying updates stays `./lifeforge.sh update`.
 6. **Dependabot opens PRs; it does not restart the LAN.** Operators still merge and run the existing update command.
 7. **Leave n8n-mcp auth and restart policy** to Stage 26. This page only requires that its Compose reference is visible to the compare.
 
@@ -88,7 +88,7 @@ Teach the checkup to read Compose, and let Dependabot open digest-bump PRs.
 |---|---|---|
 | Discover newer digests | `docker buildx imagetools`, already called in this script | A new update daemon |
 | Reviewable bumps | Dependabot `docker` in the existing `.github/dependabot.yml` | Hand-maintained tag lists |
-| Apply on the LAN | `./tu-vm.sh update` | Cron that pulls `:latest` |
+| Apply on the LAN | `./lifeforge.sh update` | Cron that pulls `:latest` |
 | What is running | Compose `image:` plus `RepoDigests` | `docker inspect` `.Id` |
 
 ## Rollout

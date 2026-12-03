@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`create_backup` in `tu-vm.sh` writes an archive that `restore_backup` does not apply.
+`create_backup` in `lifeforge.sh` writes an archive that `restore_backup` does not apply.
 
 The create path copies `.env`, `nginx/`, `ssl/`, `helper/`, `pihole/`, and `tika-minio-processor/`. It writes `database.sql` when `pg_isready` succeeds. It writes one `<volume>.tar.gz` per volume it inspects. It then packs that directory.
 
@@ -39,7 +39,7 @@ Checked on 2026-10-01:
 
 GNU cp 9.4, which is the `cp` on this host, merges a source directory into an existing destination. A file that exists in both trees is overwritten. A file that exists only in the live tree is left in place. A restored `nginx/` therefore keeps local files the archive does not contain. Replacing the tree means remove-or-swap, not merge.
 
-`tu-vm.sh` sets `set -euo pipefail`. `restore_backup` prompts with `read -p`. On EOF, `read` returns 1 and the script exits before the y/N test. A non-interactive run never reaches `error "Restore cancelled"`. Replayed on 2026-10-01: `read` under `set -e` with stdin closed exited 1.
+`lifeforge.sh` sets `set -euo pipefail`. `restore_backup` prompts with `read -p`. On EOF, `read` returns 1 and the script exits before the y/N test. A non-interactive run never reaches `error "Restore cancelled"`. Replayed on 2026-10-01: `read` under `set -e` with stdin closed exited 1.
 
 `restore_backup` then runs `up -d` with no service list. This compose file has no `profiles:` key. A bare `up -d` starts every service. `start_services` already avoids that in portable mode: `up -d` on `TIER1_SERVICES`, then `up -d --no-start` on `TIER2_SERVICES`. Restore does not use those arrays. Calling the whole `start_services` function from restore would also run MinIO bucket setup and cron installation. Those side effects stay out of the restore change. Stage 46 owns the cron secret.
 
@@ -90,7 +90,7 @@ Out of scope:
 2. **Replace config trees.** A file that is absent from the archive is removed from that tree. A merge that keeps live-only files is not a restore.
 3. **Unpack volume members that exist.** The stem of the tarball is the volume name. Do not keep a second hardcoded `docker_` list in restore. Stage 46 changes which stems `create_backup` writes; restore follows the archive.
 4. **One Postgres restore path.** Prefer `database.sql`. Do not load the postgres volume tarball in the same run as the dump.
-5. **Tier 1 only.** Use the arrays at the top of `tu-vm.sh`. A bare `up -d` starts Tier 2 because this file has no profiles.
+5. **Tier 1 only.** Use the arrays at the top of `lifeforge.sh`. A bare `up -d` starts Tier 2 because this file has no profiles.
 6. **Do not start cron, bucket setup, or rclone from restore.** Those run inside `start_services` and are out of scope.
 7. **Non-interactive restore must fail closed.** EOF is an error string from `error`, not a `set -e` abort with no message. An explicit confirm flag may skip the prompt. The default remains to ask on a terminal.
 8. **Archives contain secrets.** Do not print `.env` or the SQL dump. That rule is already Stage 18.

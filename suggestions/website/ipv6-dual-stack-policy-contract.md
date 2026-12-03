@@ -1,6 +1,6 @@
 ---
 title: IPv6 Dual-Stack Policy Contract
-description: Constructional contract for keeping TU-VM IPv4-first while defining how community PRs may add IPv6 dual-stack without a second network overlay or broken Pi-hole DNS.
+description: Constructional contract for keeping LifeForge IPv4-first while defining how community PRs may add IPv6 dual-stack without a second network overlay or broken Pi-hole DNS.
 last_updated: 2026-08-18
 owner: maintainers
 status: proposed
@@ -58,7 +58,7 @@ Keep **IPv4 as the supported default**. Dual-stack is an opt-in, all-or-nothing 
 
 ### Rules
 
-1. **IPv4 remains sufficient.** `./tu-vm.sh start` on an IPv4-only host must keep working. Do not make IPv6 a hard dependency.
+1. **IPv4 remains sufficient.** `./lifeforge.sh start` on an IPv4-only host must keep working. Do not make IPv6 a hard dependency.
 2. **No IPv6-only listeners.** Adding `[::]:443` without keeping IPv4 `listen 443` is a defect.
 3. **One network.** Use the existing `ai_network` with IPv6 IPAM if dual-stack is accepted. Do not add a second overlay “for v6”.
 4. **SSRF follows addresses.** Fetch deny must cover IPv6 loopback, ULA, and link-local in the same PR as Compose IPv6.

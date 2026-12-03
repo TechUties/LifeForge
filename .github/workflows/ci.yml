@@ -27,8 +27,8 @@ jobs:
       - name: Docker Compose render check
         run: docker compose config --quiet
 
-      - name: Bash syntax (tu-vm.sh)
-        run: bash -n tu-vm.sh
+      - name: Bash syntax (lifeforge.sh and tu-vm.sh)
+        run: bash -n lifeforge.sh && bash -n tu-vm.sh
 
       - name: Bash syntax (scripts)
         run: |

@@ -86,7 +86,7 @@ Do not invent `TU_VM_N8N_METRICS`. Do not set `N8N_METRICS_INCLUDE_WORKFLOW_ID_L
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: one Compose line and an n8n recreate.
-3. Operators use existing health and `tu-vm.sh` checks for day-to-day status.
+3. Operators use existing health and `lifeforge.sh` checks for day-to-day status.
 
 ## Acceptance criteria
 

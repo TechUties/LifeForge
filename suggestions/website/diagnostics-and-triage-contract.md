@@ -18,8 +18,8 @@ Contributors and operators hit the same day-to-day failures (Compose down, TLS m
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh doctor [--json]` | Quick machine/stack snapshot (no `.env` creation) |
-| `./tu-vm.sh diagnose` | Broader diagnostics path |
+| `./lifeforge.sh doctor [--json]` | Quick machine/stack snapshot (no `.env` creation) |
+| `./lifeforge.sh diagnose` | Broader diagnostics path |
 | `scripts/doctor.sh` / related helpers | Implementation surface |
 | `scripts/smoke-test.sh` / `--live` | Offline and HTTPS checks |
 | `scripts/helper-contract-check.sh` | Helper JSON and control **401** behavior |
@@ -44,8 +44,8 @@ Publish a **diagnostics and triage contract** that standardizes evidence for com
 
 | Lane | Where | Evidence |
 |---|---|---|
-| Doctor snapshot | `tu-vm.sh doctor` / `scripts/doctor.sh` | Deterministic fields; `--json` stable keys |
-| Diagnose depth | `tu-vm.sh diagnose` | Non-destructive; clear next actions |
+| Doctor snapshot | `lifeforge.sh doctor` / `scripts/doctor.sh` | Deterministic fields; `--json` stable keys |
+| Diagnose depth | `lifeforge.sh diagnose` | Non-destructive; clear next actions |
 | Smoke / live | `scripts/smoke-test.sh` | Exit codes documented |
 | Helper contract | `scripts/helper-contract-check.sh` | Fixture-additive rules respected |
 | Config checks | `scripts/check-config.sh` | CI and local parity |
@@ -66,7 +66,7 @@ Publish a **diagnostics and triage contract** that standardizes evidence for com
 
 ```text
 #playbook-diagnostics
-1. ./tu-vm.sh doctor
+1. ./lifeforge.sh doctor
 2. ./scripts/check-config.sh
 3. ./scripts/smoke-test.sh          # add --live if nginx tier is up
 4. ./scripts/helper-contract-check.sh   # if helper_index is running

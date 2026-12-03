@@ -20,7 +20,7 @@ REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_password_2024}
 CONTROL_TOKEN: ${CONTROL_TOKEN:-}
 ```
 
-`./tu-vm.sh generate-secrets` rewrites `.env`. Compose native `secrets:` (file or external) is unused. Community PRs that notice plaintext env tend to propose Vault, Bitwarden, or SOPS as a required control plane, or to commit encrypted blobs that agents cannot render.
+`./lifeforge.sh generate-secrets` rewrites `.env`. Compose native `secrets:` (file or external) is unused. Community PRs that notice plaintext env tend to propose Vault, Bitwarden, or SOPS as a required control plane, or to commit encrypted blobs that agents cannot render.
 
 Stage 12 covers **env.example schema**. Stage 8 covers **rotation hygiene**. This page is only **how secrets are mounted into containers**.
 
@@ -29,7 +29,7 @@ Stage 12 covers **env.example schema**. Stage 8 covers **rotation hygiene**. Thi
 | Asset | Role |
 |---|---|
 | `env.example` / `.env` | Operator source of truth today |
-| `tu-vm.sh generate-secrets` | Fills `CHANGE_ME_*` defaults |
+| `lifeforge.sh generate-secrets` | Fills `CHANGE_ME_*` defaults |
 | `create_backup()` | Copies `.env` into the archive |
 | Stage 8 `secret-rotation-credential-hygiene.md` (expected sibling) | Rotate and document lifecycle |
 | Stage 12 `env-schema-contribution-contract.md` (expected sibling) | Which keys exist and how to add them |
@@ -58,8 +58,8 @@ Keep `.env` as the portable default. Allow an **opt-in** Compose `secrets:` lane
 
 ### Rules
 
-1. **`.env` remains the onboarding path.** A first-time `cp env.example .env && ./tu-vm.sh generate-secrets` must keep working without `secrets:`.
-2. **Reuse Compose secrets, not a new product.** Official `secrets:` file sources. No Vault, Docker Swarm-only external stores, or a TU-VM secret API.
+1. **`.env` remains the onboarding path.** A first-time `cp env.example .env && ./lifeforge.sh generate-secrets` must keep working without `secrets:`.
+2. **Reuse Compose secrets, not a new product.** Official `secrets:` file sources. No Vault, Docker Swarm-only external stores, or a LifeForge secret API.
 3. **Prefer image-native `*_FILE`.** Postgres and similar official images already read password files. Do not wrap every service in a custom entrypoint just to hide env.
 4. **Gitignore secret files.** Add `secrets/` (or the chosen path) to `.gitignore`. Example names may live in docs, not real values.
 5. **Do not dual-write conflicting values.** If `secrets:` is on, interpolation defaults must not silently override the file. Document one winner per key.

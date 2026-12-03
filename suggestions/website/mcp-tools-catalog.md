@@ -1,6 +1,6 @@
 ---
 title: Community MCP Tools Catalog
-description: Contribution contract and website catalog for optional TU-VM MCP tool images.
+description: Contribution contract and website catalog for optional LifeForge MCP tool images.
 last_updated: 2026-07-24
 owner: maintainers
 status: proposed
@@ -14,11 +14,11 @@ impact: high
 
 Create a **community-curated catalog and contribution contract** for optional MCP tool images under [`mcp-tools/`](../../mcp-tools/), gated by the existing [`mcp-gateway`](../../mcp-gateway/) security controls.
 
-This is a constructional suggestion: it reuses Compose, Dockerfiles, gateway allowlists, proof/dedupe stores, and `./tu-vm.sh chain-smoke` instead of inventing a plugin marketplace, dynamic installer, or shadow MCP host.
+This is a constructional suggestion: it reuses Compose, Dockerfiles, gateway allowlists, proof/dedupe stores, and `./lifeforge.sh chain-smoke` instead of inventing a plugin marketplace, dynamic installer, or shadow MCP host.
 
 ## Problem
 
-TU-VM already ships optional MCP stdio servers (`mcp_playwright`, `mcp_filesystem`, `mcp_fetch`, `mcp_memory`) and a policy-heavy MCP Gateway (allowlists, write approval, kill switch, proof signing). Community members who want to add or document tools currently face:
+LifeForge already ships optional MCP stdio servers (`mcp_playwright`, `mcp_filesystem`, `mcp_fetch`, `mcp_memory`) and a policy-heavy MCP Gateway (allowlists, write approval, kill switch, proof signing). Community members who want to add or document tools currently face:
 
 - No single catalog of purpose, risk class, required env vars, and health checks
 - No shared review checklist for network, filesystem, or browser-capable tools
@@ -33,7 +33,7 @@ TU-VM already ships optional MCP stdio servers (`mcp_playwright`, `mcp_filesyste
 | `docker-compose.yml` MCP services | Runtime wiring and resource bounds |
 | `mcp_gateway` + `MCP_ALLOWED_SERVERS` | Explicit enablement policy |
 | `MCP_WRITE_APPROVAL_*`, `MCP_EXECUTION_KILL_SWITCH` | Write-path safety |
-| `./tu-vm.sh chain-smoke` | Open WebUI → MCP → n8n evidence |
+| `./lifeforge.sh chain-smoke` | Open WebUI → MCP → n8n evidence |
 | GitHub Issues / PRs | Intake, review, attribution |
 | Static docs website (future) | Read-only catalog rendering |
 
@@ -50,7 +50,7 @@ Publish an **MCP Tools** section with three pages (can start as this single cata
 
 1. **Catalog index** — one row per tool (core + community)
 2. **Contribute a tool** — metadata contract + security review checklist
-3. **Operator enablement** — which `tu-vm.sh` / Compose steps apply, and how to disable quickly
+3. **Operator enablement** — which `lifeforge.sh` / Compose steps apply, and how to disable quickly
 
 ### Catalog row fields
 
@@ -70,7 +70,7 @@ Publish an **MCP Tools** section with three pages (can start as this single cata
 | `health_check` | yes | Command or compose health reference |
 | `smoke` | yes | How to prove it works (`chain-smoke` subset or tool-specific) |
 | `maintainer` | yes | CODEOWNERS path or named team |
-| `compatibility` | yes | Tested TU-VM / upstream versions |
+| `compatibility` | yes | Tested LifeForge / upstream versions |
 | `status` | yes | `core`, `community-pilot`, `deprecated` |
 
 ### Seed catalog (already in repository)
@@ -135,7 +135,7 @@ sudo docker compose up -d mcp_fetch
 # ensure MCP_ALLOWED_SERVERS / related flags include the tool’s key
 
 # Evidence
-./tu-vm.sh chain-smoke
+./lifeforge.sh chain-smoke
 
 # Disable quickly
 sudo docker compose stop mcp_fetch
@@ -168,7 +168,7 @@ Website copy should link to live command help instead of freezing flags that dri
 
 1. n8n reminder when catalog `compatibility` is older than N releases
 2. Docs build generates the catalog table from YAML (single source)
-3. Only then consider `./tu-vm.sh mcp list` as a thin wrapper over Compose labels
+3. Only then consider `./lifeforge.sh mcp list` as a thin wrapper over Compose labels
 
 ## Relationship to other suggestions
 
@@ -192,7 +192,7 @@ Website copy should link to live command help instead of freezing flags that dri
 - Contribution checklist is linked from CONTRIBUTING or `mcp-tools` docs
 - CI validates catalog schema once the file exists
 - Disabling or omitting optional MCP tools never breaks Tier 1 health
-- Website remains read-only; enablement stays on Compose / `tu-vm.sh`
+- Website remains read-only; enablement stays on Compose / `lifeforge.sh`
 
 ## Rollback
 

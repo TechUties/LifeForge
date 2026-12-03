@@ -18,7 +18,7 @@ Compose still interpolates a **published** admin password when `.env` is missing
 WEBPASSWORD: ${PIHOLE_PASSWORD:-'SwissPiHole2024!'}
 ```
 
-Anyone who clones the repo and starts Tier 1 without `./tu-vm.sh generate-secrets` gets a password that is already in git history, README-adjacent docs, and this file. LAN-first does not make a published default private. Community operators who share a compose screenshot or a check-config log can leak a value attackers already know.
+Anyone who clones the repo and starts Tier 1 without `./lifeforge.sh generate-secrets` gets a password that is already in git history, README-adjacent docs, and this file. LAN-first does not make a published default private. Community operators who share a compose screenshot or a check-config log can leak a value attackers already know.
 
 This is distinct from:
 
@@ -26,7 +26,7 @@ This is distinct from:
 - Stage 31 `check-config-secret-coverage-contract.md` (expected sibling): the `--strict` published-default **list**. This page names the Pi-hole string that list must include.
 - Stage 9 Pi-hole DNS hygiene / Stage 12 LAN client onboarding: blocklists and client how-to, not the admin secret.
 
-`tu-vm.sh generate-secrets` already treats `SwissPiHole2024!` as the value to replace. The leftover hole is the Compose fallback (and any FTLCONF interpolation that keeps the same default).
+`lifeforge.sh generate-secrets` already treats `SwissPiHole2024!` as the value to replace. The leftover hole is the Compose fallback (and any FTLCONF interpolation that keeps the same default).
 
 ## Existing scan (reuse first)
 
@@ -34,7 +34,7 @@ This is distinct from:
 |---|---|
 | `pihole` service in `docker-compose.yml` | Published `:-'SwissPiHole2024!'` fallback today |
 | `env.example` `PIHOLE_PASSWORD` | Operator-facing secret (`CHANGE_ME_SECURE_PASSWORD`) |
-| `./tu-vm.sh generate-secrets` | Replaces the published default when present |
+| `./lifeforge.sh generate-secrets` | Replaces the published default when present |
 | AFFiNE `AFFINE_DB_PASSWORD:?` | Existing required-secret pattern to copy |
 | Stage 30 FTLCONF page (expected sibling) | Official v6 key names |
 | Stage 31 check-config coverage (expected sibling) | `--strict` published-default scanner |

@@ -20,7 +20,7 @@ suggestions with the same themes:
 - reuse mature frameworks instead of building a custom CMS;
 - add tools that make daily triage and release work easier.
 
-The goal is not to replace the current TU-VM dashboard. The existing Nginx
+The goal is not to replace the current LifeForge dashboard. The existing Nginx
 landing page, helper API, shell scripts, GitHub workflows, and release notes
 remain the operational center of gravity.
 
@@ -237,7 +237,7 @@ Every detailed suggestion should include:
 2. **Historical overlap**: which existing files, issues, or changelog items were
    checked?
 3. **Proposed solution**: what changes and what stays the same?
-4. **Reuse plan**: which existing TU-VM components, scripts, workflows, or docs
+4. **Reuse plan**: which existing LifeForge components, scripts, workflows, or docs
    should be extended?
 5. **Framework/tooling choice**: which mature framework or tool should be used,
    and why?

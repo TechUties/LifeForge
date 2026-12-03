@@ -7,7 +7,7 @@ This page preserves product direction and dependencies from historical branches.
 It intentionally reuses existing assets:
 
 - `README.md`, `QUICK_REFERENCE.md`, `CHANGELOG.md`
-- `tu-vm.sh` as the operational source of truth
+- `lifeforge.sh` as the operational source of truth
 - `helper/uploader.py` status and control surfaces
 - `nginx/html/index.html` as the existing entrypoint
 - `scripts/daily-checkup.sh` and monitoring configuration
@@ -98,7 +98,7 @@ Make it easy for contributors to understand how work is owned, reviewed, and acc
    - contributors
    - users/testers
 2. Subsystem ownership table:
-   - CLI operations (`tu-vm.sh`)
+   - CLI operations (`lifeforge.sh`)
    - helper API
    - nginx and network/security controls
    - monitoring and checkup scripts
@@ -137,7 +137,7 @@ Remaining deliverables:
 
 1. minimal live helper contract job in CI,
 2. image-level vulnerability scanning and an enforceable severity policy,
-3. optional task alias that wraps existing scripts without replacing `tu-vm.sh`,
+3. optional task alias that wraps existing scripts without replacing `lifeforge.sh`,
 4. canonical suggestion metadata/link validator,
 5. semantic drift check for documented Compose services, helper routes, and CLI commands.
 

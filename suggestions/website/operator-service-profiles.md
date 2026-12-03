@@ -1,6 +1,6 @@
 ---
 title: Operator Service Profiles
-description: Community contract for named TU-VM service profiles that make day-to-day Tier 1/Tier 2 operations predictable without a custom orchestrator.
+description: Community contract for named LifeForge service profiles that make day-to-day Tier 1/Tier 2 operations predictable without a custom orchestrator.
 last_updated: 2026-07-25
 owner: maintainers
 status: proposed
@@ -19,13 +19,13 @@ Historical suggestions and changelog notes repeatedly ask for Work / AI / Energy
 | Asset | Role |
 |---|---|
 | Compose Tier 1 vs on-demand Tier 2 | Natural profile building blocks |
-| `./tu-vm.sh start`, `start-service`, `stop-service` | Manual profile application today |
-| `./tu-vm.sh status`, `health`, `doctor` | Verify profile effect |
+| `./lifeforge.sh start`, `start-service`, `stop-service` | Manual profile application today |
+| `./lifeforge.sh status`, `health`, `doctor` | Verify profile effect |
 | Nginx + helper dashboard | Show what is running (do not become a profile editor SPA) |
 | [`../historical-suggestions.md`](../historical-suggestions.md) | Quick action profiles, battery widget, idle stop |
 | [Hardware matrix](./hardware-compatibility-matrix.md) | Which profiles fit which host class |
 
-Do **not** invent a Kubernetes-like custom scheduler, a new daemon, or dashboard-only profile storage that drifts from Compose. Prefer declarative profile documents that eventually drive thin wrappers around existing `tu-vm.sh` commands.
+Do **not** invent a Kubernetes-like custom scheduler, a new daemon, or dashboard-only profile storage that drifts from Compose. Prefer declarative profile documents that eventually drive thin wrappers around existing `lifeforge.sh` commands.
 
 ## Proposal
 
@@ -64,30 +64,30 @@ Each profile must specify:
 Example: move a laptop into energy saver after an automation session:
 
 ```bash
-./tu-vm.sh stop-service n8n
-./tu-vm.sh stop-service ollama
-./tu-vm.sh stop-service mcp_gateway
-./tu-vm.sh stop-service langgraph_supervisor
-./tu-vm.sh status
-./tu-vm.sh doctor
+./lifeforge.sh stop-service n8n
+./lifeforge.sh stop-service ollama
+./lifeforge.sh stop-service mcp_gateway
+./lifeforge.sh stop-service langgraph_supervisor
+./lifeforge.sh status
+./lifeforge.sh doctor
 ```
 
 Example: enable AI chat on a NUC:
 
 ```bash
-./tu-vm.sh start-service ollama
-./tu-vm.sh status
+./lifeforge.sh start-service ollama
+./lifeforge.sh status
 ```
 
-Document these recipes on the website first. A future `./tu-vm.sh profile apply energy-saver` should only orchestrate the same operations.
+Document these recipes on the website first. A future `./lifeforge.sh profile apply energy-saver` should only orchestrate the same operations.
 
 ### Future CLI shape (only after the catalog stabilizes)
 
 ```text
-./tu-vm.sh profile list
-./tu-vm.sh profile show <id>
-./tu-vm.sh profile apply <id> --plan
-./tu-vm.sh profile apply <id>
+./lifeforge.sh profile list
+./lifeforge.sh profile show <id>
+./lifeforge.sh profile apply <id> --plan
+./lifeforge.sh profile apply <id>
 ```
 
 Rules for that future command:
@@ -102,7 +102,7 @@ Rules for that future command:
 | Need | Prefer | Avoid |
 |---|---|---|
 | Declaration | Markdown table → later YAML next to this page | Per-operator JSON in MinIO as source of truth |
-| Execution | Wrapper around existing `tu-vm.sh` service commands | New orchestrator container |
+| Execution | Wrapper around existing `lifeforge.sh` service commands | New orchestrator container |
 | UX | Docs + optional dashboard status badges for “active profile” | In-dashboard profile marketplace |
 | Automation | Optional n8n reminder to leave `full-optional` on laptops | Silent remote profile pushes |
 
@@ -129,7 +129,7 @@ Rules for that future command:
 ## Acceptance criteria
 
 - At least four named profiles with includes/excludes and verify steps.  
-- Apply instructions work with today’s `tu-vm.sh` surface.  
+- Apply instructions work with today’s `lifeforge.sh` surface.  
 - Profiles never alter security posture (`secure` / `public` / `lock`).  
 - Hardware matrix cross-links exist for each profile’s typical class.  
 - No new always-on service is introduced by the docs stage.

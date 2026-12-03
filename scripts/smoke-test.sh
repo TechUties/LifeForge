@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# TU-VM smoke checks: static validation + optional live HTTPS probes.
+# LifeForge smoke checks: static validation + optional live HTTPS probes.
 # Usage:
 #   ./scripts/smoke-test.sh           # static only (compose render, bash -n, check-config)
 #   ./scripts/smoke-test.sh --live    # also curl Nginx via localhost (tier 1 assumed up)
@@ -24,6 +24,7 @@ compose_cmd() {
 
 echo "[smoke] Phase A — compose + shell syntax"
 compose_cmd config --quiet
+bash -n lifeforge.sh
 bash -n tu-vm.sh
 while IFS= read -r script_file; do
   bash -n "$script_file"

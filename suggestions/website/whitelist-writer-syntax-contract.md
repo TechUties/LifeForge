@@ -1,6 +1,6 @@
 ---
 title: Allowlist Writer Syntax Contract
-description: Constructional contract so tu-vm.sh whitelist-add and whitelist-remove write nginx/dynamic/control_allowlist.conf with the helper's ipaddress writer.
+description: Constructional contract so lifeforge.sh whitelist-add and whitelist-remove write nginx/dynamic/control_allowlist.conf with the helper's ipaddress writer.
 last_updated: 2026-11-04
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Day-to-day allowlist edits from the shell go through `whitelist_add` and `whitelist_remove` in `tu-vm.sh`. Both hand a Python program to `python3` through a quoted heredoc (`<<'PY'`). The program that should write `nginx/dynamic/control_allowlist.conf` contains backslash-escaped quotes:
+Day-to-day allowlist edits from the shell go through `whitelist_add` and `whitelist_remove` in `lifeforge.sh`. Both hand a Python program to `python3` through a quoted heredoc (`<<'PY'`). The program that should write `nginx/dynamic/control_allowlist.conf` contains backslash-escaped quotes:
 
 ```text
 tmp.write_text("\n".join(header + [f\"allow {x};\" for x in existing] + [\"deny all;\", \"\"]))

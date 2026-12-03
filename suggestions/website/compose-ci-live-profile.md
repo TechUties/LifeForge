@@ -85,7 +85,7 @@ Prefer **dependency minimization**: if `helper_index` can start with mocked upst
 ## Rollout
 
 1. Annotate selected services with `profiles: ["ci-helper"]` carefully so default `compose up` Tier 1 behavior stays unchanged for operators (or use a profile that is additive only for CI-extra services).
-2. If Tier 1 services cannot take a profile without breaking `./tu-vm.sh start`, use an override file `docker-compose.ci-helper.yml` **checked into repo** and documented as the single CI override—still Compose-native.
+2. If Tier 1 services cannot take a profile without breaking `./lifeforge.sh start`, use an override file `docker-compose.ci-helper.yml` **checked into repo** and documented as the single CI override—still Compose-native.
 3. Wire the path-filtered workflow job.
 4. Link from Stage 3 quality gates as the evidence path for `helper/` changes.
 

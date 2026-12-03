@@ -1,6 +1,6 @@
 # Community Suggestions Hub
 
-This folder contains practical, implementation-ready suggestions for improving the TechUties VM platform with a **community-first approach**.
+This folder contains practical, implementation-ready suggestions for improving the LifeForge platform with a **community-first approach**.
 
 The recommendations focus on:
 - Reusing mature frameworks instead of rebuilding core capabilities
@@ -27,7 +27,7 @@ To avoid reinventing the wheel, we should standardize on proven open-source patt
 - **Community-first**: proposals are public, discussable, and traceable
 - **Low-friction contribution**: templates, examples, and automation for common tasks
 - **Operational reliability**: every accepted idea includes rollout and rollback guidance
-- **Security and privacy by default**: preserve TU-VM's private-AI posture while expanding ecosystem value
+- **Security and privacy by default**: preserve LifeForge's private-AI posture while expanding ecosystem value
 
 ## Suggested execution sequence
 
@@ -58,7 +58,7 @@ See [`implementation-backlog.md`](./implementation-backlog.md) for the trimmed b
 
 [`README.md`](./README.md) as the primary folder entry point and canonical
 5. [Extensions and Integration Framework](./extensions-and-integration-framework.md)
-| Historical reuse | [`historical-patterns-from-project.md`](./historical-patterns-from-project.md) | Existing TU-VM patterns to extend before adding new systems. |
+| Historical reuse | [`historical-patterns-from-project.md`](./historical-patterns-from-project.md) | Existing LifeForge patterns to extend before adding new systems. |
 1. [Historical Suggestions](./historical-suggestions.md) and [Website Historical Baseline](./website-historical-baseline.md)
 4. [Website Community Framework](./website-community-framework.md)
 4. [Community governance](./website-community-governance.md) — defines

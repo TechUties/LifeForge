@@ -14,7 +14,7 @@ impact: medium
 
 The `n8n` service does not set `N8N_HIDE_USAGE_PAGE`. Official n8n license env documents that flag as a boolean that defaults to `false` and keeps the usage/plans page visible in the app.
 
-That page is cloud-license chrome. A community self-hosted VM does not sell plans and already pins images via `./tu-vm.sh update`. Leaving the page on invites “activate a license” / “view usage” detours that do not apply to this LAN topology.
+That page is cloud-license chrome. A community self-hosted VM does not sell plans and already pins images via `./lifeforge.sh update`. Leaving the page on invites “activate a license” / “view usage” detours that do not apply to this LAN topology.
 
 This is distinct from:
 
@@ -29,7 +29,7 @@ This is distinct from:
 |---|---|
 | `n8n` environment | No license/usage keys set |
 | Official n8n license env | `N8N_HIDE_USAGE_PAGE` |
-| `./tu-vm.sh update` + Stage 15 (expected sibling) | How this community ships upgrades |
+| `./lifeforge.sh update` + Stage 15 (expected sibling) | How this community ships upgrades |
 | GitHub Releases / `CHANGELOG.md` | Human “what is new” |
 
 Out of scope:
@@ -55,7 +55,7 @@ Do not invent `TU_VM_N8N_HIDE_BILLING`. Do not commit license keys. If a later o
 |---|---|---|
 | Compose | `n8n` environment | Official flag true |
 | Env schema | `env.example` | Comment that usage/plans chrome is hidden by default |
-| Docs | n8n playbook | Upgrades via `tu-vm.sh update`, not the usage page |
+| Docs | n8n playbook | Upgrades via `lifeforge.sh update`, not the usage page |
 
 ### Rules
 
@@ -70,7 +70,7 @@ Do not invent `TU_VM_N8N_HIDE_BILLING`. Do not commit license keys. If a later o
 1. Confirm the pinned n8n image documents N8N_HIDE_USAGE_PAGE
 2. Set the flag true on the n8n service
 3. Recreate n8n and confirm the usage/plans page is hidden
-4. Point operators at tu-vm.sh update / Releases
+4. Point operators at lifeforge.sh update / Releases
 5. Do not add a billing portal or rewrite Stage 34 / 35
 ```
 
@@ -79,7 +79,7 @@ Do not invent `TU_VM_N8N_HIDE_BILLING`. Do not commit license keys. If a later o
 | Need | Prefer | Avoid |
 |---|---|---|
 | Hide usage/plans | Official `N8N_HIDE_USAGE_PAGE` | CSS hides or a license portal |
-| Ship upgrades | Stage 15 + `tu-vm.sh update` | Teaching operators to open n8n usage |
+| Ship upgrades | Stage 15 + `lifeforge.sh update` | Teaching operators to open n8n usage |
 | License later | Official license env in local `.env` | Checking license secrets into git |
 
 ## Rollout

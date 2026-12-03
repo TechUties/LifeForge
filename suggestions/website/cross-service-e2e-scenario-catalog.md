@@ -20,8 +20,8 @@ Contributors and canary operators struggle to know **which command proves which 
 |---|---|
 | `./scripts/smoke-test.sh` / `--live` | Tier-1 HTTP/TLS proof |
 | `./scripts/helper-contract-check.sh` | Helper JSON + unauthenticated control 401 |
-| `./tu-vm.sh chain-smoke` | Open WebUI → MCP → n8n path |
-| `./tu-vm.sh doctor` / `diagnose` | Snapshot and visibility |
+| `./lifeforge.sh chain-smoke` | Open WebUI → MCP → n8n path |
+| `./lifeforge.sh doctor` / `diagnose` | Snapshot and visibility |
 | `./scripts/pre-push-check.sh` | Contributor local gate |
 | [`docs/playbooks/README.md`](../../docs/playbooks/README.md) | Safe update, recovery, Pi-hole, MCP smoke anchors |
 | Stage 4 `dashboard-modularization-smoke.md` (expected sibling) | Playwright direction for UI |
@@ -32,7 +32,7 @@ Contributors and canary operators struggle to know **which command proves which 
 Out of scope:
 
 - Replacing bash/Python smoke tools with a mandatory heavy framework on day one
-- Testing third-party SaaS availability as a TU-VM gate
+- Testing third-party SaaS availability as a LifeForge gate
 - Storing canary host logs centrally
 - Claiming 100% coverage of every Compose service interaction
 
@@ -51,7 +51,7 @@ Publish a living catalog table; later optionally encode it as YAML (`scenarios/c
 | `E2E-005` | Safe update rehearsal | playbook `#playbook-safe-update` + `update-check` | Tier 1 |
 | `E2E-006` | Recovery path | playbook `#playbook-recovery` | Tier 1 |
 | `E2E-007` | DNS / Pi-hole | playbook `#playbook-pihole-tailscale` | Tier 1 |
-| `E2E-008` | MCP automation chain | `./tu-vm.sh chain-smoke` + playbook `#playbook-mcp-smoke` | Tier 2 optional |
+| `E2E-008` | MCP automation chain | `./lifeforge.sh chain-smoke` + playbook `#playbook-mcp-smoke` | Tier 2 optional |
 | `E2E-009` | AI pipeline guardrails | Stage 7 AI contract checks + chain-smoke subset | Tier 2 optional |
 | `E2E-010` | Dashboard UI smoke | Stage 4 Playwright fixture (when implemented) | Tier 1 |
 
@@ -80,7 +80,7 @@ scenarios:
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Execution | Existing scripts / tu-vm.sh | Parallel QA CLI with overlapping curls |
+| Execution | Existing scripts / lifeforge.sh | Parallel QA CLI with overlapping curls |
 | UI proof | Stage 4 Playwright plan | Manual-only screenshots as sole gate |
 | Docs | Website catalog + playbook anchors | Tribal knowledge in chat |
 | CI | Path-filtered jobs already in repo | Always-on full Tier 2 in PR CI |

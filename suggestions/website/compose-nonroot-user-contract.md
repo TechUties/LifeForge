@@ -42,7 +42,7 @@ Out of scope:
 
 ## Proposal
 
-Declare `user:` on **stateless first-party** services that do not need docker.sock. Treat helper as a documented exception: keep root **or** map `user: "<uid>:<docker_gid>"` only after `tu-vm.sh doctor` prints the host docker GID.
+Declare `user:` on **stateless first-party** services that do not need docker.sock. Treat helper as a documented exception: keep root **or** map `user: "<uid>:<docker_gid>"` only after `lifeforge.sh doctor` prints the host docker GID.
 
 ### Contribution lanes
 
@@ -86,7 +86,7 @@ Declare `user:` on **stateless first-party** services that do not need docker.so
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: processor + mcp-fetch + mcp-memory first (smallest write surface).
-3. Document the helper exception in `tu-vm.sh doctor` and this page.
+3. Document the helper exception in `lifeforge.sh doctor` and this page.
 
 ## Acceptance criteria
 

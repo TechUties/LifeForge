@@ -23,7 +23,7 @@ Stage 15 covers **bucket naming and corpus hygiene**. Stage 23 covers **versioni
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `minio` | Official image; root user/password; no KMS env |
-| `tu-vm.sh` `setup_minio_buckets` / `mc` helper | Existing bucket bootstrap path |
+| `lifeforge.sh` `setup_minio_buckets` / `mc` helper | Existing bucket bootstrap path |
 | Stage 10 `data-plane-hygiene-contract.md` (expected sibling) | Volume/corpus hygiene, not SSE |
 | Stage 15 `minio-bucket-lifecycle-contract.md` (expected sibling) | Bucket names and retention |
 | Stage 23 `minio-object-versioning-ilm-contract.md` (expected sibling) | Versioning / noncurrent expire |

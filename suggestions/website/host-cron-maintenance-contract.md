@@ -1,6 +1,6 @@
 ---
 title: Host Cron Maintenance Contract
-description: Constructional contract for community contributions to day-to-day host cron maintenance that reuses tu-vm.sh install-cron, daily checkup, and weekly update scripts instead of inventing a fleet scheduler.
+description: Constructional contract for community contributions to day-to-day host cron maintenance that reuses lifeforge.sh install-cron, daily checkup, and weekly update scripts instead of inventing a fleet scheduler.
 last_updated: 2026-08-04
 owner: maintainers
 status: proposed
@@ -12,13 +12,13 @@ impact: high
 
 ## Problem
 
-Day-to-day reliability depends on a few host cron jobs (MinIO sync, daily checkup, weekly stack update). Historical suggestions propose systemd timers everywhere, Kubernetes CronJobs on a single VM, or unattended updaters without rollback. Contributors need a **reuse-first contract** for changing or documenting these jobs without turning TU-VM into a fleet control plane.
+Day-to-day reliability depends on a few host cron jobs (MinIO sync, daily checkup, weekly stack update). Historical suggestions propose systemd timers everywhere, Kubernetes CronJobs on a single VM, or unattended updaters without rollback. Contributors need a **reuse-first contract** for changing or documenting these jobs without turning LifeForge into a fleet control plane.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh install-cron` / ensure_* helpers | Idempotent cron installation |
+| `./lifeforge.sh install-cron` / ensure_* helpers | Idempotent cron installation |
 | `scripts/daily-checkup.sh` | Daily health/maintenance checks |
 | `scripts/weekly-stack-update.sh` | Scheduled update window |
 | `scripts/sync-openwebui-minio.sh` | Frequent knowledge sync |
@@ -43,7 +43,7 @@ Publish a **host cron maintenance contract** with clear lanes and safety rules.
 
 | Lane | Where | Evidence |
 |---|---|---|
-| Job install helpers | `tu-vm.sh` ensure_* / `install-cron` | Idempotency proof; no secret commits |
+| Job install helpers | `lifeforge.sh` ensure_* / `install-cron` | Idempotency proof; no secret commits |
 | Checkup script | `scripts/daily-checkup.sh` | Exit codes, log path, non-destructive default |
 | Weekly update script | `scripts/weekly-stack-update.sh` | Calls existing update channel; rollback path |
 | Sync job | `scripts/sync-openwebui-minio.sh` | Credential sourcing from env; log rotation note |
@@ -54,7 +54,7 @@ Publish a **host cron maintenance contract** with clear lanes and safety rules.
 
 1. **Idempotent install.** Re-running `install-cron` must update lines, not duplicate them.
 2. **Secrets from environment.** Cron lines may reference env or resolved runtime values; never commit real passwords.
-3. **Update jobs call existing channels.** Weekly automation must use `tu-vm.sh` update flows / Stage 8 policy—not raw `docker pull` loops.
+3. **Update jobs call existing channels.** Weekly automation must use `lifeforge.sh` update flows / Stage 8 policy—not raw `docker pull` loops.
 4. **Disable path required.** Docs must show how to remove or comment cron lines safely.
 5. **Logs stay local.** Prefer append to `/var/log/...` with retention guidance (Stage 11 log contract); do not ship checkup output to public Issues.
 6. **Privilege minimal.** Passwordless sudo only for documented update entrypoints (privileged-host-ops).
@@ -64,7 +64,7 @@ Publish a **host cron maintenance contract** with clear lanes and safety rules.
 
 ```text
 #playbook-host-cron
-1. ./tu-vm.sh install-cron
+1. ./lifeforge.sh install-cron
 2. crontab -l | grep -E 'daily-checkup|weekly-stack-update|sync-openwebui-minio'
 3. Review log tails after first tick
 4. To disable: remove matching lines and re-run install only when ready
@@ -96,7 +96,7 @@ Publish a **host cron maintenance contract** with clear lanes and safety rules.
 
 ## Rollback
 
-Remove cron lines installed by TU-VM helpers; stop using passwordless sudoers drop-ins; continue with manual `./tu-vm.sh update` / checkup. No Compose service removal required.
+Remove cron lines installed by LifeForge helpers; stop using passwordless sudoers drop-ins; continue with manual `./lifeforge.sh update` / checkup. No Compose service removal required.
 
 ## Success metrics
 

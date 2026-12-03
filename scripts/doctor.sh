@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unified diagnostics for TU-VM (human or JSON).
+# Unified diagnostics for LifeForge (human or JSON).
 # Usage: ./scripts/doctor.sh [--json]
 set -euo pipefail
 
@@ -92,7 +92,7 @@ PYCODE
   exit 0
 fi
 
-echo "TU-VM doctor — $(date -Iseconds)"
+echo "LifeForge doctor — $(date -Iseconds)"
 
 sect "Docker"
 if [[ "$docker_ok" -eq 1 ]]; then
@@ -132,7 +132,7 @@ free -h 2>/dev/null | grep -E '^Mem:' || true
 sect "Optional next steps"
 echo "  ./scripts/smoke-test.sh --live       # HTTPS probes (tier 1 up)"
 echo "  ./scripts/helper-contract-check.sh   # helper JSON + control 401"
-echo "  ./tu-vm.sh health                    # tier health helper"
+echo "  ./lifeforge.sh health                    # tier health helper"
 
 echo ""
 echo "Doctor finished."

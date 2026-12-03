@@ -14,7 +14,7 @@ impact: high
 
 Official Open WebUI env documents `ENABLE_PERSISTENT_CONFIG` (default `true`): values saved in the Admin UI **database** take precedence over environment variables for keys marked PersistentConfig.
 
-TU-VM already proposes many Open WebUI flags as Compose source of truth (signup, community sharing, CORS, API keys, version-check, code-related keys, and more). With the default left on, a single Admin UI click silently overrides the Git-reviewed contract. The next recreate “looks like Compose is ignored,” which produces duplicate Issues and custom “settings export” sidecars.
+LifeForge already proposes many Open WebUI flags as Compose source of truth (signup, community sharing, CORS, API keys, version-check, code-related keys, and more). With the default left on, a single Admin UI click silently overrides the Git-reviewed contract. The next recreate “looks like Compose is ignored,” which produces duplicate Issues and custom “settings export” sidecars.
 
 `ENABLE_ADMIN_ANALYTICS` (Stage 36) is env-only and restart-gated; it is **not** the same switch. PersistentConfig is the framework that decides whether community env contracts stick.
 

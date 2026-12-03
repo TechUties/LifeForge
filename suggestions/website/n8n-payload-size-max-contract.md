@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-Official n8n endpoint configuration documents `N8N_PAYLOAD_SIZE_MAX` as the maximum payload size in MiB. The default is `16`. The same page says raising it uses more memory and CPU and needs an n8n restart. TU-VM runs n8n as an on-demand Tier 2 service on a laptop energy profile. Compose does not pin the key, so a later edit can raise it without a review.
+Official n8n endpoint configuration documents `N8N_PAYLOAD_SIZE_MAX` as the maximum payload size in MiB. The default is `16`. The same page says raising it uses more memory and CPU and needs an n8n restart. LifeForge runs n8n as an on-demand Tier 2 service on a laptop energy profile. Compose does not pin the key, so a later edit can raise it without a review.
 
 Nginx on `n8n.tu.lan` sets `client_max_body_size 20m` for `location /`. That proxy cap and the n8n JSON payload cap are different knobs. Matching n8n to 20, or higher, is how a laptop OOM starts. Stage 9 `nginx-edge-routing-contract.md` remains the place to discuss the proxy body size. This page pins the n8n application limit.
 

@@ -1,10 +1,10 @@
 # Website Tooling and Operations Suggestions
 
-This proposal focuses on practical frameworks and tools that make day-to-day community operations easier while matching TU-VM’s current architecture.
+This proposal focuses on practical frameworks and tools that make day-to-day community operations easier while matching LifeForge’s current architecture.
 
 ## Design principles
 
-1. **Do not duplicate systems** already present in TU-VM.
+1. **Do not duplicate systems** already present in LifeForge.
 2. **Automate repetitive governance tasks** (triage, status updates, reminders).
 3. **Keep all write paths auditable** and guarded.
 4. **Expose public progress** with minimal manual overhead.
@@ -50,7 +50,7 @@ For automated write actions:
 - Require explicit “confirm” flags for sensitive status transitions if needed.
 - Log all automated transitions with trace IDs for auditability.
 
-This keeps the community system aligned with TU-VM’s security model.
+This keeps the community system aligned with LifeForge’s security model.
 
 ## 4) Website publishing workflow
 

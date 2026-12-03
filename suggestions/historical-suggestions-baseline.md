@@ -22,7 +22,7 @@ This document summarizes constructive suggestions that already exist in reposito
 
 ## 3) Operational simplification direction
 
-- `tu-vm.sh` is the central operator interface.
+- `lifeforge.sh` is the central operator interface.
 - Tiered service startup is already implemented to reduce resource overhead.
 - Dashboard controls already exist for start/stop and service visibility.
 

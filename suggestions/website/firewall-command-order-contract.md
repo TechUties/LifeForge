@@ -1,6 +1,6 @@
 ---
 title: Firewall Command Order Contract
-description: Constructional contract so tu-vm.sh secure, public, and lock follow UFW first-match order and replace this script's previous rules.
+description: Constructional contract so lifeforge.sh secure, public, and lock follow UFW first-match order and replace this script's previous rules.
 last_updated: 2026-10-15
 owner: maintainers
 status: proposed
@@ -12,9 +12,9 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh secure`, `public`, and `lock` append UFW rules and then print success. UFW uses the first matching rule. These commands append the general rule before the specific one, or the new mode after the old mode, so the sentence the script prints does not describe the firewall.
+`./lifeforge.sh secure`, `public`, and `lock` append UFW rules and then print success. UFW uses the first matching rule. These commands append the general rule before the specific one, or the new mode after the old mode, so the sentence the script prints does not describe the firewall.
 
-Debian `ufw(8)` (bookworm, May 2023) says: "Rule ordering is important and the first match wins. Therefore when adding rules, add the more specific rules first with more general rules later." A rule without `insert` or `prepend` is appended. `ufw` is not installed in this environment, so the table below is the command order in `tu-vm.sh` evaluated with that first-match rule. The functions were not executed.
+Debian `ufw(8)` (bookworm, May 2023) says: "Rule ordering is important and the first match wins. Therefore when adding rules, add the more specific rules first with more general rules later." A rule without `insert` or `prepend` is appended. `ufw` is not installed in this environment, so the table below is the command order in `lifeforge.sh` evaluated with that first-match rule. The functions were not executed.
 
 `enable_secure` does this, in order:
 

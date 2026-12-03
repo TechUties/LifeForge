@@ -1,6 +1,6 @@
 ---
 title: Status Access Curl Contract
-description: Constructional contract so tu-vm.sh status reports Tier 1 health from check_service_health instead of an unbounded curl of the VM IP.
+description: Constructional contract so lifeforge.sh status reports Tier 1 health from check_service_health instead of an unbounded curl of the VM IP.
 last_updated: 2026-10-30
 owner: maintainers
 status: proposed
@@ -22,7 +22,7 @@ else
 fi
 ```
 
-`vm_ip` comes from `get_vm_ip`. The curl has no `--fail`, no `--max-time`, and no `--resolve`. Curl's exit status is 0 for any completed HTTP response, including 500. A peer that accepts TCP and then stalls holds the command until the client gives up, and `./tu-vm.sh status` is stuck inside this `if`.
+`vm_ip` comes from `get_vm_ip`. The curl has no `--fail`, no `--max-time`, and no `--resolve`. Curl's exit status is 0 for any completed HTTP response, including 500. A peer that accepts TCP and then stalls holds the command until the client gives up, and `./lifeforge.sh status` is stuck inside this `if`.
 
 Replayed on 2026-10-30 against loopback, using the same `-k -s -o /dev/null` shape:
 
@@ -47,7 +47,7 @@ Its `location = /health` returns `200` from Nginx itself. A successful curl of `
 
 Stage 52 (open PR #78) owns `test_endpoints` and `scripts/smoke-test.sh --live`, which set `Host` and still send the IP as SNI. This curl does not set `Host`. It is a different check, in `show_access_info` only. Stage 57 (open PR #83) owns the hardcoded `tu.lan` strings printed above the curl. This page does not rename those hostnames.
 
-Checked on 2026-10-30 by reading `show_access_info`, `show_status`, and the `tu.lan` server block. The curl table was replayed locally. Nginx was not started. `tu-vm.sh` was not executed.
+Checked on 2026-10-30 by reading `show_access_info`, `show_status`, and the `tu.lan` server block. The curl table was replayed locally. Nginx was not started. `lifeforge.sh` was not executed.
 
 ## Existing scan (reuse first)
 

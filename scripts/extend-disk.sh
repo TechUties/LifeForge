@@ -87,7 +87,7 @@ main() {
     print_success "Disk space successfully extended!"
     echo ""
     print_warning "You may want to restart your services to ensure they recognize the new space:"
-    echo "  ./tu-vm.sh restart"
+    echo "  ./lifeforge.sh restart"
 }
 
 # Check sudo and run main function

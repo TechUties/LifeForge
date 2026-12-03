@@ -23,7 +23,7 @@ elif 'allow 80/tcp' in out and 'allow 443/tcp' in out:
 
 `out` is `ufw status` lowercased. `ufw status` prints a table. The To column contains `80/tcp`. The Action column contains `ALLOW`. The words are not the command string `allow 80/tcp`.
 
-Checked on 2026-10-17 by applying that condition to the two layouts `ufw status` produces after `./tu-vm.sh public` and after `./tu-vm.sh secure`, plus the inactive line:
+Checked on 2026-10-17 by applying that condition to the two layouts `ufw status` produces after `./lifeforge.sh public` and after `./lifeforge.sh secure`, plus the inactive line:
 
 | Status text | `inactive` matches | `allow 80/tcp` and `allow 443/tcp` match |
 |---|---|---|
@@ -43,7 +43,7 @@ Stage 55 (open PR #81) owns the order of `ufw deny` and `ufw allow` in `enable_s
 |---|---|
 | `announcements()` host-check block | The rows to correct |
 | `ENABLE_HOST_CHECKS` | Stays off unless an operator opts in |
-| `./tu-vm.sh public` and `./tu-vm.sh secure` | The commands that create the rules |
+| `./lifeforge.sh public` and `./lifeforge.sh secure` | The commands that create the rules |
 | `ufw status` | The report to parse |
 | Helper compose service | Alpine image with the Docker socket. Not a host firewall view |
 | Stage 55 firewall command order (expected sibling, open PR #81) | Rule insertion order. Do not change it here |
@@ -68,7 +68,7 @@ Parse the status table, and run `ufw` where the host rules are visible.
 | Match | `announcements()` | Treat a row as public when the To field is `80/tcp` or `443/tcp`, the Action field starts with `allow`, and the From field is `anywhere` |
 | LAN | Same parser | A From field that is a CIDR or a single address is the secure-mode allow. Do not title that row Public Access Enabled |
 | Inactive | Same function | Keep the `inactive` row. `Status: inactive` already matches |
-| Where | Host or helper | Run `ufw status` on the host (the same place `tu-vm.sh secure` runs it) and have the helper read that text, or document that the check stays off until the helper can see host `ufw`. Do not `apk add` a firewall into the status API |
+| Where | Host or helper | Run `ufw status` on the host (the same place `lifeforge.sh secure` runs it) and have the helper read that text, or document that the check stays off until the helper can see host `ufw`. Do not `apk add` a firewall into the status API |
 | Flag | `ENABLE_HOST_CHECKS` | Leave the default unset. The corrected parser is what runs when an operator sets it |
 
 ### Rules
@@ -95,5 +95,5 @@ Parse the status table, and run `ufw` where the host rules are visible.
 | Need | Prefer | Avoid |
 |---|---|---|
 | Rule report | `ufw status` text the host already prints | A firewall metrics exporter |
-| Mode changes | `./tu-vm.sh secure` and `./tu-vm.sh public` | A second firewall wrapper |
+| Mode changes | `./lifeforge.sh secure` and `./lifeforge.sh public` | A second firewall wrapper |
 | Opt-in | `ENABLE_HOST_CHECKS` | Always probing the host from the dashboard |

@@ -1,6 +1,6 @@
 ---
 title: Processor Placeholder Object Contract
-description: Constructional contract so the MinIO watcher does not send .gitkeep and other unknown keys to Tika. Those placeholders are created by tu-vm.sh bucket setup.
+description: Constructional contract so the MinIO watcher does not send .gitkeep and other unknown keys to Tika. Those placeholders are created by lifeforge.sh bucket setup.
 last_updated: 2026-10-16
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`setup_minio_buckets` in `tu-vm.sh` creates empty objects so the bucket layout exists:
+`setup_minio_buckets` in `lifeforge.sh` creates empty objects so the bucket layout exists:
 
 ```text
 local/tika-pipe/.gitkeep

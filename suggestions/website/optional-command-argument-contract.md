@@ -1,6 +1,6 @@
 ---
 title: Optional Command Argument Contract
-description: Constructional contract so tu-vm.sh help text that marks an argument optional still runs when that argument is omitted under set -u.
+description: Constructional contract so lifeforge.sh help text that marks an argument optional still runs when that argument is omitted under set -u.
 last_updated: 2026-11-02
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-`tu-vm.sh` starts with `set -euo pipefail`. Help describes three commands whose second word is optional, and one command that explains itself when the file is missing:
+`lifeforge.sh` starts with `set -euo pipefail`. Help describes three commands whose second word is optional, and one command that explains itself when the file is missing:
 
 ```text
 logs [service]           Show service logs
@@ -44,7 +44,7 @@ pdf-logs)
 
 Under `set -u`, `"$2"` is an error when the operator typed only the command. Other arms in the same `case` already use the safe form: `start_single_service "${2:-}"`, `whitelist_add "${2:-}"`, and `fix_openwebui_audio_config "${2:-whisper-1}"`.
 
-Replayed on Bash 5.2.21 without executing `tu-vm.sh` (that script's `main` would create `.env` through `check_env_file`). A copy of the four arms and the four function heads:
+Replayed on Bash 5.2.21 without executing `lifeforge.sh` (that script's `main` would create `.env` through `check_env_file`). A copy of the four arms and the four function heads:
 
 | Invocation | Result |
 |---|---|
@@ -54,7 +54,7 @@ Replayed on Bash 5.2.21 without executing `tu-vm.sh` (that script's `main` would
 | `restore_backup "$2"` | `unbound variable`, exit 1, the "specify backup file" message not printed |
 | The same four functions called as `"${2:-}"` | Usage, usage, `backup_default`, and the restore message, each exit 0 from the function body |
 
-`./tu-vm.sh logs nginx` is the path that already works, because `$2` is set. The help brackets are the path that fails.
+`./lifeforge.sh logs nginx` is the path that already works, because `$2` is set. The help brackets are the path that fails.
 
 Checked on 2026-11-02 by reading `show_help`, `main`, `show_logs`, `show_pdf_logs`, `create_backup`, and `restore_backup`, and by the replay above. `.env` was not created. No backup was written.
 
@@ -115,7 +115,7 @@ Pass an empty string from `main` when the operator omits the optional word. Let 
 | Optional positional word | `"${2:-}"` already in this `case` | A CLI parsing library |
 | Usage text | The `if [[ -z ... ]]` branches already in the functions | A second help printer |
 | Default backup name | `create_backup`'s existing `${1:-...}` | A new naming service |
-| Intake | GitHub Issue | A wrapper script around `tu-vm.sh` |
+| Intake | GitHub Issue | A wrapper script around `lifeforge.sh` |
 
 ### Acceptance check
 
@@ -124,7 +124,7 @@ Pass an empty string from `main` when the operator omits the optional word. Let 
 - [ ] Bare `backup` uses the function's default name.
 - [ ] Bare `restore` prints the function's missing-file message.
 - [ ] `create_backup` and `restore_backup` bodies are unchanged.
-- [ ] `./tu-vm.sh` was not executed to prove this, so `.env` was not created.
+- [ ] `./lifeforge.sh` was not executed to prove this, so `.env` was not created.
 
 ### Rollback
 

@@ -12,9 +12,9 @@ impact: medium
 
 ## Problem
 
-Official Open WebUI hardening documents `ENABLE_PASSWORD_VALIDATION` as default `false`. TU-VM already requires `WEBUI_AUTH=true` and proposes Stage 32 `ENABLE_SIGNUP` for first-user / community signup, but Compose does not set a password-complexity floor.
+Official Open WebUI hardening documents `ENABLE_PASSWORD_VALIDATION` as default `false`. LifeForge already requires `WEBUI_AUTH=true` and proposes Stage 32 `ENABLE_SIGNUP` for first-user / community signup, but Compose does not set a password-complexity floor.
 
-A community LAN still has shared workstations, tailnet access, and the suggestion that operators generate strong secrets via `./tu-vm.sh generate-secrets`. Without the official validator, local accounts can be `password` while Postgres/n8n secrets are rotated—uneven day-to-day hygiene.
+A community LAN still has shared workstations, tailnet access, and the suggestion that operators generate strong secrets via `./lifeforge.sh generate-secrets`. Without the official validator, local accounts can be `password` while Postgres/n8n secrets are rotated—uneven day-to-day hygiene.
 
 This is distinct from:
 
@@ -29,7 +29,7 @@ This is distinct from:
 |---|---|
 | Official Open WebUI hardening | `ENABLE_PASSWORD_VALIDATION`, `PASSWORD_VALIDATION_REGEX_PATTERN`, `PASSWORD_VALIDATION_HINT` |
 | `open-webui` environment | Auth on; validation unset |
-| `./tu-vm.sh generate-secrets` | Existing secret-generation tool |
+| `./lifeforge.sh generate-secrets` | Existing secret-generation tool |
 | Stage 32 signup (expected sibling) | Who may register |
 | Stage 36 PersistentConfig (expected sibling) | Makes these env values stick |
 
@@ -88,7 +88,7 @@ These keys are PersistentConfig-backed. Implement Stage 36 store honesty in **co
 | Password floor | Official validation keys | A custom auth service |
 | Account creation | Stage 32 `ENABLE_SIGNUP` | Mixing signup with complexity |
 | Session cookies | Stage 36 cookie contract | Treating cookies as a password policy |
-| Secret generation | Existing `tu-vm.sh generate-secrets` | A second password-manager product |
+| Secret generation | Existing `lifeforge.sh generate-secrets` | A second password-manager product |
 
 ## Rollout
 

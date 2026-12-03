@@ -35,7 +35,7 @@ n8n image `n8nio/n8n@sha256:761374d4eb84` is the 2.25.7 release. Its `export:wor
 
 The volume loop already attempts `docker_n8n_data`. The logical copy is the `pg_dump` of `ai_platform` in the same function. The concatenated member is a third copy with the wrong bytes.
 
-Checked on 2026-10-30 by reading `create_backup`, the `n8n` service environment, and the n8n 2.25.7 export command. The `find` shape was replayed in a temporary directory. `tu-vm.sh` was not executed and the n8n image was not pulled.
+Checked on 2026-10-30 by reading `create_backup`, the `n8n` service environment, and the n8n 2.25.7 export command. The `find` shape was replayed in a temporary directory. `lifeforge.sh` was not executed and the n8n image was not pulled.
 
 ## Existing scan (reuse first)
 

@@ -1,6 +1,6 @@
 ---
 title: PDF Test Working Directory Contract
-description: Constructional contract so tu-vm.sh pdf-test uploads the file it generated and keeps the project log in the project directory.
+description: Constructional contract so lifeforge.sh pdf-test uploads the file it generated and keeps the project log in the project directory.
 last_updated: 2026-11-05
 owner: maintainers
 status: proposed
@@ -29,7 +29,7 @@ The `cd` is not in a subshell. `main` has already `cd`'d to the project, and `LO
 
 `pdflatex` is not installed on this machine, so the `if ! command -v pdflatex` branch is the one a local `pdf-test` would take. That branch does not `cd`. The defect is the other branch, replayed here with the same operators.
 
-Replayed on 2026-11-05 with Bash 5.2.21 and GNU `mv` 9.4. A file was placed where `pdflatex` writes `test.pdf`. The repository was not used as the working directory. `/tmp/tu-vm.log` from the replay was removed. `./tu-vm.sh pdf-test` was not run. `.env` was not created.
+Replayed on 2026-11-05 with Bash 5.2.21 and GNU `mv` 9.4. A file was placed where `pdflatex` writes `test.pdf`. The repository was not used as the working directory. `/tmp/tu-vm.log` from the replay was removed. `./lifeforge.sh pdf-test` was not run. `.env` was not created.
 
 | Step | Result |
 |---|---|
@@ -88,7 +88,7 @@ Run `pdflatex` in a subshell so the project directory stays current. Move the PD
 3. Confirm the shell's working directory is still the project and the next log line is in tu-vm.log
 4. Confirm a failed generator still writes the plain-text fallback
 5. Confirm the mc password line is unchanged
-6. Confirm ./tu-vm.sh pdf-test was not required and .env was not created
+6. Confirm ./lifeforge.sh pdf-test was not required and .env was not created
 ```
 
 ### Framework reuse
@@ -97,7 +97,7 @@ Run `pdflatex` in a subshell so the project directory stays current. Move the PD
 |---|---|---|
 | PDF bytes | `pdflatex` already called here | A new document library |
 | Failure file | The existing one-line fallback | Skipping the upload |
-| Working directory | A subshell `(cd /tmp && …)` | `cd` in the `tu-vm.sh` process |
+| Working directory | A subshell `(cd /tmp && …)` | `cd` in the `lifeforge.sh` process |
 | Log file | Relative `tu-vm.log` after `main` enters the project | A second log path |
 | Intake | GitHub Issue | A test-result service |
 
@@ -109,7 +109,7 @@ Run `pdflatex` in a subshell so the project directory stays current. Move the PD
 - [ ] A log line written after generation is in the project `tu-vm.log`, not `/tmp/tu-vm.log`.
 - [ ] A missing or failed `pdflatex` still uses the plain-text fallback.
 - [ ] The MinIO password on the upload line is unchanged.
-- [ ] `.env` was not created, and `./tu-vm.sh pdf-test` was not run against a live stack.
+- [ ] `.env` was not created, and `./lifeforge.sh pdf-test` was not run against a live stack.
 
 ### Rollback
 

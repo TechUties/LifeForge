@@ -18,7 +18,7 @@ The pinned Open WebUI image reads `ENABLE_PUBLIC_ACTIVE_USERS_COUNT` in `backend
 
 The sidebar user menu in that revision (`src/lib/components/layout/Sidebar/UserMenu.svelte`) shows **Active Users** and a tooltip of running model ids when the flag is on, or when the signed-in role is admin.
 
-Compose does not set the flag. On a shared LAN install, every account can see how many people are active and which model ids are loaded. TU-VM's community model is GitHub for proposals, not a presence directory inside the chat UI.
+Compose does not set the flag. On a shared LAN install, every account can see how many people are active and which model ids are loaded. LifeForge's community model is GitHub for proposals, not a presence directory inside the chat UI.
 
 ## Existing scan (reuse first)
 

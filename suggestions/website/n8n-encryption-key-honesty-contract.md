@@ -18,7 +18,7 @@ n8n encrypts stored credentials with `N8N_ENCRYPTION_KEY`. Compose currently sup
 N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b}
 ```
 
-`env.example` tells operators to set `CHANGE_ME_32_CHAR_ENCRYPTION_KEY`. `./tu-vm.sh generate-secrets` replaces that marker **and** the published hex default. Operators who start n8n from Compose without generating secrets (or who copy only `docker-compose.yml`) encrypt every workflow credential with a key that lives in git.
+`env.example` tells operators to set `CHANGE_ME_32_CHAR_ENCRYPTION_KEY`. `./lifeforge.sh generate-secrets` replaces that marker **and** the published hex default. Operators who start n8n from Compose without generating secrets (or who copy only `docker-compose.yml`) encrypt every workflow credential with a key that lives in git.
 
 `scripts/check-config.sh` does not require `N8N_ENCRYPTION_KEY` and does not fail on the published hex string.
 
@@ -64,7 +64,7 @@ Out of scope:
 
 1. **No published default in Compose.** A missing key must fail `compose up`, not silently encrypt with git history.
 2. **One key per install.** Do not share the example hex across community clones.
-3. **Rotation is a data migration.** Point operators at n8n export/import; do not write a TU-VM re-encrypt utility.
+3. **Rotation is a data migration.** Point operators at n8n export/import; do not write a LifeForge re-encrypt utility.
 4. **GitHub remains intake.** Requests for HashiCorp Vault as the n8n key store need a separate RFC.
 5. **Do not confuse this key with `N8N_PASSWORD`.** Stage 30 already covers that honesty gap.
 

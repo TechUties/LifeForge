@@ -13,7 +13,7 @@ Without lightweight tooling, maintainers spend more time triaging than building.
 
 ## Proposed solution
 
-Implement a practical "maintainer acceleration layer" around the website and suggestion process, using tools already present in TU-VM.
+Implement a practical "maintainer acceleration layer" around the website and suggestion process, using tools already present in LifeForge.
 
 This is not about introducing a heavy platform. It is about:
 
@@ -57,7 +57,7 @@ Ensure every suggestion is actionable and comparable.
 - Required sections present:
   - Problem
   - Proposed solution
-  - Reuse of existing TU-VM components
+  - Reuse of existing LifeForge components
   - Risks
   - Success metrics
 - Duplicate topic detection (keyword similarity against existing suggestions)
@@ -102,7 +102,7 @@ Avoid reinventing features that were already discussed.
   - list top 3 most related existing files when a new suggestion is added
 - Add a "related suggestions" section to each suggestion file.
 
-### TU-VM fit
+### LifeForge fit
 
 - Can be implemented with Python script + local file processing.
 - Optionally store embeddings in Qdrant for semantic lookup if needed later.
@@ -164,7 +164,7 @@ Lower first-contribution friction.
   - "How decisions are made?"
   - "What gets prioritized?"
 
-### TU-VM fit
+### LifeForge fit
 
 - Add as a website page under community section.
 - Reuse existing Nginx static content pattern.
@@ -203,7 +203,7 @@ AI output is advisory; final decisions remain maintainer-led and auditable.
 - Do not auto-close, auto-accept, or auto-rank suggestions without human review.
 - Show the source text used for summaries and duplicate hints.
 - Keep generated notes clearly marked as assistant output.
-- Prefer local TU-VM models for private issue excerpts or operator environment details.
+- Prefer local LifeForge models for private issue excerpts or operator environment details.
 
 ---
 
@@ -261,11 +261,11 @@ Add a small "Community suggestions delivered" subsection when relevant:
 
 If these checks are implemented, expose them through the existing command surface:
 
-- `./tu-vm.sh suggestions validate`
-- `./tu-vm.sh suggestions related <file>`
-- `./tu-vm.sh suggestions index`
-- `./tu-vm.sh docs check-links`
-- `./tu-vm.sh release-notes`
+- `./lifeforge.sh suggestions validate`
+- `./lifeforge.sh suggestions related <file>`
+- `./lifeforge.sh suggestions index`
+- `./lifeforge.sh docs check-links`
+- `./lifeforge.sh release-notes`
 
 Each command should have clear help text, non-interactive behavior, stable exit codes, and machine-readable output where useful.
 

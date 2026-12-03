@@ -33,13 +33,13 @@ When resolution fails, the fallback line is installed instead:
 cron_line="*/2 * * * * MINIO_SYNC_PASSWORD=\${MINIO_ROOT_PASSWORD:-minio123456} $SCRIPT_DIR/scripts/sync-openwebui-minio.sh >> /var/log/sync-openwebui-minio.log 2>&1"
 ```
 
-Checked on 2026-09-30 in `tu-vm.sh`:
+Checked on 2026-09-30 in `lifeforge.sh`:
 
 | Call site | What lands on disk |
 |---|---|
 | `start_services` after a healthy Tier 1 | A crontab entry whose environment assignment is the current MinIO root password, plus the same string in the start log |
 | Password could not be resolved | A crontab entry whose default is the insecure MinIO password. Cron does not load `.env`, so that default is what the job receives |
-| `./tu-vm.sh install-cron` | The same helper, which is the documented installer |
+| `./lifeforge.sh install-cron` | The same helper, which is the documented installer |
 
 `scripts/sync-openwebui-minio.sh` already loads `MINIO_ROOT_PASSWORD` from `.env` when `MINIO_SYNC_PASSWORD` is empty. The crontab assignment is not required for the job to authenticate. It copies the secret into a file operators back up, and `info` copies it into the start transcript.
 
@@ -51,7 +51,7 @@ The two-minute schedule and the host-network client are separate. The client tra
 |---|---|
 | `scripts/sync-openwebui-minio.sh` | Reads `.env` itself |
 | `ensure_sync_cron_job` / `install_cron_jobs` | Idempotent line replace for this script |
-| `./tu-vm.sh install-cron` | Operator command that should remain the installer |
+| `./lifeforge.sh install-cron` | Operator command that should remain the installer |
 | Stage 11 `host-cron-maintenance-contract.md` (expected sibling, open PR #37) | Idempotent install, disable path, and “do not commit real passwords” |
 | Stage 14 `openwebui-minio-sync-day2-contract.md` (expected sibling, open PR #40) | Sync playbook. It already says cron is opt-in and high-frequency sync is not a default |
 | Sibling `minio-mc-client-transport-contract.md` | How the job reaches MinIO once it runs |
@@ -79,7 +79,7 @@ Stop installing the sync cron from `start_services`. Keep `install-cron` as the 
 
 ### Rules
 
-1. **`start_services` does not install cron.** Operators who want the job run `./tu-vm.sh install-cron`, which Stage 11 already documents.
+1. **`start_services` does not install cron.** Operators who want the job run `./lifeforge.sh install-cron`, which Stage 11 already documents.
 2. **The script reads `.env`.** Do not pass `MINIO_SYNC_PASSWORD` from crontab. An operator who exports it in the shell for a manual run can still do that; the installed line does not.
 3. **No insecure default in the line.** If `.env` has no password, the script already exits with its existing error. Cron must not substitute the template password.
 4. **Idempotent replace stays.** `sed` still deletes older lines that mention `sync-openwebui-minio.sh`, including lines from previous versions that embedded a password, and installs one new line.
@@ -94,7 +94,7 @@ Stop installing the sync cron from `start_services`. Keep `install-cron` as the 
 2. Build the cron line without MINIO_SYNC_PASSWORD
 3. Delete the minio123456 fallback line
 4. info text does not include the password or the old crontab text
-5. ./tu-vm.sh install-cron once; crontab -l shows the script path and no password
+5. ./lifeforge.sh install-cron once; crontab -l shows the script path and no password
 6. Run start again; crontab still has one sync line and the password is absent
 7. A manual ./scripts/sync-openwebui-minio.sh still reads .env
 ```
@@ -111,13 +111,13 @@ Stop installing the sync cron from `start_services`. Keep `install-cron` as the 
 ## Rollout
 
 1. Publish this page under `suggestions/website/`.
-2. Change `tu-vm.sh` so start no longer calls the helper, and so the helper’s line has no password.
+2. Change `lifeforge.sh` so start no longer calls the helper, and so the helper’s line has no password.
 3. Operators who already ran start should run `install-cron` once after the change. The helper’s delete step removes the old password line. Until they do, the old line remains; the PR description should say that.
 
 ## Acceptance criteria
 
 - [ ] `start_services` does not call `ensure_sync_cron_job`.
-- [ ] `./tu-vm.sh install-cron` still installs one sync line.
+- [ ] `./lifeforge.sh install-cron` still installs one sync line.
 - [ ] That line does not contain `MINIO_SYNC_PASSWORD` or the insecure default password.
 - [ ] The helper does not print a resolved password or a previous cron line.
 - [ ] Re-running `install-cron` does not duplicate the line.

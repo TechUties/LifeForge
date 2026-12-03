@@ -29,7 +29,7 @@ Community suggestions then add a second reverse proxy “for debug” or rewrite
 This is distinct from:
 
 - Stage 12 `host-port-binding-contract.md` (53 / 80 / 443 on the host)
-- Stage 19 `compose-native-profiles-contract.md` (Tier 1/2 `profiles:` vs `tu-vm.sh` arrays)
+- Stage 19 `compose-native-profiles-contract.md` (Tier 1/2 `profiles:` vs `lifeforge.sh` arrays)
 - Stage 32 `nginx-server-name-domain-contract.md` (vhost `server_name` from `DOMAIN`)
 - Stage 30 `minio-root-user-env-contract.md` (MinIO identity, not ports)
 
@@ -40,7 +40,7 @@ This is distinct from:
 | `open-webui` / `minio` / `pihole` `ports:` | Always-on loopback publishes today |
 | Nginx vhosts | Canonical operator access |
 | Compose profiles (Stage 19 expected sibling) | Mechanism we can reuse, not a new orchestrator |
-| `tu-vm.sh` start / doctor | Can document `--debug-ports` or a profile flag |
+| `lifeforge.sh` start / doctor | Can document `--debug-ports` or a profile flag |
 
 Out of scope:
 
@@ -53,7 +53,7 @@ Out of scope:
 
 Make the four loopback mappings **opt-in**. Prefer one of these official Compose patterns (pick one; do not ship both):
 
-1. **Profile:** move the four mappings onto a `debug-ports` profile. Default `./tu-vm.sh start` does not enable it. Operators who need `mc` or a raw UI run `docker compose --profile debug-ports up -d` (or a thin `tu-vm.sh` flag that passes the profile).
+1. **Profile:** move the four mappings onto a `debug-ports` profile. Default `./lifeforge.sh start` does not enable it. Operators who need `mc` or a raw UI run `docker compose --profile debug-ports up -d` (or a thin `lifeforge.sh` flag that passes the profile).
 2. **Empty-port interpolation:** `ports: ["${OPENWEBUI_DEBUG_PUBLISH:-}8080:8080"]` is easy to get wrong. Prefer an explicit second compose fragment or profile over clever empty-string ports.
 
 Document that `mc`, rclone, and helper MinIO tooling already have a path through Nginx or an ephemeral `docker compose run` client. Do not keep 9000/9001 published “just in case”.
@@ -63,7 +63,7 @@ Document that `mc`, rclone, and helper MinIO tooling already have a path through
 | Lane | Where | Suggested change |
 |---|---|---|
 | Compose | `open-webui`, `minio`, `pihole` | Move loopback publishes behind `profiles: [debug-ports]` |
-| CLI | `tu-vm.sh` | Optional `--debug-ports` that enables the profile |
+| CLI | `lifeforge.sh` | Optional `--debug-ports` that enables the profile |
 | Docs | QUICK_REFERENCE + playbooks | Default is Nginx-only; debug ports are opt-in |
 
 ### Rules
@@ -77,7 +77,7 @@ Document that `mc`, rclone, and helper MinIO tooling already have a path through
 
 ```text
 1. Confirm default compose up does not publish 8080/9000/9001/8081
-2. Confirm --profile debug-ports (or tu-vm.sh flag) restores the four mappings on 127.0.0.1
+2. Confirm --profile debug-ports (or lifeforge.sh flag) restores the four mappings on 127.0.0.1
 3. Confirm 80/443/53 are unchanged
 4. Update QUICK_REFERENCE debug URLs to say they need the profile
 5. Do not add Traefik or host network_mode for this
@@ -99,7 +99,7 @@ Document that `mc`, rclone, and helper MinIO tooling already have a path through
 ## Acceptance criteria
 
 - [ ] Default start does not publish 8080, 9000, 9001, or 8081.
-- [ ] An explicit profile or `tu-vm.sh` flag restores 127.0.0.1 mappings.
+- [ ] An explicit profile or `lifeforge.sh` flag restores 127.0.0.1 mappings.
 - [ ] 53/80/443 behavior is unchanged (Stage 12).
 - [ ] No extra reverse-proxy service is added.
 

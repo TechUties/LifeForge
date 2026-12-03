@@ -117,7 +117,7 @@ Stage 54 owns the arithmetic (the cut runs before `quote()`, and the encoded val
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Metadata media type | Tika's existing `application/json` producer | A CSV parser in TU-VM |
+| Metadata media type | Tika's existing `application/json` producer | A CSV parser in LifeForge |
 | Text media type | The Accept header the text call already sets | A second Tika endpoint |
 | Header size | Stage 54 encoded-length rule | A new object store |
 | Failure mode | Store the text, warn on metadata | Retry forever because user metadata was too big |

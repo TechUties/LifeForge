@@ -21,7 +21,7 @@ Stage 22 covers **snapshots and compaction**. Stage 10 covers **volume disk pres
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `qdrant` | Official image, `qdrant_data`, 1G limit, no published 6333 |
-| Open WebUI / RAG | Creates collections; no TU-VM collection policy today |
+| Open WebUI / RAG | Creates collections; no LifeForge collection policy today |
 | Stage 22 `qdrant-snapshot-compaction-contract.md` (expected sibling) | Snapshot API and compaction playbooks |
 | Stage 8 `rag-knowledge-contribution-contract.md` (expected sibling) | What corpora may be loaded |
 | Stage 10 `disk-pressure-volume-ops-contract.md` (expected sibling) | Disk, not RAM |
@@ -45,7 +45,7 @@ Add an official Qdrant config (file or `QDRANT__*` env) that records on-disk sto
 | Config | `qdrant/config.yaml` bind-mount or `QDRANT__` env | Documented defaults in-repo |
 | Collections | Open WebUI / playbook | New collections use quantization when opted in |
 | Budget | existing 1G `deploy.resources` | Quantization is how we stay inside the cap |
-| CLI | optional `tu-vm.sh` note | `GET /collections` memory figures |
+| CLI | optional `lifeforge.sh` note | `GET /collections` memory figures |
 
 ### Rules
 

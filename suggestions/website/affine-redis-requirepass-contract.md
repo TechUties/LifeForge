@@ -57,7 +57,7 @@ Give `affine_redis` the same `--requirepass` shape and a dedicated env key.
 | Compose `affine_redis` | `command` | `--requirepass ${AFFINE_REDIS_PASSWORD:?…}` |
 | Compose `affine` / `affine_migration` | environment | Official AFFiNE Redis password env (verify current image docs; commonly `REDIS_SERVER_PASSWORD`) |
 | `env.example` | new key | `AFFINE_REDIS_PASSWORD=CHANGE_ME_SECURE_PASSWORD` |
-| `tu-vm.sh generate-secrets` | generator | Emit the new key like `AFFINE_DB_PASSWORD` |
+| `lifeforge.sh generate-secrets` | generator | Emit the new key like `AFFINE_DB_PASSWORD` |
 | Healthcheck | `affine_redis` | `redis-cli -a "$AFFINE_REDIS_PASSWORD" ping` (match platform Redis) |
 
 ### Rules

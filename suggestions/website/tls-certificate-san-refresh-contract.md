@@ -95,7 +95,7 @@ Keep one `openssl` invocation. Reissue when the names the operator already confi
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Issuer | `openssl req -x509` already called by `tu-vm.sh` | Certbot or a certificate controller |
+| Issuer | `openssl req -x509` already called by `lifeforge.sh` | Certbot or a certificate controller |
 | Address source | `HOST_IP` and `TAILSCALE_IP` already written before this function | A new discovery daemon |
 | Name check | `openssl x509 -ext subjectAltName` | A custom ASN.1 parser |
 | Edge | The existing default server | A second listener for bare IPs |

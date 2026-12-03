@@ -49,7 +49,7 @@ Publish a **PDF loader switch day-2 contract** with explicit decision and verifi
 
 ### Rules
 
-1. **Prefer the script over hand-editing.** Documented loader changes go through `switch-pdf-loader.sh` (or a future `tu-vm.sh` thin wrapper).
+1. **Prefer the script over hand-editing.** Documented loader changes go through `switch-pdf-loader.sh` (or a future `lifeforge.sh` thin wrapper).
 2. **Diagnose layer first.** Confirm sync + MinIO + processor health before switching engines.
 3. **Prove with tiny public PDFs.** Use Stage 13 `pdf-test` / status tools; never upload private corpora to “try switches” in shared logs.
 4. **Name the trade-offs.** Community docs should say Tika (heavier/general) vs PyMuPDF (lighter/limited) in plain language.
@@ -61,11 +61,11 @@ Publish a **PDF loader switch day-2 contract** with explicit decision and verifi
 
 ```text
 #playbook-pdf-loader
-1. ./tu-vm.sh pdf-status          # or equivalent Stage 13 tools
+1. ./lifeforge.sh pdf-status          # or equivalent Stage 13 tools
 2. ./scripts/sync-openwebui-minio.sh   # if uploads may be unsynced
 3. ./scripts/switch-pdf-loader.sh tika|pymupdf
-4. ./tu-vm.sh pdf-test            # tiny public-domain sample
-5. ./tu-vm.sh pdf-logs            # confirm engine path on failure
+4. ./lifeforge.sh pdf-test            # tiny public-domain sample
+5. ./lifeforge.sh pdf-logs            # confirm engine path on failure
 ```
 
 ### Framework reuse
@@ -82,7 +82,7 @@ Publish a **PDF loader switch day-2 contract** with explicit decision and verifi
 1. Publish this page under `suggestions/website/`.
 2. Add `#playbook-pdf-loader` when docs polish lands (Stage 10 already anticipated this anchor).
 3. Cross-link Stage 13 PDF day-2 and Stage 14 sync pages.
-4. Prefer **code** a thin `tu-vm.sh pdf-loader` wrapper for discoverability (Stage 14 CLI contract).
+4. Prefer **code** a thin `lifeforge.sh pdf-loader` wrapper for discoverability (Stage 14 CLI contract).
 
 ## Acceptance criteria
 

@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-TU-VM already ships optional AI orchestration pieces (`mcp-gateway/`, `langgraph-supervisor/`) plus MCP tool images. Historical tooling suggestions propose new agent frameworks, unmanaged tool runners, or dashboard-embedded automation that bypasses existing guards. Community contributors need a **reuse-first contract** for safe pipeline changes that fits LAN-first private AI.
+LifeForge already ships optional AI orchestration pieces (`mcp-gateway/`, `langgraph-supervisor/`) plus MCP tool images. Historical tooling suggestions propose new agent frameworks, unmanaged tool runners, or dashboard-embedded automation that bypasses existing guards. Community contributors need a **reuse-first contract** for safe pipeline changes that fits LAN-first private AI.
 
 ## Existing scan (reuse first)
 

@@ -10,7 +10,7 @@
 Reduce repeated maintainer work while keeping review decisions human,
 explainable, and reversible.
 
-TU-VM already has Issue Forms, pull request templates, pre-commit, Lychee,
+LifeForge already has Issue Forms, pull request templates, pre-commit, Lychee,
 Release Drafter, Dependabot, smoke checks, and a canonical operator CLI. The
 tooling plan should extend those assets instead of adding a bot platform or a
 second task runner.
@@ -19,7 +19,7 @@ second task runner.
 
 1. Prefer a maintained ecosystem tool for generic Markdown, YAML, links,
    accessibility, and dependency updates.
-2. Write repository code only for TU-VM-specific metadata and index generation.
+2. Write repository code only for LifeForge-specific metadata and index generation.
 3. Run the same checks locally and in CI.
 4. Make generation deterministic and review generated changes.
 5. Start advisory automation as non-blocking; enforce it only after existing
@@ -46,19 +46,19 @@ site build provide the first useful gate; prose and browser checks can follow.
 
 ## One contributor entrypoint
 
-Extend the existing `tu-vm.sh` interface rather than requiring contributors to
+Extend the existing `lifeforge.sh` interface rather than requiring contributors to
 learn `make`, `just`, package-manager scripts, and raw tool commands.
 
 Suggested commands:
 
 ```text
-./tu-vm.sh docs setup       # install pinned development dependencies
-./tu-vm.sh docs serve       # local preview with file watching
-./tu-vm.sh docs check       # metadata, Markdown, links, and static build
-./tu-vm.sh docs build       # reproducible production output
-./tu-vm.sh suggestions list --status triaged
-./tu-vm.sh suggestions check [paths...]
-./tu-vm.sh suggestions index --check
+./lifeforge.sh docs setup       # install pinned development dependencies
+./lifeforge.sh docs serve       # local preview with file watching
+./lifeforge.sh docs check       # metadata, Markdown, links, and static build
+./lifeforge.sh docs build       # reproducible production output
+./lifeforge.sh suggestions list --status triaged
+./lifeforge.sh suggestions check [paths...]
+./lifeforge.sh suggestions index --check
 ```
 
 Each command should be non-interactive by default, return a meaningful exit
@@ -90,7 +90,7 @@ Do not infer missing metadata or rewrite contributor files during validation.
 
 ## Deterministic website generation
 
-A small TU-VM-specific generator may create:
+A small LifeForge-specific generator may create:
 
 - status board data and Markdown;
 - decision and archive indexes;
@@ -189,7 +189,7 @@ maintainer subscribes.
 | Risk | Mitigation |
 |---|---|
 | Existing files fail a new schema | Normalize canonical records first; validate changed files before enforcing all files |
-| Toolchain becomes hard to install | Pin dependencies and wrap them with `tu-vm.sh docs setup` |
+| Toolchain becomes hard to install | Pin dependencies and wrap them with `lifeforge.sh docs setup` |
 | CI becomes slow | Separate changed-file and full-site lanes; cache by lockfile |
 | Duplicate matcher produces false positives | Suggestions only; human makes merge/close decision |
 | Generated indexes drift | Deterministic generator and `--check` mode |

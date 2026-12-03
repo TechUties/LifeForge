@@ -14,13 +14,13 @@ impact: high
 
 Day-to-day contributor friction is still dominated by host setup: Docker permissions, Python tooling, Compose validation, and “which script do I run first?” Folklore spreads across issues even though the repository already ships `doctor`, `check-config`, `smoke-test`, and `pre-push-check`. Historical suggestions repeatedly asked for environment consistency; Stage 2 persona paths describe *who* arrives, but not a reusable *workspace framework*.
 
-Without a published Dev Container contract, contributors reinvent bootstrap scripts per OS, or propose heavyweight custom installers that fight TU-VM’s Compose-first model.
+Without a published Dev Container contract, contributors reinvent bootstrap scripts per OS, or propose heavyweight custom installers that fight LifeForge’s Compose-first model.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh doctor` / `scripts/doctor.sh` | Environment and runtime diagnostics |
+| `./lifeforge.sh doctor` / `scripts/doctor.sh` | Environment and runtime diagnostics |
 | `scripts/check-config.sh`, `smoke-test.sh`, `pre-push-check.sh` | Contributor validation path |
 | `env.example` | Safe template for local `.env` |
 | `.pre-commit-config.yaml` | Optional local hygiene |
@@ -33,7 +33,7 @@ Out of scope:
 - Replacing Docker Compose with a custom orchestrator inside the container
 - Shipping production secrets or TLS material in the Dev Container image
 - Requiring Codespaces for maintainers who already have a working host
-- Building a TU-VM-specific IDE plugin as a prerequisite
+- Building a LifeForge-specific IDE plugin as a prerequisite
 
 ## Proposal
 
@@ -76,7 +76,7 @@ Adopt the **Dev Containers** specification (VS Code Dev Containers / GitHub Code
 3. Print a short “first commands” banner:
 
 ```bash
-./tu-vm.sh doctor
+./lifeforge.sh doctor
 ./scripts/check-config.sh
 ./scripts/pre-push-check.sh
 ```
@@ -113,7 +113,7 @@ Document both; default the checked-in config to DinD for portability, with a sho
 | Need | Prefer | Avoid |
 |---|---|---|
 | Workspace standard | Dev Containers / Codespaces | Custom `install-all.sh` per distro |
-| Validation | Existing `tu-vm.sh` + `scripts/` | Parallel bootstrap CLIs |
+| Validation | Existing `lifeforge.sh` + `scripts/` | Parallel bootstrap CLIs |
 | Editor tooling | Published VS Code extensions | Forked IDE distributions |
 | Secrets | Contributor-local `.env` from `env.example` | Image-baked credentials |
 

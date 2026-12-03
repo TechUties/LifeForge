@@ -33,7 +33,7 @@ Stage 13 is the general healthcheck contribution contract. Stage 25 is Tika `/ti
 | `n8n_mcp` / `mcp_gateway` env `N8N_INTERNAL_URL` | Dependents |
 | Stage 13 `compose-healthcheck-contribution-contract.md` (expected sibling) | Honest probe rules |
 | Stage 24 `compose-depends-on-health-contract.md` (expected sibling) | `service_healthy` when a probe exists |
-| Dashboard / `tu-vm.sh start-service n8n` | How n8n is started |
+| Dashboard / `lifeforge.sh start-service n8n` | How n8n is started |
 
 Out of scope:
 
@@ -79,14 +79,14 @@ Uncomment and keep the existing `/healthz` test. Add a `start_period` so first b
 | Need | Prefer | Avoid |
 |---|---|---|
 | Liveness | Official n8n `/healthz` | Helper scrape or a watchdog container |
-| Start order | Compose `service_healthy` | Sleep loops in `tu-vm.sh` |
+| Start order | Compose `service_healthy` | Sleep loops in `lifeforge.sh` |
 | Energy | 60s interval + start_period | 5s polls while n8n is stopped |
 
 ## Rollout
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: uncomment + `depends_on` in one PR.
-3. If n8n is stopped, dependents must stay stopped (dashboard / `tu-vm.sh` already behave this way).
+3. If n8n is stopped, dependents must stay stopped (dashboard / `lifeforge.sh` already behave this way).
 
 ## Acceptance criteria
 

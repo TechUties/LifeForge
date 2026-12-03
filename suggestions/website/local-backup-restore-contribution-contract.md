@@ -1,6 +1,6 @@
 ---
 title: Local Backup/Restore Contribution Contract
-description: Constructional contract for community changes to tu-vm.sh backup and restore—reuse the existing archive format and rotation instead of a second backup product.
+description: Constructional contract for community changes to lifeforge.sh backup and restore—reuse the existing archive format and rotation instead of a second backup product.
 last_updated: 2026-08-13
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh backup` and `restore` are the local reliability path: copy config (including `.env`), selected Docker volumes, Postgres dump, Pi-hole/Open WebUI/n8n snippets, then `tar czf` under `backups/`. Rotation currently **keeps only the latest** archive. Ollama model volumes are excluded on purpose. Several volumes (AFFiNE, MCP memory, Qdrant in some layouts, compose project prefix) are easy to miss.
+`./lifeforge.sh backup` and `restore` are the local reliability path: copy config (including `.env`), selected Docker volumes, Postgres dump, Pi-hole/Open WebUI/n8n snippets, then `tar czf` under `backups/`. Rotation currently **keeps only the latest** archive. Ollama model volumes are excluded on purpose. Several volumes (AFFiNE, MCP memory, Qdrant in some layouts, compose project prefix) are easy to miss.
 
 Stage 6 describes a **community drill cadence**. Stage 9 describes **optional rclone offsite**. Contributors still need a **format and hygiene contract** so PRs do not invent restic/borg as a prerequisite, print `.env` into logs, or silently disable rotation.
 
@@ -20,7 +20,7 @@ Stage 6 describes a **community drill cadence**. Stage 9 describes **optional rc
 
 | Asset | Role |
 |---|---|
-| `create_backup()` / `restore_backup()` in `tu-vm.sh` | Local archive create/restore |
+| `create_backup()` / `restore_backup()` in `lifeforge.sh` | Local archive create/restore |
 | `BACKUP_DIR=backups` | On-disk location (gitignored) |
 | Volume loop (`docker_postgres_data`, …) | Named volume tarballs |
 | `pg_dump` via `postgres` service | Logical DB backup |
@@ -86,7 +86,7 @@ Publish a **local backup/restore contribution contract** for PRs that change wha
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Local snapshot | `tu-vm.sh backup` | Second backup CLI |
+| Local snapshot | `lifeforge.sh backup` | Second backup CLI |
 | Restore proof | Stage 6 drill | Untested “we tar’d something” |
 | Offsite | Stage 9 rclone | Ad-hoc `curl` to random hosts |
 | Secrets | Stage 8 rotation + archive hygiene | Committing `backups/*.tar.gz` |
@@ -107,7 +107,7 @@ Publish a **local backup/restore contribution contract** for PRs that change wha
 
 ## Rollback
 
-Revert `tu-vm.sh`/docs independently. Prior backup set and rotation return. Docs-only publication needs no runtime rollback.
+Revert `lifeforge.sh`/docs independently. Prior backup set and rotation return. Docs-only publication needs no runtime rollback.
 
 ## Success metrics
 

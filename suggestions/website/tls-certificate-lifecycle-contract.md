@@ -18,7 +18,7 @@ HTTPS for the Nginx control plane depends on `ssl/nginx.crt` and `ssl/nginx.key`
 
 | Asset | Role |
 |---|---|
-| `generate_ssl_certificates()` in `tu-vm.sh` | Self-signed cert creation on start |
+| `generate_ssl_certificates()` in `lifeforge.sh` | Self-signed cert creation on start |
 | `ssl/nginx.crt` / `ssl/nginx.key` | Runtime material (local, not committed) |
 | Nginx TLS config in `nginx/conf.d/default.conf` | Cipher and vhost binding |
 | Stage 5 `control-plane-contribution-contract.md` (expected sibling) | Allowlist / control-plane security |
@@ -41,7 +41,7 @@ Publish a **TLS certificate lifecycle contract** with explicit operator modes.
 
 | Mode | Who | Behavior |
 |---|---|---|
-| **Self-signed (default)** | Most LAN operators | `tu-vm.sh` generates long-lived self-signed certs; browsers warn; document trust import |
+| **Self-signed (default)** | Most LAN operators | `lifeforge.sh` generates long-lived self-signed certs; browsers warn; document trust import |
 | **Private CA** | Homelab with internal CA | Replace `ssl/` files with CA-signed cert/key; keep key permissions tight |
 | **Public CA / ACME** | Intentionally exposed hosts only | Optional documented path; never the silent default; requires Decision Log if changing product defaults |
 
@@ -62,7 +62,7 @@ Publish a **TLS certificate lifecycle contract** with explicit operator modes.
 1. Identify mode (self-signed / private CA / public CA)
 2. Backup existing ssl/nginx.crt and ssl/nginx.key to an operator-local safe path
 3. Install replacement files with correct permissions
-4. Restart or reload nginx via tu-vm.sh / compose
+4. Restart or reload nginx via lifeforge.sh / compose
 5. Verify https://<host>/ with expected certificate fingerprint
 ```
 

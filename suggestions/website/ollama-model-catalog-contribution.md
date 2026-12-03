@@ -30,9 +30,9 @@ Ollama is already a Tier 2 inference engine in Compose. Community threads and hi
 Out of scope:
 
 - Hosting model weights in this git repository
-- Building a TU-VM-specific model registry or paid marketplace
+- Building a LifeForge-specific model registry or paid marketplace
 - Making Ollama Tier 1 / always-on
-- Auto-pulling large models during `./tu-vm.sh start` without explicit consent
+- Auto-pulling large models during `./lifeforge.sh start` without explicit consent
 
 ## Proposal
 
@@ -57,7 +57,7 @@ models/
 | `personas` | no | `researcher`, `coder`, … |
 | `quantization` | no | Human hint only |
 | `license_notes` | yes | Short redistribution/use caution |
-| `verified_on` | no | TU-VM version or date smoke-tested |
+| `verified_on` | no | LifeForge version or date smoke-tested |
 
 ### Contribution rules
 

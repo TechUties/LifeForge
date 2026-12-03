@@ -14,7 +14,7 @@ impact: high
 
 Official Open WebUI hardening documents `ENABLE_CODE_EXECUTION` as default `true`. That flag turns on **in-chat code-block run buttons**. The default engine is legacy `pyodide` (browser/WebAssembly). A `jupyter` engine is also documented and has direct server-side access if enabled.
 
-TU-VM is a shared LAN community stack. Unreviewed run buttons invite “just execute this snippet” workflows that bypass playbooks, MCP Gateway, and LangGraph write guards. Compose does not set the flag today.
+LifeForge is a shared LAN community stack. Unreviewed run buttons invite “just execute this snippet” workflows that bypass playbooks, MCP Gateway, and LangGraph write guards. Compose does not set the flag today.
 
 This is a PersistentConfig key. Without Stage 36 `ENABLE_PERSISTENT_CONFIG=false` **code**, an Admin UI click can silently re-enable execution after a Git-reviewed disable.
 

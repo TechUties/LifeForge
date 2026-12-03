@@ -77,7 +77,7 @@ Keep the unix-socket client. Make the stop request's wait shorter than the clien
 1. **The client waits longer than `t`.** If `t` is 8, the POST timeout is at least 15 seconds so the 204 can arrive.
 2. **Pass `t` explicitly.** Do not depend on the Engine default staying at 10 while the client stays at 5.
 3. **GETs stay short.** `docker_get` for inspect and `/containers/json` can keep a few-second timeout. Only the start and stop POSTs need the longer budget.
-4. **Do not shell out.** `./tu-vm.sh stop-service` remains the Compose path. The dashboard handler stays on the Engine API it already uses, except where Stage 50 replaces the AFFiNE start command.
+4. **Do not shell out.** `./lifeforge.sh stop-service` remains the Compose path. The dashboard handler stays on the Engine API it already uses, except where Stage 50 replaces the AFFiNE start command.
 5. **Do not widen the allowlist.** Timeout changes apply only to names `control_service` already accepts.
 6. **A timeout is still an error.** Returning 200 because the request was sent is how a later refresh lies about state. The dashboard poll after a real 204 is the success path.
 
@@ -98,7 +98,7 @@ Keep the unix-socket client. Make the stop request's wait shorter than the clien
 |---|---|---|
 | Stop | Engine `POST /containers/{id}/stop?t=` | `subprocess` `docker stop` |
 | Start | Same client, longer POST budget | A new controller |
-| Operator CLI | `./tu-vm.sh stop-service` | Duplicating that shell path inside Flask |
+| Operator CLI | `./lifeforge.sh stop-service` | Duplicating that shell path inside Flask |
 | Failure | Existing dashboard `Failed:` toast | Reporting success on timeout |
 
 ## Acceptance criteria

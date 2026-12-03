@@ -6,15 +6,15 @@ Improve day-to-day contributor productivity with practical tooling that fits the
 
 ## High-impact tooling suggestions
 
-## 1) Community CLI layer on top of `tu-vm.sh`
+## 1) Community CLI layer on top of `lifeforge.sh`
 
 Add namespaced commands for contributor workflows:
 
-- `./tu-vm.sh community list-modules`
-- `./tu-vm.sh community enable <module>`
-- `./tu-vm.sh community disable <module>`
-- `./tu-vm.sh community doctor`
-- `./tu-vm.sh community scaffold <module-name>`
+- `./lifeforge.sh community list-modules`
+- `./lifeforge.sh community enable <module>`
+- `./lifeforge.sh community disable <module>`
+- `./lifeforge.sh community doctor`
+- `./lifeforge.sh community scaffold <module-name>`
 
 Why this helps:
 
@@ -49,7 +49,7 @@ Introduce lightweight local checks:
 Recommended command:
 
 ```bash
-./tu-vm.sh community doctor
+./lifeforge.sh community doctor
 ```
 
 ## 4) Reusable task automation

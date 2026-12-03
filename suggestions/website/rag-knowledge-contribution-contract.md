@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Community members want to share runbooks, architecture notes, and curated datasets with local RAG (Open WebUI + Qdrant) without uploading private data to third-party doc hosts. Historical suggestions reinvent “knowledge bases” or external wikis. TU-VM already has MinIO, Tika, the MinIO processor, Qdrant, and Open WebUI—the missing piece is a **website contract** for how community knowledge packs are shaped, reviewed, and installed.
+Community members want to share runbooks, architecture notes, and curated datasets with local RAG (Open WebUI + Qdrant) without uploading private data to third-party doc hosts. Historical suggestions reinvent “knowledge bases” or external wikis. LifeForge already has MinIO, Tika, the MinIO processor, Qdrant, and Open WebUI—the missing piece is a **website contract** for how community knowledge packs are shaped, reviewed, and installed.
 
 ## Existing scan (reuse first)
 

@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-TU-VM’s LAN-first posture depends on nginx allowlisting and helper control endpoints that must fail closed for unauthenticated callers. Community contributors regularly propose dashboard UX, status cards, and automation hooks that accidentally widen control-plane exposure. Historical suggestions sometimes waved at “admin auth on the dashboard” without a concrete allowlist contract. Day-to-day community velocity is unsafe without a published, reusable checklist that every control-plane PR must satisfy.
+LifeForge’s LAN-first posture depends on nginx allowlisting and helper control endpoints that must fail closed for unauthenticated callers. Community contributors regularly propose dashboard UX, status cards, and automation hooks that accidentally widen control-plane exposure. Historical suggestions sometimes waved at “admin auth on the dashboard” without a concrete allowlist contract. Day-to-day community velocity is unsafe without a published, reusable checklist that every control-plane PR must satisfy.
 
 ## Existing scan (reuse first)
 

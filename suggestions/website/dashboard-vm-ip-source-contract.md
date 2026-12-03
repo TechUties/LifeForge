@@ -1,6 +1,6 @@
 ---
 title: Dashboard VM IP Source Contract
-description: Constructional contract so the landing KPI shows the host HOST_IP already detected by tu-vm.sh, and the helper does not discover an address by dialing 8.8.8.8.
+description: Constructional contract so the landing KPI shows the host HOST_IP already detected by lifeforge.sh, and the helper does not discover an address by dialing 8.8.8.8.
 last_updated: 2026-09-29
 owner: maintainers
 status: proposed
@@ -28,7 +28,7 @@ Compose passes `HOST_IP=${HOST_IP}`. When `.env` has no `HOST_IP`, the variable 
 if (full.vm_ip) document.getElementById('kpi-vm').textContent = full.vm_ip;
 ```
 
-`tu-vm.sh` already detects a host address and writes `HOST_IP` before normal starts. The helper does not need a second detector, and the detector it has cannot see the host’s LAN address from this network namespace.
+`lifeforge.sh` already detects a host address and writes `HOST_IP` before normal starts. The helper does not need a second detector, and the detector it has cannot see the host’s LAN address from this network namespace.
 
 Checked on 2026-09-29 in `helper/uploader.py` (`get_vm_ip`, `status`), `nginx/html/index.html` (KPI assignment), and `docker-compose.yml` (`helper_index` network and `HOST_IP`).
 
@@ -38,7 +38,7 @@ Stage 44 owns load, memory, disk, and battery, including the fact that those rea
 
 | Asset | Role |
 |---|---|
-| `tu-vm.sh` HOST_IP detection | Host-side address already written to `.env` |
+| `lifeforge.sh` HOST_IP detection | Host-side address already written to `.env` |
 | Compose `HOST_IP=${HOST_IP}` | The only address the helper should display |
 | `fixtures/status-full-contract.json` and `scripts/validate_status_full_contract.py` | `vm_ip` is a string field. Empty string still satisfies the type |
 | Landing KPI `kpi-vm` | Displays whatever `/status` returns |
@@ -89,7 +89,7 @@ Show the host-provided `HOST_IP` or show nothing. Delete the UDP fallback.
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| LAN address | `HOST_IP` from `tu-vm.sh` | UDP connect to a public resolver |
+| LAN address | `HOST_IP` from `lifeforge.sh` | UDP connect to a public resolver |
 | Empty state | Existing KPI element with static text | A second status service |
 | Shape check | `scripts/validate_status_full_contract.py` | A new schema package |
 
@@ -114,5 +114,5 @@ Restore `get_vm_ip` and recreate the helper container. Docs-only publication nee
 
 ## Success metrics
 
-- The VM KPI matches the address `tu-vm.sh` stored, which is the address printed in the CLI banner.
+- The VM KPI matches the address `lifeforge.sh` stored, which is the address printed in the CLI banner.
 - An air-gapped helper start does not depend on a route to a public resolver to render the landing page.

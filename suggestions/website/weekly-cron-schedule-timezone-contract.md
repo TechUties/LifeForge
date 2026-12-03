@@ -29,7 +29,7 @@ This host's `/etc/timezone` is `Etc/UTC`. On Sunday 2026-11-08:
 | 03:30 Europe/Zurich | 02:30 UTC |
 | 03:30 UTC, which is what `30 3 * * 0` matches here | 04:30 CET |
 
-The shell prefix still changes `date` inside `weekly-stack-update.sh`. It does not move the start. A UTC host therefore runs the full `tu-vm.sh update` an hour later than the comment in winter, and two hours later during CEST.
+The shell prefix still changes `date` inside `weekly-stack-update.sh`. It does not move the start. A UTC host therefore runs the full `lifeforge.sh update` an hour later than the comment in winter, and two hours later during CEST.
 
 Replayed on 2026-11-04 by building the same string the function builds and splitting fields. The cron daemon was not installed and no crontab was written. `apt-get upgrade` was not run. `.env` was not created.
 
@@ -39,7 +39,7 @@ Replayed on 2026-11-04 by building the same string the function builds and split
 |---|---|
 | `ensure_weekly_update_cron_job` | The only installer for this line |
 | `TU_VM_WEEKLY_UPDATE_TZ` | Defaults to `Europe/Zurich`. Keep the name |
-| `scripts/weekly-stack-update.sh` | Lock, log, and `tu-vm.sh update`. Leave the body |
+| `scripts/weekly-stack-update.sh` | Lock, log, and `lifeforge.sh update`. Leave the body |
 | Debian `crontab(5)` LIMITATIONS | Child `date` test for a zone the daemon does not schedule in |
 | Stage 17 `weekly-stack-update-contribution-contract.md` (open PR #43) | What the weekly script is allowed to do. Unchanged here |
 | Stage 23 `host-timezone-ntp-contract.md` (open PR #49) | One timezone name for containers and host NTP. Unchanged here |
@@ -70,7 +70,7 @@ On a UTC host in November the guard is true at 02:30 UTC. In July it is true at 
 |---|---|---|
 | Schedule | `ensure_weekly_update_cron_job` | Hour `*`, minute `30`, Sunday, then a `date` guard in `TU_VM_WEEKLY_UPDATE_TZ` |
 | Zone name | `TU_VM_WEEKLY_UPDATE_TZ` | Keep the default `Europe/Zurich` |
-| Job body | `scripts/weekly-stack-update.sh` | Leave lock, log, and `tu-vm.sh update` |
+| Job body | `scripts/weekly-stack-update.sh` | Leave lock, log, and `lifeforge.sh update` |
 | Comment | The comment above the function | State that the daemon zone is the host zone and the guard selects Zurich |
 | Other jobs | Daily checkup and MinIO sync lines | Leave their schedules |
 
@@ -99,7 +99,7 @@ On a UTC host in November the guard is true at 02:30 UTC. In July it is true at 
 |---|---|---|
 | When to run | Debian cron child `date` test | `CRON_TZ`, cronie, or a new scheduler |
 | Zone name | `TU_VM_WEEKLY_UPDATE_TZ` | A second variable for the same Sunday job |
-| What runs | `scripts/weekly-stack-update.sh` | A copy of `tu-vm.sh update` inside the crontab |
+| What runs | `scripts/weekly-stack-update.sh` | A copy of `lifeforge.sh update` inside the crontab |
 | Host clock | `/etc/localtime`, already what this cron uses | A time-server container |
 
 ### Acceptance check

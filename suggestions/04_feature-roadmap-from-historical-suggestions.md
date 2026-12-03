@@ -6,7 +6,7 @@ It intentionally reuses:
 - `CHANGELOG.md` planned ideas
 - Existing helper API (`helper/uploader.py`)
 - Existing landing dashboard (`nginx/html/index.html`)
-- Existing operations script (`tu-vm.sh`)
+- Existing operations script (`lifeforge.sh`)
 - Existing monitoring stack (`monitoring/`, daily-checkup flow)
 
 ---
@@ -36,8 +36,8 @@ Allow users and contributors to switch system behavior by profile instead of man
 - **Full Stack**: All services enabled.
 
 ### Implementation approach
-1. Add profile definitions to script-managed config (`scripts/profiles/*.env` or structured shell arrays in `tu-vm.sh`).
-2. Add `./tu-vm.sh profile <name>` command.
+1. Add profile definitions to script-managed config (`scripts/profiles/*.env` or structured shell arrays in `lifeforge.sh`).
+2. Add `./lifeforge.sh profile <name>` command.
 3. Expose profile operations through helper API:
    - `POST /control/profile/<name>/apply`
    - `GET /status/profile`
@@ -65,7 +65,7 @@ Surface battery and power context in dashboard and automation decisions.
 3. Add rule hooks:
    - when battery < configurable threshold, suggest or trigger profile change.
 4. Add command:
-   - `./tu-vm.sh battery-status`
+   - `./lifeforge.sh battery-status`
 
 ### Community value
 - Makes laptop and mobile VM operation first-class.
@@ -136,7 +136,7 @@ Add simple trends that inform optimization and community discussions.
 Minimize startup friction and boot-time resource spikes.
 
 ### Implementation approach
-1. Add startup planner in `tu-vm.sh`:
+1. Add startup planner in `lifeforge.sh`:
    - detect last successful profile
    - infer likely use mode from recent history
 2. Add staged startup:

@@ -1,6 +1,6 @@
 # Tooling and Operations Suggestions
 
-This document proposes practical tools and automation patterns that make day-to-day work easier while staying aligned with the existing TechUties VM architecture.
+This document proposes practical tools and automation patterns that make day-to-day work easier while staying aligned with the existing LifeForge architecture.
 
 ## 1) Suggestion management tooling
 

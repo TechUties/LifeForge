@@ -20,7 +20,7 @@ Operators need a repeatable path to refresh pinned Compose digests without ad-ho
 |---|---|
 | `scripts/safe-update.sh` | `--check` / `--apply` / `--rollback` for pinned image digests |
 | `scripts/weekly-stack-update.sh` | Cron-friendly wrapper around the same path |
-| `tu-vm.sh` | Operator verbs that should stay thin wrappers |
+| `lifeforge.sh` | Operator verbs that should stay thin wrappers |
 | Stage 8 `image-update-channel-policy.md` (expected sibling) | Channel / pin / rollback policy language |
 | Stage 8 `smart-startup-optimization.md` (expected sibling) | `--plan` style rehearsal patterns |
 | Stage 11 `host-cron-maintenance-contract.md` (expected sibling) | Cron install/remove hygiene |
@@ -47,7 +47,7 @@ Publish a **safe-update contribution contract** for community PRs that touch upd
 | Apply path | `--apply` | Backup of `docker-compose.yml`, restart notes, failure → rollback guidance |
 | Rollback | `--rollback` | Restores last backup; docs say when it is insufficient |
 | Cron wrapper | `weekly-stack-update.sh` / host cron | Opt-in; defaults to check-friendly posture |
-| Docs | playbooks / README | Same verb names as `tu-vm.sh help` |
+| Docs | playbooks / README | Same verb names as `lifeforge.sh help` |
 
 ### Rules
 
@@ -65,7 +65,7 @@ Publish a **safe-update contribution contract** for community PRs that touch upd
 ```text
 1. Identify lane: pin map vs check UX vs cron wrapper vs docs
 2. bash -n scripts/safe-update.sh scripts/weekly-stack-update.sh
-3. ./scripts/safe-update.sh --check   # or tu-vm.sh equivalent
+3. ./scripts/safe-update.sh --check   # or lifeforge.sh equivalent
 4. Confirm backup path documented for --apply
 5. No registry tokens or .env values in sample output
 6. Playbook / README verb parity
@@ -77,7 +77,7 @@ Publish a **safe-update contribution contract** for community PRs that touch upd
 |---|---|---|
 | Update policy | Stage 8 image-update-channel language | Ad-hoc digest edits in random PRs |
 | Implementation | `safe-update.sh` + weekly wrapper | Second updater binary |
-| Operator UX | `tu-vm.sh` thin verbs | Hidden cron-only apply |
+| Operator UX | `lifeforge.sh` thin verbs | Hidden cron-only apply |
 | Safety | backup + `--rollback` | Unattended latest-tag pulls |
 
 ## Rollout

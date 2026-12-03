@@ -75,7 +75,7 @@ Required sections:
 
 - **Problem statement**: what pain exists today?
 - **Historical overlap**: what prior files, issues, or roadmap items were checked?
-- **Existing solutions scan**: which frameworks, GitHub features, scripts, or TU-VM components can be reused?
+- **Existing solutions scan**: which frameworks, GitHub features, scripts, or LifeForge components can be reused?
 - **Proposed solution**: what exactly changes?
 - **Trade-offs**: what do we gain and lose?
 - **Security and operations impact**: what can break or become riskier?
@@ -96,7 +96,7 @@ Required sections:
 
 - Review subsystem-specific changes.
 - Suggested domains:
-  - `cli`: `tu-vm.sh`
+  - `cli`: `lifeforge.sh`
   - `compose`: `docker-compose.yml`
   - `nginx`: dashboard, proxying, access boundaries
   - `helper`: `helper/uploader.py` and status/control contracts

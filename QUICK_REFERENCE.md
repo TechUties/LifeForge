@@ -1,51 +1,51 @@
-# TechUties VM - Quick Reference
+# LifeForge - Quick Reference
 
 ## 🚀 Essential Commands
 
 ### Start Everything
 ```bash
-./tu-vm.sh start
+./lifeforge.sh start
 ```
 
 ### Enable Secure Access
 ```bash
-sudo ./tu-vm.sh secure
+sudo ./lifeforge.sh secure
 ```
 
 ### Check Status
 ```bash
-./tu-vm.sh status
+./lifeforge.sh status
 ```
 
 ## 🔒 Security Levels
 
 | Command | Security | Use Case |
 |---------|----------|----------|
-| `sudo ./tu-vm.sh secure` | 🔒 Secure | Daily usage |
-| `sudo ./tu-vm.sh public` | 🔓 Internet | Testing |
-| `sudo ./tu-vm.sh lock` | 🚫 None | Maintenance |
+| `sudo ./lifeforge.sh secure` | 🔒 Secure | Daily usage |
+| `sudo ./lifeforge.sh public` | 🔓 Internet | Testing |
+| `sudo ./lifeforge.sh lock` | 🚫 None | Maintenance |
 
 ## 📋 All Commands
 
 ### Basic
-- `./tu-vm.sh start` - Start services
-- `./tu-vm.sh stop` - Stop services
-- `./tu-vm.sh restart` - Restart services
-- `./tu-vm.sh status` - Show status
+- `./lifeforge.sh start` - Start services
+- `./lifeforge.sh stop` - Stop services
+- `./lifeforge.sh restart` - Restart services
+- `./lifeforge.sh status` - Show status
 
 ### Security
-- `sudo ./tu-vm.sh secure` - Secure access
-- `sudo ./tu-vm.sh public` - Public access
-- `sudo ./tu-vm.sh lock` - Block all access
+- `sudo ./lifeforge.sh secure` - Secure access
+- `sudo ./lifeforge.sh public` - Public access
+- `sudo ./lifeforge.sh lock` - Block all access
 
 ### Maintenance
-- `sudo ./tu-vm.sh update` - Update system
-- `./tu-vm.sh backup` - Create backup
-- `sudo ./tu-vm.sh restore file.tar.gz` - Restore backup
+- `sudo ./lifeforge.sh update` - Update system
+- `./lifeforge.sh backup` - Create backup
+- `sudo ./lifeforge.sh restore file.tar.gz` - Restore backup
 
 ## 🔧 Access Setup
 
-1. `sudo ./tu-vm.sh secure`
+1. `sudo ./lifeforge.sh secure`
 2. Access at `https://<your-vm-ip>` or the landing host **`tu.lan`** over HTTPS (if DNS configured)
 
 ## 🌐 Access URLs
@@ -59,25 +59,25 @@ sudo ./tu-vm.sh secure
 
 ### Services not working?
 ```bash
-./tu-vm.sh status
-./tu-vm.sh restart
+./lifeforge.sh status
+./lifeforge.sh restart
 ```
 
 ### Can't access services?
 ```bash
-sudo ./tu-vm.sh secure
-./tu-vm.sh status
+sudo ./lifeforge.sh secure
+./lifeforge.sh status
 ```
 
 ### Need to update?
 ```bash
-sudo ./tu-vm.sh update
+sudo ./lifeforge.sh update
 ```
 
 ### Something broken?
 ```bash
-./tu-vm.sh backup
-./tu-vm.sh restart
+./lifeforge.sh backup
+./lifeforge.sh restart
 ```
 
 ## 🌐 Pi-hole DNS

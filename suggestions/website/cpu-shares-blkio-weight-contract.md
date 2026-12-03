@@ -32,7 +32,7 @@ Stage 26 `oom_score_adj` is **kill order** when memory is gone. Stage 24/25 swap
 
 Out of scope:
 
-- A userspace cgroup governor, `earlyoom`, or `nice` wrappers in `tu-vm.sh`
+- A userspace cgroup governor, `earlyoom`, or `nice` wrappers in `lifeforge.sh`
 - Changing hard `deploy.resources` numbers on this page
 - CPU pinning / cpuset (that is a different Issue)
 - Applying shares to one-shot jobs (`affine_migration`)
@@ -55,7 +55,7 @@ Compose accepts these as service-level keys (not only Swarm `deploy`). Prefer th
 ### Rules
 
 1. **Shares are not limits.** Do not replace `deploy.resources`. A share of 256 still allows a full reserved CPU when nobody else wants it.
-2. **Do not invent a governor.** No `tu-vm.sh nice`, no sidecar that writes `cpu.weight`.
+2. **Do not invent a governor.** No `lifeforge.sh nice`, no sidecar that writes `cpu.weight`.
 3. **Keep OOM distinct.** Do not "fix" scheduler delay by raising `oom_score_adj`. That is Stage 26.
 4. **Protect DNS and the primary DB first.** Pi-hole and Postgres are the minimum protect set. Nginx is next (TLS + dashboard).
 5. **Sacrifice inference and OCR.** Ollama, Tika, and Chromium are the minimum sacrifice set.

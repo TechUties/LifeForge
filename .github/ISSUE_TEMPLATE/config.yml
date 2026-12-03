@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Report a vulnerability
-    url: https://github.com/techuties/tu-vm/security/advisories/new
+    url: https://github.com/TechUties/LifeForge/security/advisories/new
     about: Private security reports (preferred over public bug issues when exploitation details exist)
   - name: Issue picker (ideas & bugs)
-    url: https://github.com/techuties/tu-vm/issues/new/choose
+    url: https://github.com/TechUties/LifeForge/issues/new/choose
     about: Use templates — enable Discussions in repo Settings if you want a forum-style space

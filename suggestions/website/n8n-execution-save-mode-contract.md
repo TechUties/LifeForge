@@ -59,7 +59,7 @@ EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "true"
 
 Keep error, success, and manual saves so day-to-day debugging still has a run to open. Keep progress false so a long workflow does not write every node into Postgres.
 
-A noisy scheduled workflow should set its own success-save override in the n8n editor. That uses the product override the config comment already documents. It does not need a TU-VM exporter.
+A noisy scheduled workflow should set its own success-save override in the n8n editor. That uses the product override the config comment already documents. It does not need a LifeForge exporter.
 
 ### Contribution lanes
 

@@ -42,7 +42,7 @@ Treat usage analytics as a **local recommendation layer** over existing status a
 
 1. **Count starts/stops and healthy uptime** from Compose/helper observations already available on-box.
 2. **Recommend profile changes** (Work / AI / Energy) when Stage 2/4 profiles exist and heavy services are idle.
-3. **Surface three short tips** on the dashboard (or `./tu-vm.sh doctor` appendix)—never more than a glanceable list.
+3. **Surface three short tips** on the dashboard (or `./lifeforge.sh doctor` appendix)—never more than a glanceable list.
 4. **Keep raw series local.** Retention defaults short; no mandatory export.
 5. **Separate lanes clearly:** host usage ≠ Prometheus scrape cards ≠ GitHub community digest.
 
@@ -64,7 +64,7 @@ Treat usage analytics as a **local recommendation layer** over existing status a
 ### Community contribution opportunities
 
 - Recommendation rule PRs with unit-tested predicates (no PII inputs)
-- Playbook snippets translating tips into `tu-vm.sh` commands
+- Playbook snippets translating tips into `lifeforge.sh` commands
 - Hardware-class thresholds linked to the Stage 2 matrix
 
 ### Framework reuse

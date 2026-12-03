@@ -21,7 +21,7 @@ Performance and capacity Issues often omit host context. Stage 2 proposes a livi
 | [`.github/ISSUE_TEMPLATE/suggestion.yml`](../../.github/ISSUE_TEMPLATE/suggestion.yml) | Sole Idea / suggestion intake |
 | Stage 2 hardware matrix (sibling page when merged) | Canonical `class_id` vocabulary |
 | [`../historical-suggestions.md`](../historical-suggestions.md) | Battery / idle Tier 2 / resource-history context |
-| `./tu-vm.sh doctor --json` | Optional evidence attachment (redacted) |
+| `./lifeforge.sh doctor --json` | Optional evidence attachment (redacted) |
 | [`../../docs/playbooks/README.md`](../../docs/playbooks/README.md) | Recovery and DNS/Tailscale recipes |
 | Stage 2 persona entry paths (sibling page when merged) | First-hour routing for operators |
 

@@ -22,7 +22,7 @@ Checked on 2026-11-08. The same `sed` substitutions `generate_secrets` runs were
 | `MCP_PROOF_SIGNING_KEY` | Still `CHANGE_ME_PROOF_HMAC` |
 | Other live `CHANGE_ME` assignments | None. Two `CHANGE_ME_LONG_RANDOM` hits are comments on the browserless lines |
 
-`tu-vm.sh` has zero mentions of `CHANGE_ME_PROOF`. Compose still passes the variable through:
+`lifeforge.sh` has zero mentions of `CHANGE_ME_PROOF`. Compose still passes the variable through:
 
 ```text
 MCP_PROOF_SIGNING_KEY: ${MCP_PROOF_SIGNING_KEY:-}

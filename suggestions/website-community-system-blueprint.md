@@ -9,7 +9,7 @@ updated: 2026-05-21
 
 ## Purpose
 
-This blueprint consolidates the repeated historical suggestions in this folder into a single, implementation-oriented direction for the TU-VM website and community system.
+This blueprint consolidates the repeated historical suggestions in this folder into a single, implementation-oriented direction for the LifeForge website and community system.
 
 The goal is to make community participation easier without rebuilding services that mature open-source tools already provide.
 
@@ -75,7 +75,7 @@ Use a simple top-level structure:
 
 Purpose:
 
-- Explain what TU-VM does.
+- Explain what LifeForge does.
 - Link to install, operations, security, and contribution paths.
 - Keep the existing Nginx dashboard focused on runtime operations.
 
@@ -112,7 +112,7 @@ Suggested pages:
 - Start/stop/status workflows
 - Backup and restore
 - Updates and rollback
-- Diagnostics with `./tu-vm.sh doctor`
+- Diagnostics with `./lifeforge.sh doctor`
 - Smoke testing and helper contract checks
 
 ### Security
@@ -286,7 +286,7 @@ Add a lightweight check for:
 Fit with existing tooling:
 
 - Expose through `scripts/`.
-- Add an optional `./tu-vm.sh` alias if it becomes common.
+- Add an optional `./lifeforge.sh` alias if it becomes common.
 - Include in `scripts/pre-push-check.sh` after the rule set is stable.
 
 ### 4. Community digest

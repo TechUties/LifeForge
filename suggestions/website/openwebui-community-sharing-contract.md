@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-TU-VM is a LAN-first private AI stack. Open WebUI can offer community sharing (prompts, models, chats) when the official `ENABLE_COMMUNITY_SHARING` flag is left at image default. Compose does not set the key. Operators who wanted a private instance can still see share affordances that point at a public catalog.
+LifeForge is a LAN-first private AI stack. Open WebUI can offer community sharing (prompts, models, chats) when the official `ENABLE_COMMUNITY_SHARING` flag is left at image default. Compose does not set the key. Operators who wanted a private instance can still see share affordances that point at a public catalog.
 
 Community suggestions then propose a local share CMS, a “community portal” next to the Nginx dashboard, or rewriting Stage 32 signup (`ENABLE_SIGNUP`). Signup is first-admin bootstrap. This page is only **official community-sharing off**.
 
@@ -29,7 +29,7 @@ This is distinct from:
 |---|---|
 | `open-webui` environment | Auth + telemetry already set; no sharing flag |
 | Official Open WebUI env | `ENABLE_COMMUNITY_SHARING` |
-| GitHub Issues + suggestion form | Sole proposal intake for TU-VM itself |
+| GitHub Issues + suggestion form | Sole proposal intake for LifeForge itself |
 | Stage 32 signup (expected sibling) | First-user bootstrap, not sharing |
 
 Out of scope:
@@ -47,7 +47,7 @@ Set the official flag on the `open-webui` service:
 ENABLE_COMMUNITY_SHARING: "false"
 ```
 
-If the pinned image uses a different official name in its env list, use that name—do not invent a `TU_VM_` prefix. Document that TU-VM community ideas still go to GitHub Issues, not an in-app share button.
+If the pinned image uses a different official name in its env list, use that name—do not invent a `TU_VM_` prefix. Document that LifeForge community ideas still go to GitHub Issues, not an in-app share button.
 
 ### Contribution lanes
 
@@ -80,7 +80,7 @@ If the pinned image uses a different official name in its env list, use that nam
 |---|---|---|
 | Private by default | Official Open WebUI flag | Share-CMS sidecar |
 | First admin | Stage 32 `ENABLE_SIGNUP` | Mixing signup into this page |
-| TU-VM ideas | GitHub suggestion form | Dashboard voting |
+| LifeForge ideas | GitHub suggestion form | Dashboard voting |
 
 ## Rollout
 

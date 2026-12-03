@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-Contributors benefit from fast local feedback before push. Historical suggestions invent mandatory heavy pre-commit suites, duplicate CI jobs on every laptop, or custom hook frameworks. The repository already ships an optional `.pre-commit-config.yaml` (whitespace/YAML basics + `bash -n` over `tu-vm.sh` and `scripts/*.sh`). Contributors need a **reuse-first contract** distinct from pre-push and Actions CI.
+Contributors benefit from fast local feedback before push. Historical suggestions invent mandatory heavy pre-commit suites, duplicate CI jobs on every laptop, or custom hook frameworks. The repository already ships an optional `.pre-commit-config.yaml` (whitespace/YAML basics + `bash -n` over `lifeforge.sh` and `scripts/*.sh`). Contributors need a **reuse-first contract** distinct from pre-push and Actions CI.
 
 ## Existing scan (reuse first)
 

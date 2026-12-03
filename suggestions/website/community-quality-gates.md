@@ -1,6 +1,6 @@
 ---
 title: Community Quality Gates
-description: Day-to-day evidence catalog mapping TU-VM change types to existing scripts, CI jobs, and frameworks without inventing parallel CLIs.
+description: Day-to-day evidence catalog mapping LifeForge change types to existing scripts, CI jobs, and frameworks without inventing parallel CLIs.
 last_updated: 2026-07-26
 owner: maintainers
 status: proposed
@@ -19,7 +19,7 @@ Contributors guess which checks to run. Some run nothing; others invent one-off 
 | Gate | Local command | CI / automation |
 |---|---|---|
 | Compose render / config | `./scripts/check-config.sh` (`--ci`, `--strict`) | `.github/workflows/ci.yml` |
-| Bash syntax | `bash -n tu-vm.sh` (and scripts as touched) | CI |
+| Bash syntax | `bash -n lifeforge.sh` (and scripts as touched) | CI |
 | Smoke (static) | `./scripts/smoke-test.sh` | CI |
 | Smoke (live) | `./scripts/smoke-test.sh --live` | Manual / operator |
 | Helper contract | `./scripts/helper-contract-check.sh` | Local when helper up |
@@ -29,8 +29,8 @@ Contributors guess which checks to run. Some run nothing; others invent one-off 
 | Compose config CVE/config scan | Trivy config workflow | `.github/workflows/trivy.yml` |
 | Dependency PRs | Dependabot Actions | `.github/dependabot.yml` |
 | Optional hooks | pre-commit | `.pre-commit-config.yaml` |
-| MCP path | `./tu-vm.sh chain-smoke` | Manual / playbook |
-| Host diagnostics | `./tu-vm.sh doctor` [`--json`] | Support evidence |
+| MCP path | `./lifeforge.sh chain-smoke` | Manual / playbook |
+| Host diagnostics | `./lifeforge.sh doctor` [`--json`] | Support evidence |
 
 Do **not** create a second mega-CLI. Optional later: a thin `contribute-check --plan` orchestrator (already discussed in Stage 1 day-to-day tools and open change-aware PRs)—this page remains the human contract either way.
 
@@ -43,9 +43,9 @@ Publish a **Quality Gates** website page that contributors open before opening a
 | If you changed… | Minimum local evidence | Notes |
 |---|---|---|
 | Docs / `suggestions/**` only | `git diff --check`; resolve relative links; docs-links mindset | Interpolate `env.example` for pre-push in cloud agents |
-| `docs/playbooks/**` | Same + verify dashboard anchors still exist | Keep recipes short; link `tu-vm.sh help` for flags |
+| `docs/playbooks/**` | Same + verify dashboard anchors still exist | Keep recipes short; link `lifeforge.sh help` for flags |
 | `docker-compose.yml` / `env.example` | `check-config --ci`; consider `--strict` | Call out resource and security impact |
-| `tu-vm.sh` / `scripts/**` | `bash -n`; targeted script run; pre-push when possible | Prefer wrapping existing tools |
+| `lifeforge.sh` / `scripts/**` | `bash -n`; targeted script run; pre-push when possible | Prefer wrapping existing tools |
 | `helper/**` | helper-contract-check when running; status contract validator | Preserve unauthenticated control **401** behavior |
 | `nginx/**` | smoke `--live` when stack up; allowlist unchanged unless intentional | Control plane ≠ docs site |
 | `mcp-tools/**` / gateway | catalog contract + chain-smoke subset | See Stage 1 MCP catalog |
@@ -74,7 +74,7 @@ Publish a **Quality Gates** website page that contributors open before opening a
 
 When Issues need host data:
 
-- Prefer `./tu-vm.sh doctor --json` redacted by the operator
+- Prefer `./lifeforge.sh doctor --json` redacted by the operator
 - Never paste `.env`, tokens, or full support bundles into public Issues
 - Support-bundle designs belong to the privacy-safe workflow proposals already open—not a new uploader on the dashboard
 

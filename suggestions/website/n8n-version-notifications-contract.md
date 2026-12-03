@@ -14,7 +14,7 @@ impact: medium
 
 The `n8n` service does not set `N8N_VERSION_NOTIFICATIONS_ENABLED`. Official n8n defaults that flag to `true` and fetches version/security banners from `N8N_VERSION_NOTIFICATIONS_ENDPOINT` (`https://api.n8n.io/versions/` by default).
 
-That is a different official surface from Stage 34 templates (`N8N_TEMPLATES_ENABLED` / `api.n8n.io` template catalog). A LAN-first community VM that already disables n8n diagnostics and telemetry still phones home for “what’s new” unless this flag is off. Contributors should hear about updates from `./tu-vm.sh update` and GitHub Releases, not from a cloud banner inside the editor.
+That is a different official surface from Stage 34 templates (`N8N_TEMPLATES_ENABLED` / `api.n8n.io` template catalog). A LAN-first community VM that already disables n8n diagnostics and telemetry still phones home for “what’s new” unless this flag is off. Contributors should hear about updates from `./lifeforge.sh update` and GitHub Releases, not from a cloud banner inside the editor.
 
 This is distinct from:
 
@@ -29,7 +29,7 @@ This is distinct from:
 |---|---|
 | `n8n` environment | `N8N_DIAGNOSTICS_ENABLED=false`, `N8N_TELEMETRY_ENABLED=false`; version notifications unset |
 | Official n8n deployment env | `N8N_VERSION_NOTIFICATIONS_ENABLED`, optional endpoint / info URL |
-| `./tu-vm.sh update` + Stage 15 (expected sibling) | Community-approved image bump path |
+| `./lifeforge.sh update` + Stage 15 (expected sibling) | Community-approved image bump path |
 | GitHub Releases / `CHANGELOG.md` | Human “what is new” |
 | GitHub Issues suggestion form | Intake if someone wants a LAN versions endpoint later |
 
@@ -48,7 +48,7 @@ Set the official flag on the `n8n` service:
 N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
 ```
 
-If the community later wants a matching banner, reuse official `N8N_VERSION_NOTIFICATIONS_ENDPOINT` pointed at a LAN service with the same response shape. Do not add a TU-VM versions database.
+If the community later wants a matching banner, reuse official `N8N_VERSION_NOTIFICATIONS_ENDPOINT` pointed at a LAN service with the same response shape. Do not add a LifeForge versions database.
 
 ### Contribution lanes
 
@@ -56,7 +56,7 @@ If the community later wants a matching banner, reuse official `N8N_VERSION_NOTI
 |---|---|---|
 | Compose | `n8n` environment | Official flag false |
 | Env schema | `env.example` | Comment; optional endpoint only if a matching LAN API exists |
-| Docs | n8n playbook | Updates come from `tu-vm.sh update` / Releases, not the editor banner |
+| Docs | n8n playbook | Updates come from `lifeforge.sh update` / Releases, not the editor banner |
 
 ### Rules
 
@@ -71,7 +71,7 @@ If the community later wants a matching banner, reuse official `N8N_VERSION_NOTI
 1. Confirm the pinned n8n image documents N8N_VERSION_NOTIFICATIONS_ENABLED
 2. Set the flag false on the n8n service
 3. Recreate n8n and confirm no request to api.n8n.io/versions/
-4. Point operators at tu-vm.sh update + Releases
+4. Point operators at lifeforge.sh update + Releases
 5. Do not add a versions CMS or rewrite Stage 34 templates
 ```
 
@@ -80,7 +80,7 @@ If the community later wants a matching banner, reuse official `N8N_VERSION_NOTI
 | Need | Prefer | Avoid |
 |---|---|---|
 | Silence cloud version banners | Official `N8N_VERSION_NOTIFICATIONS_ENABLED` | Pi-hole-only blocks |
-| Ship upgrades | Stage 15 + `tu-vm.sh update` | Teaching operators to click n8n.io in the editor |
+| Ship upgrades | Stage 15 + `lifeforge.sh update` | Teaching operators to click n8n.io in the editor |
 | Local banner later | Official `N8N_VERSION_NOTIFICATIONS_ENDPOINT` | A custom what’s-new product |
 | Template gallery | Stage 34 templates flag | Mixing `/versions/` with workflow JSON |
 
@@ -93,7 +93,7 @@ If the community later wants a matching banner, reuse official `N8N_VERSION_NOTI
 ## Acceptance criteria
 
 - [ ] `n8n` sets `N8N_VERSION_NOTIFICATIONS_ENABLED=false`.
-- [ ] Docs point at `tu-vm.sh update` / Releases.
+- [ ] Docs point at `lifeforge.sh update` / Releases.
 - [ ] No versions CMS is added.
 - [ ] Stage 34 templates page is not rewritten.
 

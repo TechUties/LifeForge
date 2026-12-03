@@ -14,7 +14,7 @@ impact: medium
 
 Three on-demand MCP tools come back after a Docker restart. The rest of Tier 2 does not.
 
-`tu-vm.sh` lists `mcp-playwright`, `mcp-filesystem`, `mcp-fetch`, and `mcp-memory` in `TIER2_SERVICES`. Portable start creates them with `docker compose up -d --no-start` and leaves them stopped. The dashboard and `start-service` are how an operator turns one on.
+`lifeforge.sh` lists `mcp-playwright`, `mcp-filesystem`, `mcp-fetch`, and `mcp-memory` in `TIER2_SERVICES`. Portable start creates them with `docker compose up -d --no-start` and leaves them stopped. The dashboard and `start-service` are how an operator turns one on.
 
 Compose restart policies do not match that list:
 
@@ -31,7 +31,7 @@ Docker ignores `unless-stopped` for a container that is stopped. A portable `up 
 
 Stage 18 (open PR #44) already states the rule: Tier 2 restart stays manual, and a higher memory cap is not a reason to auto-start Tier 2. The tree still breaks that rule on these three services. This page names the lines to change. It does not add a new supervisor or a new auth design.
 
-Checked on 2026-10-27 by reading `docker-compose.yml` restart keys and `TIER2_SERVICES` in `tu-vm.sh`.
+Checked on 2026-10-27 by reading `docker-compose.yml` restart keys and `TIER2_SERVICES` in `lifeforge.sh`.
 
 ## Existing scan (reuse first)
 
@@ -60,7 +60,7 @@ Set `restart: "no"` on `mcp-filesystem`, `mcp-fetch`, and `mcp-memory`.
 | Lane | Where | Suggested change |
 |---|---|---|
 | Compose | `mcp-filesystem`, `mcp-fetch`, `mcp-memory` | `restart: "no"` |
-| Comment | the MCP tool section header | One line that Tier 2 tools start from the dashboard or `tu-vm.sh start-service` |
+| Comment | the MCP tool section header | One line that Tier 2 tools start from the dashboard or `lifeforge.sh start-service` |
 | Docs | playbook | After a reboot, these three stay stopped until the operator starts them again |
 
 No change to `TIER2_SERVICES`. No change to the helper name map. Those already start the containers on request.
@@ -89,7 +89,7 @@ No change to `TIER2_SERVICES`. No change to the helper name map. Those already s
 | Need | Prefer | Avoid |
 |---|---|---|
 | On-demand lifetime | Compose `restart: "no"` | `unless-stopped` for a Tier 2 tool |
-| Start control | `tu-vm.sh` and the helper `/control` route | A side process that watches Docker |
+| Start control | `lifeforge.sh` and the helper `/control` route | A side process that watches Docker |
 | Memory budget | Stage 18 limits | A higher limit so the auto-restart fits |
 | Auth | Stage 42 listener contract | A new token design in this change |
 | Intake | GitHub Issue | A forked MCP server |

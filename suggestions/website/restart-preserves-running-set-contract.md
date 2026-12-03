@@ -1,6 +1,6 @@
 ---
 title: Restart Preserves the Running Set Contract
-description: Constructional contract so tu-vm.sh restart brings back the Compose services that were running, using the status snapshot update_system already takes.
+description: Constructional contract so lifeforge.sh restart brings back the Compose services that were running, using the status snapshot update_system already takes.
 last_updated: 2026-11-03
 owner: maintainers
 status: proposed
@@ -41,9 +41,9 @@ case "${1:-}" in
 esac
 ```
 
-Portable mode starts `TIER1_SERVICES` and creates `TIER2_SERVICES` with `up -d --no-start`. Server mode starts the Compose service list (Ollama still follows `should_start_ollama_in_server`). `./tu-vm.sh server` reaches server mode only because `main` passes `--server`. `restart` never passes that word.
+Portable mode starts `TIER1_SERVICES` and creates `TIER2_SERVICES` with `up -d --no-start`. Server mode starts the Compose service list (Ollama still follows `should_start_ollama_in_server`). `./lifeforge.sh server` reaches server mode only because `main` passes `--server`. `restart` never passes that word.
 
-Replayed on Bash 5.2.21 by copying the mode `case`, without executing `tu-vm.sh` (that script's `main` creates `.env` through `check_env_file`):
+Replayed on Bash 5.2.21 by copying the mode `case`, without executing `lifeforge.sh` (that script's `main` creates `.env` through `check_env_file`):
 
 | Call shape | Mode `start_services` selects |
 |---|---|
@@ -51,7 +51,7 @@ Replayed on Bash 5.2.21 by copying the mode `case`, without executing `tu-vm.sh`
 | `restart` → `start_services` with no argument, `TU_VM_DEFAULT_MODE=server` | `server` |
 | `start_services --server` | `server` |
 
-The env default is not the set that is running. An operator who started with `./tu-vm.sh server` and left `TU_VM_DEFAULT_MODE` unset gets a portable stack after `restart`: Tier 2 services that were up stay down. An operator who set `TU_VM_DEFAULT_MODE=server` and last started portable gets the full server set after `restart`, including services that were stopped.
+The env default is not the set that is running. An operator who started with `./lifeforge.sh server` and left `TU_VM_DEFAULT_MODE` unset gets a portable stack after `restart`: Tier 2 services that were up stay down. An operator who set `TU_VM_DEFAULT_MODE=server` and last started portable gets the full server set after `restart`, including services that were stopped.
 
 `update_system` already records the live set before it stops anything:
 
@@ -61,7 +61,7 @@ $compose_cmd ps --services --status running
 
 Compose v5.1.0 `ps --help` documents `--services` and `--status`. After the image refresh, `update_system` starts Tier 1, then `up -d` on the previously running names, then `up -d --no-start` on the names that were stopped. `restart_services` does not call that snapshot.
 
-Checked on 2026-11-03 by reading `restart_services`, `start_services`, `update_system`, and `show_help`, and by the mode replay above. `.env` was not created. The Docker daemon was not started. `./tu-vm.sh restart` was not run.
+Checked on 2026-11-03 by reading `restart_services`, `start_services`, `update_system`, and `show_help`, and by the mode replay above. `.env` was not created. The Docker daemon was not started. `./lifeforge.sh restart` was not run.
 
 ## Existing scan (reuse first)
 
@@ -136,7 +136,7 @@ Snapshot the Compose services, call the existing stop, then bring back that snap
 - [ ] `stop_services` is unchanged.
 - [ ] Bare `start` still defaults to portable when `TU_VM_DEFAULT_MODE` is unset.
 - [ ] Help describes restart as restoring the services that were running.
-- [ ] `./tu-vm.sh restart` was not executed to prove this, so `.env` was not created.
+- [ ] `./lifeforge.sh restart` was not executed to prove this, so `.env` was not created.
 
 ### Rollback
 

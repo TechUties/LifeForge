@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-TU-VM already uses GitHub Issues (suggestion + bug forms), Discussions links, stale automation, Release Drafter label groups, and CONTRIBUTING label notes. What is still fuzzy for day-to-day community operations is a **single, published taxonomy** and a **visible board** so triage does not depend on maintainer memory or private spreadsheets. Historical suggestions proposed custom status databases and dashboard voting; those reinvent GitHub. Stage 1 status-board pages should project GitHub state—not invent a second lifecycle store.
+LifeForge already uses GitHub Issues (suggestion + bug forms), Discussions links, stale automation, Release Drafter label groups, and CONTRIBUTING label notes. What is still fuzzy for day-to-day community operations is a **single, published taxonomy** and a **visible board** so triage does not depend on maintainer memory or private spreadsheets. Historical suggestions proposed custom status databases and dashboard voting; those reinvent GitHub. Stage 1 status-board pages should project GitHub state—not invent a second lifecycle store.
 
 ## Existing scan (reuse first)
 
@@ -53,7 +53,7 @@ Publish a **label taxonomy** and a **GitHub Projects (v2)** board contract that 
 | `security` | Security-sensitive (prefer private advisory when needed) | Maintainers |
 | `good-first-issue` | Newcomer-sized | Maintainers |
 | `documentation` | Docs/playbooks/suggestions site | Authors / triage |
-| `operations` | `tu-vm.sh`, Compose, playbooks | Triage |
+| `operations` | `lifeforge.sh`, Compose, playbooks | Triage |
 | `enhancement` | PR changelog section | PR authors |
 | `breaking` | Operator-visible break | PR authors |
 | `skip-changelog` | Omit from Release Drafter | Maintainers |
@@ -102,7 +102,7 @@ Optional later: a scheduled Action that regenerates a markdown table into `sugge
 ## Rollout
 
 1. Align CONTRIBUTING label list with this taxonomy (additive; do not break Release Drafter).
-2. Create one public or org-visible Project board named `TU-VM Community`.
+2. Create one public or org-visible Project board named `LifeForge Community`.
 3. Add Issues with `suggestion` automatically via Actions.
 4. Link board URL from Stage 1 status-board and community index.
 5. After 30 days, prune unused labels rather than adding synonyms.

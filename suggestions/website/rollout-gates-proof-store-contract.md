@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Supervised autonomous writes need measurable proof before and after risky updates. Historical suggestions invent external audit SaaS or “just disable verification.” TU-VM already records proof-store rows and ships `scripts/rollout-gates.sh`. The community website needs an **ops gate contract**—distinct from Stage 11 operator write-guard *policy* and Stage 7 gateway *code* contribution.
+Supervised autonomous writes need measurable proof before and after risky updates. Historical suggestions invent external audit SaaS or “just disable verification.” LifeForge already records proof-store rows and ships `scripts/rollout-gates.sh`. The community website needs an **ops gate contract**—distinct from Stage 11 operator write-guard *policy* and Stage 7 gateway *code* contribution.
 
 ## Existing scan (reuse first)
 

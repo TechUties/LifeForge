@@ -30,7 +30,7 @@ Stage 7 covers **idle autostop policy**. Stage 18 covers **how to add an MCP too
 | Asset | Role |
 |---|---|
 | Compose `restart` | `"no"` vs `unless-stopped` |
-| Dashboard / `tu-vm.sh start-service` | Intended start path for Tier 2 |
+| Dashboard / `lifeforge.sh start-service` | Intended start path for Tier 2 |
 | `mcp-playwright`, `browserless`, `n8n`, `ollama` | Already `restart: "no"` |
 | Stage 7 `tier2-idle-autostop-policy.md` (expected sibling) | When to stop, not the restart key |
 | Stage 18 `mcp-tool-sandbox-contribution-contract.md` (expected sibling) | Tool shape |
@@ -52,7 +52,7 @@ Set `restart: "no"` on `mcp-filesystem`, `mcp-fetch`, and `mcp-memory` so they m
 | Lane | Where | Evidence |
 |---|---|---|
 | Tools | `mcp-filesystem`, `mcp-fetch`, `mcp-memory` | `restart: "no"` |
-| Docs | Compose comments + this page | "Start via dashboard / tu-vm.sh" |
+| Docs | Compose comments + this page | "Start via dashboard / lifeforge.sh" |
 | Override | local `compose.override.yml` (Stage 8) | Operators who want always-on memory use an override |
 
 ### Rules
@@ -79,7 +79,7 @@ Set `restart: "no"` on `mcp-filesystem`, `mcp-fetch`, and `mcp-memory` so they m
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| On-demand start | Existing dashboard / `tu-vm.sh` | `unless-stopped` on Tier 2 tools |
+| On-demand start | Existing dashboard / `lifeforge.sh` | `unless-stopped` on Tier 2 tools |
 | Always-on exception | Stage 8 compose override | Changing the default for one operator |
 | Idle timeout | Stage 7 policy | Mixing timers into this PR |
 

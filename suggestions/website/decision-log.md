@@ -1,6 +1,6 @@
 ---
 title: Community Decision Log
-description: Publishable decision records for accepted, deferred, and declined TU-VM community suggestions without a second tracker.
+description: Publishable decision records for accepted, deferred, and declined LifeForge community suggestions without a second tracker.
 last_updated: 2026-07-26
 owner: maintainers
 status: proposed
@@ -82,7 +82,7 @@ Every entry must include:
 - **Status:** `accepted`
 - **Summary:** Optional MCP images follow a catalog/contribution contract gated by `mcp_gateway`.
 - **Rationale:** Allowlists, write approval, and kill switch already exist; dynamic installers bypass them.
-- **Reuse:** `mcp-tools/*`, Compose, `./tu-vm.sh chain-smoke`.
+- **Reuse:** `mcp-tools/*`, Compose, `./lifeforge.sh chain-smoke`.
 - **Related:** Stage 1 MCP tools catalog page (expected sibling `mcp-tools-catalog.md`)
 
 #### DEC-2026-005 — Named operator profiles before new orchestrators

@@ -12,9 +12,9 @@ impact: medium
 
 ## Problem
 
-Pinned `n8nio/n8n` increasingly expects **task runners** for JavaScript execution. Compose does not set `N8N_RUNNERS_ENABLED`. Community suggestions confuse this with Stage 5 `task-runner-wrapper.md` (optional `just`/`make` aliases around `tu-vm.sh`) and propose extra worker containers, Redis queues, or host Node processes.
+Pinned `n8nio/n8n` increasingly expects **task runners** for JavaScript execution. Compose does not set `N8N_RUNNERS_ENABLED`. Community suggestions confuse this with Stage 5 `task-runner-wrapper.md` (optional `just`/`make` aliases around `lifeforge.sh`) and propose extra worker containers, Redis queues, or host Node processes.
 
-n8n already ships the runner mode. TU-VM should turn on the official flag (or document why the pinned digest still uses the legacy executor) instead of building a parallel runner product.
+n8n already ships the runner mode. LifeForge should turn on the official flag (or document why the pinned digest still uses the legacy executor) instead of building a parallel runner product.
 
 This is distinct from Stage 5 Justfile wrappers, Stage 28 n8n `/healthz`, Stage 29 binary-data prune, and Stage 31 encryption-key honesty.
 
@@ -44,7 +44,7 @@ Out of scope:
    N8N_RUNNERS_ENABLED: "true"
    ```
 
-2. **Keep one service.** Prefer in-process / sidecar-as-documented-by-n8n. Do not add `n8n_runner` as a TU-VM-invented service unless upstream requires a second container **and** an RFC Issue accepts the extra RAM on 8GB hosts.
+2. **Keep one service.** Prefer in-process / sidecar-as-documented-by-n8n. Do not add `n8n_runner` as a LifeForge-invented service unless upstream requires a second container **and** an RFC Issue accepts the extra RAM on 8GB hosts.
 
 3. **Stay Tier 2.** Runners do not change `restart: "no"`.
 
@@ -61,7 +61,7 @@ Out of scope:
 
 ### Rules
 
-1. **Official n8n flag first.** No TU-VM runner framework.
+1. **Official n8n flag first.** No LifeForge runner framework.
 2. **Do not overload Stage 5.** Justfile remains a contributor facade.
 3. **Budget honesty.** If runners need more than current Stage 28 limits, say so in the same PR.
 4. **GitHub remains intake.** Multi-host n8n queue clusters stay an Issue.

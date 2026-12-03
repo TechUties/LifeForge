@@ -31,7 +31,7 @@ Document ingest (Apache Tika → MinIO → `tika_minio_processor` → downstream
 Out of scope:
 
 - Replacing Tika with a mandatory cloud OCR vendor
-- Building a general-purpose Airflow/NiFi product inside TU-VM
+- Building a general-purpose Airflow/NiFi product inside LifeForge
 - Accepting private customer PDFs into public git
 - Silent schema changes that break Open WebUI RAG without a deprecation notice
 
@@ -62,7 +62,7 @@ Treat the document pipeline as a **versioned contribution surface** with enginee
 
 ### Suggested day-to-day toolkit
 
-- `./tu-vm.sh doctor` / `check-config` before pipeline PRs
+- `./lifeforge.sh doctor` / `check-config` before pipeline PRs
 - Targeted processor tests (`python3 -m py_compile` at minimum in cloud agents)
 - Manual sample: upload a **public-domain** tiny PDF via existing MinIO flow
 - Optional Grafana panel contributions under Stage 6 rules

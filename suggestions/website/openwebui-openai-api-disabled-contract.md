@@ -16,7 +16,7 @@ The pinned Open WebUI image defaults `ENABLE_OPENAI_API` to `True`. It is a `Con
 
 In that same file, an empty `OPENAI_API_BASE_URL` is replaced with `https://api.openai.com/v1` before `OPENAI_API_BASE_URLS` is built. `backend/open_webui/routers/openai.py` `get_all_models_responses` returns immediately when the toggle is false. When the toggle is true, it requests each configured base URL, including that default.
 
-TU-VM inference is Ollama (`OLLAMA_BASE_URL: http://ollama:11434`). Compose does not set `ENABLE_OPENAI_API` or an OpenAI base URL, so model refresh can still call `api.openai.com` with an empty key.
+LifeForge inference is Ollama (`OLLAMA_BASE_URL: http://ollama:11434`). Compose does not set `ENABLE_OPENAI_API` or an OpenAI base URL, so model refresh can still call `api.openai.com` with an empty key.
 
 This is not Stage 39 `ENABLE_OPENAI_API_PASSTHROUGH`. That flag is the catch-all proxy (`/{path:path}`), default `False`, and it is not a `ConfigVar`. This page is the connections toggle that decides whether the OpenAI router runs at all.
 

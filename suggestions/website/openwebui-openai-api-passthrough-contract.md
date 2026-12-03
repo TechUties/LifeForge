@@ -16,7 +16,7 @@ The pinned Open WebUI image sets `ENABLE_OPENAI_API_PASSTHROUGH` from the enviro
 
 Current Open WebUI env reference says the disabled catch-all returns `403 Forbidden`, and that enabling it forwards requests with the admin-configured API key and without model-level access control. Any authenticated user could then reach upstream endpoints using that key. Ollama and Responses routers do not grow a catch-all from this flag.
 
-TU-VM's local inference path is Ollama. Compose does not pin the flag. A later `true` would publish the admin upstream key to every signed-in user without a new service.
+LifeForge's local inference path is Ollama. Compose does not pin the flag. A later `true` would publish the admin upstream key to every signed-in user without a new service.
 
 ## Existing scan (reuse first)
 

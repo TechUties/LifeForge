@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-TU-VM evolves through Compose pins, helper contracts, CLI flags, and dashboard UX. Community contributors and operators learn about breaking changes late—via failed upgrades—because notices are split across commit messages, informal chat, and occasional CHANGELOG lines. Historical suggestions asked for “roadmaps” and “status boards,” but day-to-day trust needs a **boring deprecation protocol** that reuses CHANGELOG + playbooks + website pages instead of a separate status product.
+LifeForge evolves through Compose pins, helper contracts, CLI flags, and dashboard UX. Community contributors and operators learn about breaking changes late—via failed upgrades—because notices are split across commit messages, informal chat, and occasional CHANGELOG lines. Historical suggestions asked for “roadmaps” and “status boards,” but day-to-day trust needs a **boring deprecation protocol** that reuses CHANGELOG + playbooks + website pages instead of a separate status product.
 
 ## Existing scan (reuse first)
 

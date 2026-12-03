@@ -1,6 +1,6 @@
 ---
 title: How to Submit a Community Suggestion
-description: Contributor guide for high-signal TU-VM suggestions without reinventing historical work.
+description: Contributor guide for high-signal LifeForge suggestions without reinventing historical work.
 last_updated: 2026-07-24
 owner: maintainers
 status: proposed
@@ -20,7 +20,7 @@ Make it easy to propose useful changes while keeping triage cheap and avoiding d
    - [`../implementation-backlog.md`](../implementation-backlog.md)
    - [`../website-roadmap-from-historical-suggestions.md`](../website-roadmap-from-historical-suggestions.md)
 3. Check whether the capability already exists in:
-   - `./tu-vm.sh help` and [`../../QUICK_REFERENCE.md`](../../QUICK_REFERENCE.md)
+   - `./lifeforge.sh help` and [`../../QUICK_REFERENCE.md`](../../QUICK_REFERENCE.md)
    - [`../../docs/playbooks/README.md`](../../docs/playbooks/README.md)
    - Dashboard / helper status surfaces
 4. Prefer extending an existing script, playbook, Compose service, or docs page over proposing a new subsystem.
@@ -60,7 +60,7 @@ A high-signal suggestion answers:
 
 **Existing scan:** `mcp-tools/*` Dockerfiles and `mcp_gateway` allowlists already exist; historical suggestions mention an integrations catalog but do not define an MCP contribution contract.
 
-**Proposal:** Publish a catalog page and metadata checklist for optional MCP tools; validate against gateway allowlists and `./tu-vm.sh chain-smoke`.
+**Proposal:** Publish a catalog page and metadata checklist for optional MCP tools; validate against gateway allowlists and `./lifeforge.sh chain-smoke`.
 
 **Reuse:** Docker Compose + existing MCP Gateway policy (`MCP_ALLOWED_SERVERS`, write approval, kill switch). No new plugin host.
 

@@ -1,6 +1,6 @@
 ---
 title: Stop Preserves Containers Contract
-description: Constructional contract so ./tu-vm.sh stop stops containers without removing them, matching stop-service and the dashboard Start API.
+description: Constructional contract so ./lifeforge.sh stop stops containers without removing them, matching stop-service and the dashboard Start API.
 last_updated: 2026-11-02
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh stop` calls `stop_services`, and that function removes the project containers:
+`./lifeforge.sh stop` calls `stop_services`, and that function removes the project containers:
 
 ```bash
 stop_services() {
@@ -39,11 +39,11 @@ Container {container} does not exist.
 Create it on the host with: docker compose up -d --no-start {compose_service}
 ```
 
-`start` in portable mode creates Tier 2 containers with `up -d --no-start` so that Start button has something to start. `./tu-vm.sh stop` deletes those containers. The next Start returns 404 until someone runs a full `up` again. `restart` calls `stop_services` and then `start_services`, so a full restart still comes back. The broken path is stop, then the dashboard, without another `./tu-vm.sh start`.
+`start` in portable mode creates Tier 2 containers with `up -d --no-start` so that Start button has something to start. `./lifeforge.sh stop` deletes those containers. The next Start returns 404 until someone runs a full `up` again. `restart` calls `stop_services` and then `start_services`, so a full restart still comes back. The broken path is stop, then the dashboard, without another `./lifeforge.sh start`.
 
 Two other `down` calls stay where they are. `update_system` uses `down` before it starts the stack again, and Stage 55 owns the DNS calls around that window. `restore_backup` uses `down` before it copies files back. This page is only `stop_services`.
 
-Checked on 2026-11-02 by reading `stop_services`, `stop_single_service`, and `control_service`, and by reading Compose v5.1.0 help text. The daemon was not started. `./tu-vm.sh stop` was not run.
+Checked on 2026-11-02 by reading `stop_services`, `stop_single_service`, and `control_service`, and by reading Compose v5.1.0 help text. The daemon was not started. `./lifeforge.sh stop` was not run.
 
 ## Existing scan (reuse first)
 
@@ -66,7 +66,7 @@ Out of scope:
 
 ## Proposal
 
-Make `./tu-vm.sh stop` stop the project the way `stop-service` stops one service.
+Make `./lifeforge.sh stop` stop the project the way `stop-service` stops one service.
 
 ### Contribution lanes
 
@@ -79,7 +79,7 @@ Make `./tu-vm.sh stop` stop the project the way `stop-service` stops one service
 
 ### Rules
 
-1. **`stop` does not remove containers.** After `./tu-vm.sh stop`, `docker inspect` on a Tier 1 container such as `ai_postgres` still succeeds, and `State.Running` is false.
+1. **`stop` does not remove containers.** After `./lifeforge.sh stop`, `docker inspect` on a Tier 1 container such as `ai_postgres` still succeeds, and `State.Running` is false.
 2. **`stop` does not remove the Compose network.** `down` removes networks. `stop` does not. Dashboard Start uses the existing container on that network.
 3. **Do not pass `-v`.** Named volumes stay. This is the same boundary Stage 65 drew for prune.
 4. **`restart` may keep calling `stop_services` and then `start_services`.** `start` already runs `up -d`, which starts containers that `stop` left behind.

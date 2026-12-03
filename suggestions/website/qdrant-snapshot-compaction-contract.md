@@ -38,7 +38,7 @@ Out of scope:
 
 ## Proposal
 
-Keep the volume tarball as the default disaster backup. Add an **opt-in** day-2 lane that calls Qdrant’s existing HTTP snapshot API from `tu-vm.sh` (or a thin script it already wraps) and documents compaction / collection cleanup for operators who rebuilt embeddings.
+Keep the volume tarball as the default disaster backup. Add an **opt-in** day-2 lane that calls Qdrant’s existing HTTP snapshot API from `lifeforge.sh` (or a thin script it already wraps) and documents compaction / collection cleanup for operators who rebuilt embeddings.
 
 ### Contribution lanes
 
@@ -47,7 +47,7 @@ Keep the volume tarball as the default disaster backup. Add an **opt-in** day-2 
 | Default backup | `create_backup()` volume loop | Keep `docker_qdrant_data` |
 | Snapshot | Qdrant `POST /snapshots` via compose exec or in-network curl | Official API; no new agent |
 | Restore | Existing `restore` + optional snapshot import | Document order vs `pg_dump` |
-| Compaction | Playbook + `tu-vm.sh` helper | Optimize/delete stale collections |
+| Compaction | Playbook + `lifeforge.sh` helper | Optimize/delete stale collections |
 | Network | Internal `http://qdrant:6333` only | No new published port |
 
 ### Rules
@@ -65,7 +65,7 @@ Keep the volume tarball as the default disaster backup. Add an **opt-in** day-2 
 ```text
 1. Read the qdrant service and create_backup() volume list
 2. Leave qdrant_data and the volume tarball in place
-3. If adding snapshots, wrap POST /snapshots in tu-vm.sh
+3. If adding snapshots, wrap POST /snapshots in lifeforge.sh
 4. Do not publish port 6333
 5. Document retention (count/age) next to BACKUP_DIR
 6. Do not change QDRANT_URI or add another vector product
@@ -84,7 +84,7 @@ Keep the volume tarball as the default disaster backup. Add an **opt-in** day-2 
 ## Rollout
 
 1. Publish this page under `suggestions/website/`.
-2. Prefer **code**: `tu-vm.sh qdrant-snapshot` (or a subcommand under backup) that calls the official API and copies the file into `BACKUP_DIR`.
+2. Prefer **code**: `lifeforge.sh qdrant-snapshot` (or a subcommand under backup) that calls the official API and copies the file into `BACKUP_DIR`.
 3. Optional: playbook section for compaction and “delete collection + reingest.”
 
 ## Acceptance criteria

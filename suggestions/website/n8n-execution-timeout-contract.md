@@ -49,7 +49,7 @@ EXECUTIONS_TIMEOUT: "900"
 EXECUTIONS_TIMEOUT_MAX: "3600"
 ```
 
-Operators who run long local LLM chains may raise `EXECUTIONS_TIMEOUT` up to `EXECUTIONS_TIMEOUT_MAX`. If Ollama replies are slow, raise official `N8N_AI_TIMEOUT_MAX` in milliseconds rather than inventing a retry proxy. Do not add a TU-VM execution janitor.
+Operators who run long local LLM chains may raise `EXECUTIONS_TIMEOUT` up to `EXECUTIONS_TIMEOUT_MAX`. If Ollama replies are slow, raise official `N8N_AI_TIMEOUT_MAX` in milliseconds rather than inventing a retry proxy. Do not add a LifeForge execution janitor.
 
 ### Contribution lanes
 

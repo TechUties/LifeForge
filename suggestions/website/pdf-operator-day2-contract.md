@@ -18,10 +18,10 @@ When PDF ingest stalls, operators need fast, safe day-2 commands—not a new ETL
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh pdf-status` | Pipeline status snapshot |
-| `./tu-vm.sh pdf-test` | Sample-file processing test |
-| `./tu-vm.sh pdf-logs [service]` | Tika / MinIO / processor logs |
-| `./tu-vm.sh pdf-reset` | Reset pipeline state (destructive—needs guardrails) |
+| `./lifeforge.sh pdf-status` | Pipeline status snapshot |
+| `./lifeforge.sh pdf-test` | Sample-file processing test |
+| `./lifeforge.sh pdf-logs [service]` | Tika / MinIO / processor logs |
+| `./lifeforge.sh pdf-reset` | Reset pipeline state (destructive—needs guardrails) |
 | `scripts/switch-pdf-loader.sh` | Loader switch helper |
 | Stage 10 `document-pipeline-contribution-contract.md` (expected sibling) | Engineering changes to Tika/MinIO/processor |
 | Stage 8 `rag-knowledge-contribution-contract.md` (expected sibling) | Content packs vs ops |
@@ -65,12 +65,12 @@ Publish a **PDF operator day-2 contract** that standardizes triage and reset dis
 
 ```text
 #playbook-pdf-day2
-1. ./tu-vm.sh pdf-status
-2. ./tu-vm.sh pdf-test                 # tiny public-domain sample
-3. ./tu-vm.sh pdf-logs tika_minio_processor
-4. ./tu-vm.sh backup                   # before destructive recovery
-5. ./tu-vm.sh pdf-reset                # only if documented recovery needs it
-6. ./tu-vm.sh pdf-status
+1. ./lifeforge.sh pdf-status
+2. ./lifeforge.sh pdf-test                 # tiny public-domain sample
+3. ./lifeforge.sh pdf-logs tika_minio_processor
+4. ./lifeforge.sh backup                   # before destructive recovery
+5. ./lifeforge.sh pdf-reset                # only if documented recovery needs it
+6. ./lifeforge.sh pdf-status
 ```
 
 ### Framework reuse
@@ -78,7 +78,7 @@ Publish a **PDF operator day-2 contract** that standardizes triage and reset dis
 | Need | Prefer | Avoid |
 |---|---|---|
 | Extraction plane | Existing Tika + processor | New OCR microservice for triage |
-| Operator UX | `pdf-*` via `tu-vm.sh` | One-off `docker exec` folklore as the only docs |
+| Operator UX | `pdf-*` via `lifeforge.sh` | One-off `docker exec` folklore as the only docs |
 | Samples | Public-domain tiny PDFs | Private corpora in git |
 | Reset safety | Backup + confirmation | Silent wipe of buckets |
 

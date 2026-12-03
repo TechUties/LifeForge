@@ -21,10 +21,10 @@ Maintainers need early signal before risky releases (Compose pin bumps, helper c
 | GitHub Issues + labels | Intake and tracking |
 | Release Drafter / Releases | Communication surface |
 | `./scripts/smoke-test.sh` / `--live` | Tier-1 proof |
-| `./tu-vm.sh doctor` / `diagnose` | Environment snapshots |
-| `./tu-vm.sh chain-smoke` | MCP/automation path |
+| `./lifeforge.sh doctor` / `diagnose` | Environment snapshots |
+| `./lifeforge.sh chain-smoke` | MCP/automation path |
 | `./scripts/helper-contract-check.sh` | Helper JSON + authz checks |
-| `./tu-vm.sh update-check` / `update` / `update-rollback` | Canary apply + escape hatch |
+| `./lifeforge.sh update-check` / `update` / `update-rollback` | Canary apply + escape hatch |
 | Stage 5 `community-health-digest.md` (expected sibling) | Aggregate privacy-safe metrics |
 | Stage 5 `community-label-and-board-contract.md` (expected sibling) | Label taxonomy |
 | Stage 8 `image-update-channel-policy.md` (sibling) | Canary channel definition |
@@ -46,7 +46,7 @@ Publish a voluntary **Canary checklist** and label workflow.
 1. Opt in via GitHub Issue template checkbox or Discussion (no new auth system).
 2. Track `channel: canary` (Stage 8 update policy) on a pre-release tag or `dev` commit named in the Issue.
 3. Run the minimum evidence set:
-   - `./tu-vm.sh doctor --json` (redact as needed)
+   - `./lifeforge.sh doctor --json` (redact as needed)
    - `./scripts/smoke-test.sh` and `--live` when nginx is up
    - Targeted scenarios from the e2e catalog (helper, MCP, update-rollback dry practice)
 4. File results with hardware class (Stage 2 matrix / `class_id` when available).

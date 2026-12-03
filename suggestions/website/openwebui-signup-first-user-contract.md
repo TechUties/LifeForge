@@ -41,7 +41,7 @@ Out of scope:
 
 1. **Document the first visitor.** The first created account is the admin. Playbooks should say: create it from a trusted device immediately after first `up`.
 2. **Set official env after bootstrap.** Default recommendation for this project: `ENABLE_SIGNUP=false` once the admin exists. Fresh clones may leave signup on **only** for the first boot, then flip it.
-3. **Do not invent a user-provisioner.** Official Open WebUI has no TU-VM-specific REST user factory. If a future official bootstrap env appears, use that—do not write `helper/uploader.py` user CRUD.
+3. **Do not invent a user-provisioner.** Official Open WebUI has no LifeForge-specific REST user factory. If a future official bootstrap env appears, use that—do not write `helper/uploader.py` user CRUD.
 4. **Optional `DEFAULT_USER_ROLE`.** If signup stays on for a household, set a pending/user role rather than implicit admin. Cite upstream names only.
 
 Illustrative Compose (after first admin, or from day one on a shared LAN):

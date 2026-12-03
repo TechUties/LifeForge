@@ -90,7 +90,7 @@ Declare the source of each number. Mount only the files required, read-only.
 
 1. Publish this page under `suggestions/website/`.
 2. Add `metrics_source` and the disk path first, with no new mounts, so the UI stops calling container disk “the machine” on the day of the change.
-3. Add the `BAT0` and disk mounts only where those host paths exist. `tu-vm.sh` can skip a missing battery directory.
+3. Add the `BAT0` and disk mounts only where those host paths exist. `lifeforge.sh` can skip a missing battery directory.
 
 ## Acceptance criteria
 

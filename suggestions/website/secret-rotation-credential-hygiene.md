@@ -1,6 +1,6 @@
 ---
 title: Secret Rotation and Credential Hygiene
-description: Day-to-day community contract for rotating TU-VM credentials with generate-secrets, .env discipline, and SECURITY.md—without inventing a secrets platform.
+description: Day-to-day community contract for rotating LifeForge credentials with generate-secrets, .env discipline, and SECURITY.md—without inventing a secrets platform.
 last_updated: 2026-08-01
 owner: maintainers
 status: proposed
@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-Operators and contributors need a clear, repeatable way to create, rotate, and invalidate credentials (Postgres, MinIO, Open WebUI, helper tokens, TLS material). Historical suggestions sometimes propose Vault-like platforms or paste secrets into Issues for “help debugging.” Day-to-day life needs a **hygiene contract** that reuses `./tu-vm.sh generate-secrets`, `.env` patterns, and [`SECURITY.md`](../../SECURITY.md).
+Operators and contributors need a clear, repeatable way to create, rotate, and invalidate credentials (Postgres, MinIO, Open WebUI, helper tokens, TLS material). Historical suggestions sometimes propose Vault-like platforms or paste secrets into Issues for “help debugging.” Day-to-day life needs a **hygiene contract** that reuses `./lifeforge.sh generate-secrets`, `.env` patterns, and [`SECURITY.md`](../../SECURITY.md).
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh generate-secrets` | Creates/refreshes secure passwords and keys |
+| `./lifeforge.sh generate-secrets` | Creates/refreshes secure passwords and keys |
 | `env.example` | Documented variable names and comments |
-| `./tu-vm.sh check-config` / `doctor` | Surfaces missing or weak config without printing secrets |
+| `./lifeforge.sh check-config` / `doctor` | Surfaces missing or weak config without printing secrets |
 | [`SECURITY.md`](../../SECURITY.md) | Private vulnerability reporting path |
 | Stage 5 `control-plane-contribution-contract.md` (expected sibling) | Allowlist / control-plane safety |
 | Stage 6 `backup-restore-community-drill.md` (expected sibling) | Backup before destructive changes |
@@ -50,7 +50,7 @@ Publish a **rotation playbook** as website markdown and a `docs/playbooks/` anch
 ### Rules
 
 1. **Never commit `.env` or live certs.** Treat suggestion markdown as public.
-2. **Backup first.** Run `./tu-vm.sh backup` (or Stage 6 drill) before rotation that breaks running services.
+2. **Backup first.** Run `./lifeforge.sh backup` (or Stage 6 drill) before rotation that breaks running services.
 3. **Rotate with restart notes.** Document which containers must recreate to pick up new env.
 4. **Redact when sharing.** Prefer doctor JSON + support-bundle patterns; strip tokens.
 5. **Security issues stay private.** Use SECURITY.md, not the suggestion Issue form.
@@ -58,10 +58,10 @@ Publish a **rotation playbook** as website markdown and a `docs/playbooks/` anch
 
 ### Suggested playbook steps (website living section)
 
-1. `./tu-vm.sh backup`
+1. `./lifeforge.sh backup`
 2. Identify variables in `env.example` for the service class
-3. `./tu-vm.sh generate-secrets` (or targeted manual edit when only one value changes)
-4. Recreate affected services via documented compose/`tu-vm.sh` commands
+3. `./lifeforge.sh generate-secrets` (or targeted manual edit when only one value changes)
+4. Recreate affected services via documented compose/`lifeforge.sh` commands
 5. `./scripts/check-config.sh` and `./scripts/smoke-test.sh --live` when nginx tier is up
 6. Invalidate old credentials (revoke tokens, change upstream passwords if mirrored)
 
@@ -79,7 +79,7 @@ Publish a **rotation playbook** as website markdown and a `docs/playbooks/` anch
 1. Land this page under `suggestions/website/`.
 2. Add `#playbook-secret-rotation` to [`docs/playbooks/README.md`](../../docs/playbooks/README.md) when implementing.
 3. Link from CONTRIBUTING security checklist and Stage 5 control-plane contract.
-4. Optionally add `tu-vm.sh secrets-status` that reports **presence/age metadata only** (never values).
+4. Optionally add `lifeforge.sh secrets-status` that reports **presence/age metadata only** (never values).
 
 ## Acceptance criteria
 

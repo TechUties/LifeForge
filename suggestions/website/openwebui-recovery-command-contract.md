@@ -33,7 +33,7 @@ sudo systemctl restart docker
 
 `is_container_stuck` already describes the failure it cares about: `docker exec` returns a BaseFS error, or the container is running with PID 0. Those checks use `docker inspect` and `docker exec`. They do not need a second container.
 
-Checked on 2026-10-28 by reading `check_health`, `recover_openwebui_container`, `is_container_stuck`, `show_help`, and both `case` statements in `main`. A search of `tu-vm.sh` finds the string `recover-openwebui` only in the health hint. No container was killed and the Docker daemon was not restarted.
+Checked on 2026-10-28 by reading `check_health`, `recover_openwebui_container`, `is_container_stuck`, `show_help`, and both `case` statements in `main`. A search of `lifeforge.sh` finds the string `recover-openwebui` only in the health hint. No container was killed and the Docker daemon was not restarted.
 
 ## Existing scan (reuse first)
 
@@ -56,7 +56,7 @@ Out of scope:
 
 ## Proposal
 
-Register `recover-openwebui` and implement it with the Docker API the rest of `tu-vm.sh` already uses.
+Register `recover-openwebui` and implement it with the Docker API the rest of `lifeforge.sh` already uses.
 
 ### Contribution lanes
 
@@ -70,7 +70,7 @@ Register `recover-openwebui` and implement it with the Docker API the rest of `t
 
 ### Rules
 
-1. **The hint must name a real command.** `./tu-vm.sh recover-openwebui` reaches `recover_openwebui_container` and returns 0 when recreate succeeds.
+1. **The hint must name a real command.** `./lifeforge.sh recover-openwebui` reaches `recover_openwebui_container` and returns 0 when recreate succeeds.
 2. **Address the container by name.** `docker kill` and `docker compose` take `ai_openwebui` / `open-webui`. They do not read `State.Pid`.
 3. **No privileged helper.** Do not pass `--privileged`, `--pid=host`, or an `alpine` image.
 4. **Leave the daemon up.** A stuck UI container is not a reason to restart every other service. Operators who need a daemon restart already have `systemctl` outside this script.
@@ -80,7 +80,7 @@ Register `recover-openwebui` and implement it with the Docker API the rest of `t
 ### Suggested contributor checklist
 
 ```text
-1. ./tu-vm.sh help includes recover-openwebui
+1. ./lifeforge.sh help includes recover-openwebui
 2. The main case arm calls recover_openwebui_container
 3. The function contains no --privileged, --pid=host, or systemctl restart docker
 4. The function contains no docker run of an alpine image
@@ -94,5 +94,5 @@ Register `recover-openwebui` and implement it with the Docker API the rest of `t
 |---|---|---|
 | Stop a container | `docker kill` / `docker rm -f` | `kill -9` of `State.Pid` |
 | Start it again | `docker compose up -d --force-recreate open-webui` | Restarting `docker.service` |
-| Privilege | The daemon socket `tu-vm.sh` already uses | `--privileged --pid=host` |
+| Privilege | The daemon socket `lifeforge.sh` already uses | `--privileged --pid=host` |
 | Intake | GitHub Issue if the BaseFS strings need to grow | A second recovery script |

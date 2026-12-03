@@ -2,7 +2,7 @@
 
 ## Objective
 
-Make contribution to TU-VM easy, rewarding, and predictable by improving website pathways for onboarding, contribution execution, and recognition.
+Make contribution to LifeForge easy, rewarding, and predictable by improving website pathways for onboarding, contribution execution, and recognition.
 
 ## Current friction patterns (common in infra projects)
 

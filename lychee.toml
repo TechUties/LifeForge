@@ -15,4 +15,4 @@ max_retries = 6
 timeout = 30
 retry_wait_time = 2
 
-user_agent = "Mozilla/5.0 (compatible; TU-VM-docs-links/1.0; +https://github.com/techuties/tu-vm)"
+user_agent = "Mozilla/5.0 (compatible; LifeForge-docs-links/1.0; +https://github.com/TechUties/LifeForge)"

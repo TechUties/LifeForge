@@ -1,5 +1,5 @@
 #!/bin/bash
-# Daily checkup script for TechUties VM
+# Daily checkup script for LifeForge
 # This script runs once per day to check for updates and store the status
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

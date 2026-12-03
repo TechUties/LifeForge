@@ -14,7 +14,7 @@ impact: high
 
 The `n8n` service does not set `N8N_COMMUNITY_PACKAGES_ENABLED`. Official n8n defaults that flag to `true` and also defaults `N8N_UNVERIFIED_PACKAGES_ENABLED` to `true`. On a shared LAN instance, any editor user can install unsigned npm nodes that run inside the n8n container next to database and encryption secrets.
 
-Community suggestions that “curate n8n nodes for TU-VM” often propose a private npm registry, a node-review CMS, or copying Stage 34 template-gallery work. Official flags already cover disable, verified-only, and (from n8n 2.21.0) env-managed allowlists.
+Community suggestions that “curate n8n nodes for LifeForge” often propose a private npm registry, a node-review CMS, or copying Stage 34 template-gallery work. Official flags already cover disable, verified-only, and (from n8n 2.21.0) env-managed allowlists.
 
 This is distinct from:
 
@@ -38,7 +38,7 @@ Out of scope:
 - A private npm registry or Verdaccio product
 - A node-review website or voting DB
 - Rewriting Stage 32 runners or Stage 26 n8n-mcp pin
-- Shipping unsigned nodes in the TU-VM git tree
+- Shipping unsigned nodes in the LifeForge git tree
 
 ## Proposal
 
@@ -58,7 +58,7 @@ N8N_COMMUNITY_PACKAGES_MANAGED_BY_ENV: "true"
 N8N_COMMUNITY_PACKAGES: '[{"name":"@example/reviewed-node","version":"1.2.3"}]'
 ```
 
-Do not stand up a TU-VM npm mirror. If the digest is older than 2.21, keep packages disabled until Stage 15 safe-update bumps n8n; do not invent a compose-sidecar installer.
+Do not stand up a LifeForge npm mirror. If the digest is older than 2.21, keep packages disabled until Stage 15 safe-update bumps n8n; do not invent a compose-sidecar installer.
 
 ### Contribution lanes
 
@@ -115,5 +115,5 @@ Remove the flags (official defaults re-enable community packages). Volume-instal
 
 ## Success metrics
 
-- Community-nodes installer is off on a default TU-VM n8n start.
+- Community-nodes installer is off on a default LifeForge n8n start.
 - Allowlist PRs cite official managed-by-env keys instead of a registry product.

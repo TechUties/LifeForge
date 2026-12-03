@@ -1,6 +1,6 @@
 # Website Community and Governance Suggestions
 
-This document outlines how to create a community-based system around TU-VM without adding unnecessary complexity.
+This document outlines how to create a community-based system around LifeForge without adding unnecessary complexity.
 
 ## 1) Community model: docs-first, workflow-enabled
 

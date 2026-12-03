@@ -32,7 +32,7 @@ EOF
 fi
 ```
 
-`minio_pass` comes from `resolve_minio_password`, which reads `.env`. The `grep` succeeds as soon as `[minio]` exists, and the function keeps the old `secret_access_key`. `./tu-vm.sh start` as root can run this on every boot and still leave the first password in place.
+`minio_pass` comes from `resolve_minio_password`, which reads `.env`. The `grep` succeeds as soon as `[minio]` exists, and the function keeps the old `secret_access_key`. `./lifeforge.sh start` as root can run this on every boot and still leave the first password in place.
 
 That sticks in two ordinary cases:
 

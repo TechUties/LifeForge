@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh generate-secrets` builds a separate password for Postgres, Redis, n8n, Pi-hole, and MinIO. The first edit of `.env` then stores the Postgres password in all of those keys.
+`./lifeforge.sh generate-secrets` builds a separate password for Postgres, Redis, n8n, Pi-hole, and MinIO. The first edit of `.env` then stores the Postgres password in all of those keys.
 
 `env.example` uses the same placeholder on six assignments:
 
@@ -56,7 +56,7 @@ Replayed on 2026-10-10 against a copy of `env.example`. Distinct markers stood i
 
 An operator who follows the card cannot sign in to MinIO, n8n, or Pi-hole. Redis rejects the printed password. The knowledge-base key matches MinIO only because both copies are the Postgres password. One leak unlocks the database, the cache, workflow credentials, object storage, and the resolver admin password.
 
-`MCP_PROOF_SIGNING_KEY` is never assigned. `_sign_proof` in `mcp-gateway/app.py` HMACs the proof with that environment value whenever it is non-empty. Compose passes `${MCP_PROOF_SIGNING_KEY:-}` through. A first-run `.env` therefore signs proofs with the string published in git. `env_has_insecure_values` matches `^CHANGE_ME`, so every later `./tu-vm.sh start` warns again, and running `generate-secrets` again still leaves the marker.
+`MCP_PROOF_SIGNING_KEY` is never assigned. `_sign_proof` in `mcp-gateway/app.py` HMACs the proof with that environment value whenever it is non-empty. Compose passes `${MCP_PROOF_SIGNING_KEY:-}` through. A first-run `.env` therefore signs proofs with the string published in git. `env_has_insecure_values` matches `^CHANGE_ME`, so every later `./lifeforge.sh start` warns again, and running `generate-secrets` again still leaves the marker.
 
 `check_env_file` calls `generate_secrets` when it creates `.env` from `env.example`. That is the path new clones take. This page is that writer. Stage 53 (open PR #79) owns the start gate's comparison list. Stage 31 (open PR #57) owns `scripts/check-config.sh`. Neither page changes the global replace.
 

@@ -33,7 +33,7 @@ This is distinct from Stage 29 `openwebui-tika-service-dns-contract.md` (expecte
 | Helper `/status` | Builds `https://oweb.{domain}` for the dashboard |
 | Compose `open-webui` | No `WEBUI_URL` today |
 | Official Open WebUI env | `WEBUI_URL` is the documented public base |
-| `DOMAIN` in `.env` | Used by `tu-vm.sh` cert SAN and helper **if passed** |
+| `DOMAIN` in `.env` | Used by `lifeforge.sh` cert SAN and helper **if passed** |
 | Stage 31 public-origin + helper-domain pages | Compose-wide `DOMAIN`; helper env wiring |
 | Stage 20 IPv6 policy (expected sibling) | Dual-stack is all-or-nothing; do not rewrite |
 

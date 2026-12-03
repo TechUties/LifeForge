@@ -85,7 +85,7 @@ Make a clean tree build, and make an empty catalog a failed validation.
 | Lane | Where | Suggested change |
 |---|---|---|
 | Image build | `mcp-gateway/Dockerfile` | Remove the `COPY` of `n8n_node_types.json`. The image does not need a file the repo refuses to track |
-| Host file before up | `tu-vm.sh` start, next to the existing extract call | If `mcp-gateway/n8n_node_types.json` is missing, write a JSON array `[]` at that path so the Compose bind source is a file. When `ai_n8n` is running, call the existing extract script, which replaces `[]` |
+| Host file before up | `lifeforge.sh` start, next to the existing extract call | If `mcp-gateway/n8n_node_types.json` is missing, write a JSON array `[]` at that path so the Compose bind source is a file. When `ai_n8n` is running, call the existing extract script, which replaces `[]` |
 | Validator | `_validate_workflow_nodes` | When `_n8n_node_types` is empty, return a warning whose text contains `unknown type` and says the catalog is empty, so the create/update `400` already in those handlers fires |
 | Checkup | `scripts/daily-checkup.sh` | Do not call the extract script from the checkup |
 

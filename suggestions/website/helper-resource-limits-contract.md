@@ -31,7 +31,7 @@ Stage 18 tells contributors **how** to pick a budget. This page picks the **help
 
 Out of scope:
 
-- A userspace memory governor or `tu-vm.sh` helper watchdog
+- A userspace memory governor or `lifeforge.sh` helper watchdog
 - Changing Flask concurrency or adding gunicorn as a prerequisite
 - Limits for `mcp-gateway` / `langgraph_supervisor` (Tier 2; separate Issue if still unbounded)
 - Lowering the cap to "Alpine minimum" before bake

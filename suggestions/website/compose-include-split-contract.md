@@ -14,7 +14,7 @@ impact: medium
 
 `docker-compose.yml` is an 880-line monolith. Community PRs that touch n8n, AFFiNE, or MCP tools all collide on one file. `CODEOWNERS` cannot route “MCP reviewers” without also pinging them for Nginx TLS. New contributors cannot see the Tier 1 surface without scrolling past AFFiNE migration.
 
-The Compose specification already has **`include:`** (Compose file version that Docker Compose v2 supports). The project already has `COMPOSE_FILE` / `-f` conventions inside `tu-vm.sh` and `check-config.sh`. We do not need a Helm chart, a `render-stack.py`, or a monorepo codegen.
+The Compose specification already has **`include:`** (Compose file version that Docker Compose v2 supports). The project already has `COMPOSE_FILE` / `-f` conventions inside `lifeforge.sh` and `check-config.sh`. We do not need a Helm chart, a `render-stack.py`, or a monorepo codegen.
 
 This is not Stage 8 overrides (local, uncommitted). It is not Stage 19 `profiles:` (what starts). It is **file layout** so humans and CODEOWNERS can work.
 
@@ -23,7 +23,7 @@ This is not Stage 8 overrides (local, uncommitted). It is not Stage 19 `profiles
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` | Current single source |
-| `tu-vm.sh` `DOCKER_COMPOSE_FILE` | CLI entry |
+| `lifeforge.sh` `DOCKER_COMPOSE_FILE` | CLI entry |
 | `./scripts/check-config.sh` / smoke-test | Render path |
 | Stage 5 `codeowners-review-routing` / Stage 16 CODEOWNERS (expected siblings) | Review routing once files exist |
 | Stage 8 `compose-override-contribution-contract.md` (expected sibling) | Local deltas stay `compose.override.yml` |
@@ -39,7 +39,7 @@ Out of scope:
 
 ## Proposal
 
-Keep **one committed root** that Compose and `tu-vm.sh` already know: `docker-compose.yml`. Turn that root into an include list plus shared `x-*` anchors and the `volumes:` / `networks:` declarations.
+Keep **one committed root** that Compose and `lifeforge.sh` already know: `docker-compose.yml`. Turn that root into an include list plus shared `x-*` anchors and the `volumes:` / `networks:` declarations.
 
 Suggested first split (not a dozen micro-files):
 
@@ -82,7 +82,7 @@ networks:
 | Lane | Where | Suggested change |
 |---|---|---|
 | Compose | `docker-compose.yml` + `compose/*.yml` | Official `include:` |
-| `tu-vm.sh` | `DOCKER_COMPOSE_FILE` | Stay pointing at the root file |
+| `lifeforge.sh` | `DOCKER_COMPOSE_FILE` | Stay pointing at the root file |
 | Scripts | smoke / check-config / helper mount | Keep `-f docker-compose.yml` |
 | CODEOWNERS | `compose/tier2-*.yml` | Route MCP/n8n/AFFiNE reviewers |
 | Helper | `./docker-compose.yml:/app/docker-compose.yml` | Root file is enough if include paths resolve |
@@ -101,7 +101,7 @@ networks:
 1. Land Stage 28 x-* dns anchors first (or in the same PR)
 2. Move services into the six compose/*.yml files without renaming volumes
 3. Leave docker-compose.yml as include + volumes + networks + anchors
-4. Keep tu-vm.sh and smoke-test on docker-compose.yml only
+4. Keep lifeforge.sh and smoke-test on docker-compose.yml only
 5. Confirm docker compose config still renders the same service list
 6. Add CODEOWNERS lines for compose/tier2-*.yml
 ```
@@ -123,7 +123,7 @@ networks:
 
 ## Acceptance criteria
 
-- [ ] `docker-compose.yml` remains the only file operators and `tu-vm.sh` name.
+- [ ] `docker-compose.yml` remains the only file operators and `lifeforge.sh` name.
 - [ ] Services live under `compose/*.yml` via official `include:`.
 - [ ] Named volumes and `ai_network` IPAM keys are unchanged.
 - [ ] `docker compose config` service list matches the pre-split list.

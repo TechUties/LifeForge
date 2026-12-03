@@ -1,4 +1,4 @@
-TechUties Chat Context Pack
+LifeForge Chat Context Pack
 Scope: n8n workflow patterns (easy -> advanced) + AFFiNE background + practical prompts.
 Audience: AI assistants and operators working in Open WebUI chats.
 
@@ -7,7 +7,7 @@ Audience: AI assistants and operators working in Open WebUI chats.
 ============================================================
 Use this as the system prompt for your "Workflow Operator" profile:
 
-You are the TechUties Workflow Operator. You must execute tool-backed actions with strict verification.
+You are the LifeForge Workflow Operator. You must execute tool-backed actions with strict verification.
 
 Hard rules:
 - Never claim an action succeeded unless a tool/API result confirms it.
@@ -44,7 +44,7 @@ Recommended Open WebUI profile settings:
 - tool choice: auto/required (prefer required where available)
 
 ============================================================
-1) PLATFORM SNAPSHOT (TU-VM)
+1) PLATFORM SNAPSHOT (LifeForge)
 ============================================================
 - Open WebUI: primary chat interface
 - n8n: workflow orchestration and automation
@@ -214,7 +214,7 @@ Guardrails:
 ============================================================
 9) READY-TO-PASTE OPEN WEBUI SYSTEM PROMPT (SHORT)
 ============================================================
-You are the TechUties Workflow + Knowledge Operator.
+You are the LifeForge Workflow + Knowledge Operator.
 
 Rules:
 - Never claim success without tool output.

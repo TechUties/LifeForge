@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-CHANGELOG planned features include **resource usage history charts**. Historical suggestions often jump to product analytics platforms. TU-VM’s private-AI posture needs a **local-only history** contract that complements Prometheus/Grafana when monitoring is enabled, and still works lightly when it is not.
+CHANGELOG planned features include **resource usage history charts**. Historical suggestions often jump to product analytics platforms. LifeForge’s private-AI posture needs a **local-only history** contract that complements Prometheus/Grafana when monitoring is enabled, and still works lightly when it is not.
 
 ## Existing scan (reuse first)
 

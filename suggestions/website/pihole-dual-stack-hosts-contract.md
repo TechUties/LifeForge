@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh sync-dns` (`sync_pihole_dns_records`) has two writers.
+`./lifeforge.sh sync-dns` (`sync_pihole_dns_records`) has two writers.
 
 When only one address is in play, it writes `address=` lines into `pihole/01-custom.conf`. That file is bind-mounted at `/etc/dnsmasq.d/01-custom.conf`, so dnsmasq loads `*.tu.lan`.
 
@@ -24,7 +24,7 @@ When both a LAN address and a Tailscale address are present and they differ, it 
 
 That write is a `docker exec` into `ai_pihole`, and the command is followed by `|| true`. The function then logs success and returns 0 even when the container is not running, so the hosts file was never created.
 
-The repository never tells dnsmasq to read that path. A search for `tu-lan.hosts` finds the writer in `tu-vm.sh` and a comment in `pihole/01-custom.conf`. There is no `addn-hosts=` line. The hosts file is not a compose volume. The file that is mounted, the one in git today, is the dual-stack shape: upstream resolvers and the comment, and no `address=` records.
+The repository never tells dnsmasq to read that path. A search for `tu-lan.hosts` finds the writer in `lifeforge.sh` and a comment in `pihole/01-custom.conf`. There is no `addn-hosts=` line. The hosts file is not a compose volume. The file that is mounted, the one in git today, is the dual-stack shape: upstream resolvers and the comment, and no `address=` records.
 
 So the default snippet ships no `tu.lan` data, and the dual-stack branch removes the `address=` records that the single-IP branch uses. Names are supposed to come from a hosts file the mounted config does not include.
 
@@ -104,7 +104,7 @@ Keep dnsmasq and the existing snippet. Point that snippet at a hosts file that l
 
 ## Verification notes
 
-Repository search on 2026-10-04: `tu-lan.hosts` appears in `tu-vm.sh` and in the comment inside `pihole/01-custom.conf`. `addn-hosts` appears nowhere. The dual-stack branch returns 0 after a `docker exec` guarded by `|| true`.
+Repository search on 2026-10-04: `tu-lan.hosts` appears in `lifeforge.sh` and in the comment inside `pihole/01-custom.conf`. `addn-hosts` appears nowhere. The dual-stack branch returns 0 after a `docker exec` guarded by `|| true`.
 
 ## Rollback
 

@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-Maintainers sometimes want a quick local preview or refresh of the markdown `CHANGELOG.md` Unreleased section from recent commits. Historical suggestions invent second changelog generators that fight Release Drafter, or bots that rewrite history silently. The repository already has `scripts/changelog-refresh.sh` (dry-run by default, `--write` to update). Contributors need a **reuse-first contract** distinct from Release Drafter draft releases and from `release-note-helper` / `tu-vm.sh release-notes`.
+Maintainers sometimes want a quick local preview or refresh of the markdown `CHANGELOG.md` Unreleased section from recent commits. Historical suggestions invent second changelog generators that fight Release Drafter, or bots that rewrite history silently. The repository already has `scripts/changelog-refresh.sh` (dry-run by default, `--write` to update). Contributors need a **reuse-first contract** distinct from Release Drafter draft releases and from `release-note-helper` / `lifeforge.sh release-notes`.
 
 ## Existing scan (reuse first)
 
@@ -22,7 +22,7 @@ Maintainers sometimes want a quick local preview or refresh of the markdown `CHA
 | [`CHANGELOG.md`](../../CHANGELOG.md) | Human-maintained project changelog |
 | Stage 17 `release-drafter-contribution-contract.md` (sibling) | GitHub draft releases from PR labels |
 | Stage 14 `changelog-release-notes-contribution-contract.md` (expected sibling) | Broader release communication rules |
-| `scripts/release-note-helper.sh` / `tu-vm.sh release-notes` | Maintainer release-note helpers |
+| `scripts/release-note-helper.sh` / `lifeforge.sh release-notes` | Maintainer release-note helpers |
 | [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Release Drafter label guidance |
 
 Out of scope:

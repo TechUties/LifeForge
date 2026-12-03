@@ -6,7 +6,7 @@
 
 ## Historical review and boundaries
 
-TU-VM already has the foundations that these proposals should reuse:
+LifeForge already has the foundations that these proposals should reuse:
 
 - GitHub Issue forms and pull requests provide suggestion intake, discussion, reactions, identity, moderation, and implementation links.
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md) defines the contributor path.
@@ -32,7 +32,7 @@ Those capabilities would duplicate GitHub, add personal-data and moderation resp
 
 The files in `helper/chat-context/` provide useful n8n and AFFiNE knowledge, and `scripts/seed-chat-context.sh` copies them into the Open WebUI uploads volume. There is no documented contract for community authors to add or update these assets. Reviewers currently have no standard way to answer:
 
-- Which TU-VM and upstream versions does a pack support?
+- Which LifeForge and upstream versions does a pack support?
 - Where did its source material come from?
 - Does it contain secrets, private URLs, unsafe instructions, or unlicensed content?
 - How can a reviewer test retrieval quality and safely remove the pack?
@@ -103,7 +103,7 @@ Rollback is documentation-first: remove a catalog entry, revert the pack commit,
 - A contributor can update a pack using only the documented GitHub workflow.
 - CI detects malformed JSON and missing required catalog metadata.
 - A reviewer can install, inspect, and remove a pack without touching unrelated Open WebUI data.
-- No pack requires an external request during normal TU-VM operation.
+- No pack requires an external request during normal LifeForge operation.
 
 ## Proposal 2: Curated integration and recipe catalog
 
@@ -114,7 +114,7 @@ Integration knowledge is spread across the root README, Compose configuration, s
 ### Existing integration systems to reuse
 
 - Use Docker Compose service definitions as the runtime inventory.
-- Link to current `tu-vm.sh` commands rather than duplicating shell logic.
+- Link to current `lifeforge.sh` commands rather than duplicating shell logic.
 - Reuse helper health endpoints and existing smoke scripts as evidence.
 - Treat [`extensions-and-integration-framework.md`](./extensions-and-integration-framework.md) as the future package contract, not a prerequisite for publishing useful recipes.
 - Use GitHub Issues and pull requests for submissions and review.
@@ -128,7 +128,7 @@ Publish an **Integrations and Recipes** catalog with filters for:
 - bundled, optional, experimental, or external status;
 - data access: none, read-only, write, or administrative;
 - outbound network requirement;
-- tested TU-VM release.
+- tested LifeForge release.
 
 Each detail page should contain:
 
@@ -147,7 +147,7 @@ Start with bundled integrations: Open WebUI, n8n, MinIO, Qdrant, Tika, AFFiNE, M
 
 Score each recipe on:
 
-1. Reuse of existing TU-VM commands and services.
+1. Reuse of existing LifeForge commands and services.
 2. Operator value and reproducible use case.
 3. Least-privilege data and network access.
 4. Validation quality, including expected success and failure output.
@@ -164,7 +164,7 @@ Do not accept catalog entries that require privileged containers, host Docker so
 4. Add warning-only drift checks between catalog service IDs and Compose.
 5. Consider extension manifests only after at least one external integration needs lifecycle automation.
 
-The catalog is non-authoritative for execution. If publishing breaks, operators continue to use `README.md`, `tu-vm.sh`, and playbooks. Removing a bad recipe must not change running services.
+The catalog is non-authoritative for execution. If publishing breaks, operators continue to use `README.md`, `lifeforge.sh`, and playbooks. Removing a bad recipe must not change running services.
 
 ### Integration catalog acceptance criteria
 
@@ -178,7 +178,7 @@ The catalog is non-authoritative for execution. If publishing breaks, operators 
 
 ### Release-digest problem
 
-Static release and changelog links exist, but operators cannot see concise project highlights from the LAN dashboard without leaving TU-VM. Calling GitHub from each private installation would leak operator activity and introduce an availability dependency.
+Static release and changelog links exist, but operators cannot see concise project highlights from the LAN dashboard without leaving LifeForge. Calling GitHub from each private installation would leak operator activity and introduce an availability dependency.
 
 ### Existing release systems to reuse
 
@@ -197,7 +197,7 @@ Generate a small, versioned JSON document during a trusted release or documentat
 - community issue or contributor attribution when public;
 - schema version and generation timestamp.
 
-Ship the generated file with TU-VM. The dashboard reads only that local artifact. It must not call GitHub, analytics services, CDNs, or a project-controlled tracking endpoint from an operator installation.
+Ship the generated file with LifeForge. The dashboard reads only that local artifact. It must not call GitHub, analytics services, CDNs, or a project-controlled tracking endpoint from an operator installation.
 
 ### Content and accessibility rules
 

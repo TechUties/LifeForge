@@ -1,6 +1,6 @@
 ---
 title: PDF Command Probe Contract
-description: Constructional contract so tu-vm.sh PDF commands reach Tika on the Docker network and MinIO with the password already stored in .env.
+description: Constructional contract so lifeforge.sh PDF commands reach Tika on the Docker network and MinIO with the password already stored in .env.
 last_updated: 2026-10-10
 owner: maintainers
 status: proposed
@@ -36,7 +36,7 @@ mc alias set local http://ai_minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio12345
 
 `reset_pdf_pipeline` already loads the key from `.env` when the shell variable is empty. `resolve_minio_password` does the same lookup for bucket setup. The PDF status and PDF test commands are the two that skipped it.
 
-Checked on 2026-10-10 from `tu-vm.sh` and `docker-compose.yml`. The Docker daemon was not required. The compose service has no host port, and the shell default is the string in those two `mc` lines.
+Checked on 2026-10-10 from `lifeforge.sh` and `docker-compose.yml`. The Docker daemon was not required. The compose service has no host port, and the shell default is the string in those two `mc` lines.
 
 Stage 48 (open PR #74) owns the missing Tika healthcheck and the image that has no `curl`. Stage 46 (open PR #72) owns `run_minio_mc` and its host-network client. This page is the `pdf-status` / `pdf-test` path, which does not call either of those.
 

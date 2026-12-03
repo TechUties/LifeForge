@@ -1,6 +1,6 @@
 ---
 title: Docker Ps Status Column Contract
-description: Constructional contract so tu-vm.sh treats a running container as running when it reads docker ps.
+description: Constructional contract so lifeforge.sh treats a running container as running when it reads docker ps.
 last_updated: 2026-11-05
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Four checks in `tu-vm.sh` ask `docker ps` whether a container is up by searching for the name and then the word `Up`:
+Four checks in `lifeforge.sh` ask `docker ps` whether a container is up by searching for the name and then the word `Up`:
 
 ```bash
 docker ps | grep -q "ai_tika.*Up"
@@ -39,7 +39,7 @@ a1b2c3d4e5f6   apache/tika:latest   "java -jar /tika-server.jar"   2 hours ago  
 
 Replayed on 2026-11-05 against fixture lines in that column order. The daemon was not started.
 
-| Fixture | Pattern in `tu-vm.sh` | Match |
+| Fixture | Pattern in `lifeforge.sh` | Match |
 |---|---|---|
 | Tika, status `Up 2 hours`, name `ai_tika` | `ai_tika.*Up` | no |
 | Same line | `Up.*ai_tika` | yes |
@@ -53,7 +53,7 @@ The Pi-hole loop sleeps until `max_attempts` (30 times, 2 seconds) and then writ
 
 `check_service_health` already answers this question with `docker inspect` on the exact container name, then `{{.State.Running}}` and the health status. `show_dns_status` searches for `ai_pihole` anywhere on the line, which does match the name column. The four patterns above are the ones that cannot.
 
-Checked from `tu-vm.sh` and from the Docker 28.5.2 client binary. `.env` was not created.
+Checked from `lifeforge.sh` and from the Docker 28.5.2 client binary. `.env` was not created.
 
 ## Existing scan (reuse first)
 

@@ -54,7 +54,7 @@ pattern = re.compile(r"^## \[Unreleased\].*?(?=^## \[|\Z)", re.MULTILINE | re.DO
 if pattern.search(text):
     updated = pattern.sub(block, text, count=1)
 else:
-    marker = "All notable changes to the TechUties VM project will be documented in this file."
+    marker = "All notable changes to the LifeForge project will be documented in this file."
     if marker in text:
         updated = text.replace(marker, marker + "\n\n" + block, 1)
     else:

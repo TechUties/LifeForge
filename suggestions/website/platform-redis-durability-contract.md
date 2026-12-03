@@ -20,7 +20,7 @@ volumes:
   - redis_data:/data
 ```
 
-Open WebUI sessions and config keys (`open-webui:config:…`) live in this instance. `tu-vm.sh` already reads and writes those keys through `redis-cli`. A recreate or crash drops them even though `redis_data` is mounted and already listed in `create_backup()`.
+Open WebUI sessions and config keys (`open-webui:config:…`) live in this instance. `lifeforge.sh` already reads and writes those keys through `redis-cli`. A recreate or crash drops them even though `redis_data` is mounted and already listed in `create_backup()`.
 
 Stage 20 covers **AFFiNE** Redis, which has no volume today. This page is the **platform** Redis (`ai_redis` / service `redis`) only.
 
@@ -31,7 +31,7 @@ Community PRs that notice “Open WebUI forgot STT settings after recreate” te
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `redis` | Digest-pinned; `redis_data:/data`; `--save "" --appendonly no` |
-| `tu-vm.sh` STT helpers | `redis-cli` GET/SET on `open-webui:config:*` |
+| `lifeforge.sh` STT helpers | `redis-cli` GET/SET on `open-webui:config:*` |
 | `create_backup()` | Already tars `docker_redis_data` when the volume exists |
 | Stage 10 `data-plane-hygiene-contract.md` (expected sibling) | Day-to-day Redis hygiene, not AOF policy |
 | Stage 18 `local-backup-restore-contribution-contract.md` (expected sibling) | Archive format |
@@ -87,13 +87,13 @@ Name the durability choice for platform Redis and make the existing volume do re
 | Cache durability | Official Redis AOF + existing volume | KeyDB / Redis Cloud |
 | Backup | Existing `create_backup()` volume loop | A platform-only Redis dump CLI |
 | Isolation | Current `redis` vs `affine_redis` | Sharing one Redis |
-| Repair | Existing `tu-vm.sh` redis-cli helpers | A new cache admin UI |
+| Repair | Existing `lifeforge.sh` redis-cli helpers | A new cache admin UI |
 
 ## Rollout
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: `--appendonly yes --appendfsync everysec` (or an explicit ephemeral comment) on service `redis` only.
-3. Optional: `redis-cli INFO persistence` in `tu-vm.sh doctor` when `ai_redis` is up.
+3. Optional: `redis-cli INFO persistence` in `lifeforge.sh doctor` when `ai_redis` is up.
 
 ## Acceptance criteria
 

@@ -23,7 +23,7 @@ Two different JSON families live there:
 | File | Writer | Reader | Stage that owns it |
 |---|---|---|---|
 | `/tmp/tika-processing-status.json` | processor | helper | Stage 26 (relocate, then processor tmpfs) |
-| `/tmp/tu-vm-update-status.json` | `daily-checkup.sh` / `tu-vm.sh` **on the host** | helper `/updates` | **this page** |
+| `/tmp/tu-vm-update-status.json` | `daily-checkup.sh` / `lifeforge.sh` **on the host** | helper `/updates` | **this page** |
 | `/tmp/tu-vm-log-status.json` | `daily-checkup.sh` on the host | helper `/announcements` | **this page** |
 
 Host `/tmp` is world-writable, tmpfs-cleared on reboot, and shared with every other container or user that uses `/tmp`. The helper does not need that blast radius to show "updates available" on the dashboard. Stage 26 relocates the **Tika** status file; it does not move the **host cron** files. Overlaying `/tmp` as tmpfs on the helper **before** those paths move would hide updates and log warnings from the dashboard.
@@ -33,7 +33,7 @@ Host `/tmp` is world-writable, tmpfs-cleared on reboot, and shared with every ot
 | Asset | Role |
 |---|---|
 | `scripts/daily-checkup.sh` | Writes update + log JSON under `/tmp` |
-| `tu-vm.sh` `UPDATE_STATUS_FILE` | Same update JSON path |
+| `lifeforge.sh` `UPDATE_STATUS_FILE` | Same update JSON path |
 | `helper/uploader.py` `/updates`, `/announcements` | Reads those two files |
 | Stage 16 `daily-checkup-contribution-contract.md` (expected sibling) | How the cron job evolves |
 | Stage 26 `processor-tmpfs-status-share-contract.md` (expected sibling) | Tika `STATUS_FILE` only |
@@ -53,7 +53,7 @@ Give the host cron files a dedicated directory that both the host scripts and th
 
 | Lane | Where | Suggested path |
 |---|---|---|
-| Host scripts | `daily-checkup.sh`, `tu-vm.sh` | `state/tu-vm-update-status.json` and `state/tu-vm-log-status.json` (repo-local) **or** `/var/lib/tu-vm/` |
+| Host scripts | `daily-checkup.sh`, `lifeforge.sh` | `state/tu-vm-update-status.json` and `state/tu-vm-log-status.json` (repo-local) **or** `/var/lib/tu-vm/` |
 | Helper | `uploader.py` constants | Same two paths via env (`TU_VM_STATUS_DIR`) with that default |
 | Compose | `helper_index.volumes` | Bind `./state:/var/lib/tu-vm:ro` (helper reads only) |
 | Cron | existing daily checkup | Create the directory; keep writing JSON, not a new format |
@@ -74,7 +74,7 @@ Prefer a **repo-local `state/`** directory (gitignored) so cloud agents and lapt
 
 ```text
 1. Add a gitignored state/ directory (or TU_VM_STATUS_DIR)
-2. Point daily-checkup.sh and tu-vm.sh UPDATE_STATUS_FILE at that dir
+2. Point daily-checkup.sh and lifeforge.sh UPDATE_STATUS_FILE at that dir
 3. Point helper /updates and /announcements at the same dir via env
 4. Bind-mount the dir read-only into helper_index
 5. Remove /tmp:/tmp from helper only after both cron files and Stage 26 Tika file are off /tmp

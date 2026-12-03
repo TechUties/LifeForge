@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-Contributors frequently propose “just enable GPU” changes that break CPU-only laptops, cloud agents, and digest-pinned Compose baselines. Historical suggestions also invent separate GPU orchestrators. TU-VM needs a **community contract** for optional acceleration that stays aligned with the hardware compatibility matrix and profile system.
+Contributors frequently propose “just enable GPU” changes that break CPU-only laptops, cloud agents, and digest-pinned Compose baselines. Historical suggestions also invent separate GPU orchestrators. LifeForge needs a **community contract** for optional acceleration that stays aligned with the hardware compatibility matrix and profile system.
 
 ## Existing scan (reuse first)
 

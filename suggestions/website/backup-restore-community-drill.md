@@ -1,6 +1,6 @@
 ---
 title: Backup Restore Community Drill
-description: Constructional day-to-day reliability drill that reuses tu-vm.sh backup, restore, and update-rollback commands so community operators prove recovery instead of assuming it.
+description: Constructional day-to-day reliability drill that reuses lifeforge.sh backup, restore, and update-rollback commands so community operators prove recovery instead of assuming it.
 last_updated: 2026-07-29
 owner: maintainers
 status: proposed
@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-`tu-vm.sh` already exposes `backup`, `restore`, `update-rollback`, and pre-update snapshots. Historical suggestions and operator folklore still treat backups as “a command that exists” rather than a **practiced recovery path**. Community day-to-day reliability needs a lightweight drill framework—scheduled, documented, and evidence-based—without inventing a new disaster-recovery product.
+`lifeforge.sh` already exposes `backup`, `restore`, `update-rollback`, and pre-update snapshots. Historical suggestions and operator folklore still treat backups as “a command that exists” rather than a **practiced recovery path**. Community day-to-day reliability needs a lightweight drill framework—scheduled, documented, and evidence-based—without inventing a new disaster-recovery product.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh backup [name]` | Create named backup artifacts under `backups/` |
-| `./tu-vm.sh restore <file>` | Restore from backup archive |
-| `./tu-vm.sh update-rollback` | Compose snapshot rollback after failed updates |
+| `./lifeforge.sh backup [name]` | Create named backup artifacts under `backups/` |
+| `./lifeforge.sh restore <file>` | Restore from backup archive |
+| `./lifeforge.sh update-rollback` | Compose snapshot rollback after failed updates |
 | `scripts/safe-update.sh` / weekly update flows | Update path that should snapshot first |
 | `scripts/daily-checkup.sh` | Existing operational ritual to hook lightly |
 | [`docs/playbooks/`](../../docs/playbooks/README.md) | Operator-facing recipes |
@@ -32,7 +32,7 @@ Out of scope:
 - Cloud DR replication SaaS as a default requirement
 - Guaranteeing zero-downtime restores on every hardware class
 - Backing up operator secrets into git or public Issues
-- Replacing `tu-vm.sh` backup internals with a parallel backup CLI
+- Replacing `lifeforge.sh` backup internals with a parallel backup CLI
 
 ## Proposal
 
@@ -48,16 +48,16 @@ Publish a **community drill playbook** that operators and contributors run on a 
 
 ### Monthly drill (v1 steps)
 
-1. `./tu-vm.sh doctor` (environment sanity).
-2. `./tu-vm.sh backup drill-$(date +%Y%m%d)`.
+1. `./lifeforge.sh doctor` (environment sanity).
+2. `./lifeforge.sh backup drill-$(date +%Y%m%d)`.
 3. Confirm artifact exists under `backups/` and note size class (small/medium/large)—do **not** upload the archive to GitHub.
-4. `./tu-vm.sh check-config` (or `doctor` again) to ensure the control plane still responds.
-5. File a GitHub Discussion comment or Issue checklist with: date, TU-VM version/tag, backup name, pass/fail, time taken, hardware class id if known.
+4. `./lifeforge.sh check-config` (or `doctor` again) to ensure the control plane still responds.
+5. File a GitHub Discussion comment or Issue checklist with: date, LifeForge version/tag, backup name, pass/fail, time taken, hardware class id if known.
 
 ### Quarterly restore drill (lab only)
 
 1. Provision or snapshot a lab host (not the only production node).
-2. Restore the drill backup per `./tu-vm.sh restore …`.
+2. Restore the drill backup per `./lifeforge.sh restore …`.
 3. Run `./scripts/smoke-test.sh --live` when nginx tier is up.
 4. Record pass/fail + rollback time; link to playbook version matrix row.
 
@@ -67,7 +67,7 @@ Publish a **community drill playbook** that operators and contributors run on a 
 ### Backup/restore drill
 
 - Date:
-- TU-VM version / commit:
+- LifeForge version / commit:
 - Hardware class (optional):
 - Backup command result: pass / fail
 - Restore exercised: yes (lab) / no (backup-only month)
@@ -85,7 +85,7 @@ Publish a **community drill playbook** that operators and contributors run on a 
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Backup engine | Existing `tu-vm.sh backup/restore` | New Borg/Restic wrapper as a prerequisite |
+| Backup engine | Existing `lifeforge.sh backup/restore` | New Borg/Restic wrapper as a prerequisite |
 | Evidence | GitHub Issue/Discussion template | Uploading backup tarballs to the repo |
 | Scheduling | Calendar + optional n8n reminder workflow | Always-on agent that mutates production |
 | Secrets | Stay on host / operator vault | Paste `.env` into drill reports |
@@ -99,7 +99,7 @@ Publish a **community drill playbook** that operators and contributors run on a 
 
 ## Acceptance criteria
 
-- [ ] Drill steps call existing `tu-vm.sh` commands only.
+- [ ] Drill steps call existing `lifeforge.sh` commands only.
 - [ ] Evidence template forbids secret/upload of backup archives.
 - [ ] Monthly vs quarterly depth is explicit.
 - [ ] Playbook or CONTRIBUTING links to this page when implemented.

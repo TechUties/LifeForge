@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Official Open WebUI hardening documents `ENABLE_DIRECT_CONNECTIONS` (default `false`). When enabled, users configure their own model-provider API keys and endpoints in the browser. Those connections are made **from the Open WebUI backend**, so the user’s key is sent to the TU-VM server.
+Official Open WebUI hardening documents `ENABLE_DIRECT_CONNECTIONS` (default `false`). When enabled, users configure their own model-provider API keys and endpoints in the browser. Those connections are made **from the Open WebUI backend**, so the user’s key is sent to the LifeForge server.
 
 The product default is already false, but Compose does not pin it. A single Admin UI change (and PersistentConfig default true) would let community users drop personal OpenAI/Anthropic keys onto the shared LAN host—exactly the secret-handling path [`SECURITY.md`](../../SECURITY.md) and the suggestion form try to avoid.
 

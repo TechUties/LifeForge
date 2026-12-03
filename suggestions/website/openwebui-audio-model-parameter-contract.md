@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`fix_openwebui_audio_config` in `tu-vm.sh` repairs Open WebUI speech-to-text settings in Postgres and Redis. The model comes from the command line:
+`fix_openwebui_audio_config` in `lifeforge.sh` repairs Open WebUI speech-to-text settings in Postgres and Redis. The model comes from the command line:
 
 ```bash
 fix-openwebui-audio)
@@ -62,7 +62,7 @@ fi
 
 The reader has a second split. `check_openwebui_audio_config` prints four fields separated by `|` and then `IFS='|' read`. A model that itself contains `|` moves the later fields. The repair and the checker are one command pair. Both have to treat the model as data.
 
-Checked on 2026-11-02 by reading `fix_openwebui_audio_config` and `check_openwebui_audio_config`, and by replaying the shell strings. `./tu-vm.sh fix-openwebui-audio` was not run. Postgres and Redis were not started.
+Checked on 2026-11-02 by reading `fix_openwebui_audio_config` and `check_openwebui_audio_config`, and by replaying the shell strings. `./lifeforge.sh fix-openwebui-audio` was not run. Postgres and Redis were not started.
 
 ## Existing scan (reuse first)
 

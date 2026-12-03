@@ -28,7 +28,7 @@ The focus here is the missing connection between those capabilities. New command
 
 The project already has most low-level building blocks:
 
-- `./tu-vm.sh doctor` for host and configuration diagnostics;
+- `./lifeforge.sh doctor` for host and configuration diagnostics;
 - [`scripts/check-config.sh`](../scripts/check-config.sh) for configuration policy;
 - [`scripts/smoke-test.sh`](../scripts/smoke-test.sh) for static and optional live checks;
 - [`scripts/helper-contract-check.sh`](../scripts/helper-contract-check.sh) for helper API behavior;
@@ -50,12 +50,12 @@ Running every check for every edit is slow, while guessing a narrow command can 
 Add a non-interactive mode under the existing control surface:
 
 ```text
-./tu-vm.sh contribute-check --base origin/dev
-./tu-vm.sh contribute-check --base origin/dev --plan
-./tu-vm.sh contribute-check --base origin/dev --format json
+./lifeforge.sh contribute-check --base origin/dev
+./lifeforge.sh contribute-check --base origin/dev --plan
+./lifeforge.sh contribute-check --base origin/dev --format json
 ```
 
-`--plan` prints the selected checks and reasons without executing them. Human-readable output is the default; JSON supports CI and future website summaries. A direct script may implement the logic, but `tu-vm.sh` remains the discoverable entry point.
+`--plan` prints the selected checks and reasons without executing them. Human-readable output is the default; JSON supports CI and future website summaries. A direct script may implement the logic, but `lifeforge.sh` remains the discoverable entry point.
 
 ### Initial impact map
 
@@ -63,7 +63,7 @@ Add a non-interactive mode under the existing control surface:
 |---|---|
 | Root Markdown, `docs/**`, `suggestions/**` | Markdown structure, relative links, scoped external link check |
 | `docker-compose.yml`, `env.example` | Compose render, `check-config --ci`, smoke test |
-| `tu-vm.sh`, `scripts/*.sh` | `bash -n`, targeted command help/smoke, static smoke test |
+| `lifeforge.sh`, `scripts/*.sh` | `bash -n`, targeted command help/smoke, static smoke test |
 | `helper/**` | Python compile, helper contract check, `/status/full` fixture validation |
 | `nginx/**` | Nginx/static smoke checks; browser smoke when available |
 | `.github/**` | YAML parse plus workflow-specific validation |
@@ -101,8 +101,8 @@ Adopt preview tooling only when the static documentation framework described in 
 The selected framework should expose:
 
 ```text
-./tu-vm.sh docs-preview
-./tu-vm.sh docs-build
+./lifeforge.sh docs-preview
+./lifeforge.sh docs-build
 ```
 
 The commands are aliases for the framework's standard development and production build commands. Contributors should still be able to use the upstream package commands directly.
@@ -251,7 +251,7 @@ CI renders this as a readable job summary. The pull request template continues t
 
 ### Stage 2: Make the planner the local entry point
 
-- Expose stable human and JSON output through `tu-vm.sh`.
+- Expose stable human and JSON output through `lifeforge.sh`.
 - Document setup errors and non-live defaults.
 - Add the planner to the contributor hub.
 

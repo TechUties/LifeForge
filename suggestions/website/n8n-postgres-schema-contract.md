@@ -23,7 +23,7 @@ DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-ai_platform}
 DB_POSTGRESDB_SCHEMA: n8n
 ```
 
-Open WebUI uses `public` in that same database. The `n8n` schema is how the two apps stay apart. A search of this tree finds `DB_POSTGRESDB_SCHEMA` only in that Compose block. There is no `docker-entrypoint-initdb.d` script, no `CREATE SCHEMA` in `tu-vm.sh`, and no SQL file.
+Open WebUI uses `public` in that same database. The `n8n` schema is how the two apps stay apart. A search of this tree finds `DB_POSTGRESDB_SCHEMA` only in that Compose block. There is no `docker-entrypoint-initdb.d` script, no `CREATE SCHEMA` in `lifeforge.sh`, and no SQL file.
 
 The pinned n8n image `n8nio/n8n@sha256:761374d4eb841b0a22771d6bd68f0e8d827b4979ae4e490045517b13fc1259dd` is version **2.25.7** (image created 2026-06-10). Its database config reads `DB_POSTGRESDB_SCHEMA` and defaults the value to `public` when unset. `DbConnection.migrate()` calls `dataSource.runMigrations()`. It does not issue `CREATE SCHEMA`.
 
@@ -47,7 +47,7 @@ Checked on 2026-10-27 by reading Compose, searching the repo for schema creation
 | `postgres` service | Official image, database `ai_platform`, user from `POSTGRES_USER` |
 | `n8n` service `DB_POSTGRESDB_SCHEMA: n8n` | The schema name to keep |
 | n8n 2.25.7 `runMigrations()` | Assumes the schema already exists |
-| `tu-vm.sh` `start_services` / `start_single_service` | Host-side place to repair volumes that already exist |
+| `lifeforge.sh` `start_services` / `start_single_service` | Host-side place to repair volumes that already exist |
 | Stage 28–30 service DNS (open PRs #54–#56) | Host naming. Unchanged here |
 | Stage 50 AFFiNE start (open PR #76) | A different database. Unchanged here |
 
@@ -67,11 +67,11 @@ Create schema `n8n` with the database user this stack already uses, once for new
 | Lane | Where | Suggested change |
 |---|---|---|
 | First boot | `postgres/initdb/01-n8n-schema.sh` mounted at `/docker-entrypoint-initdb.d` | `CREATE SCHEMA IF NOT EXISTS n8n AUTHORIZATION` the `POSTGRES_USER` |
-| Existing volume | `tu-vm.sh` before n8n is expected to run | `docker exec` the running `ai_postgres` with `psql -c 'CREATE SCHEMA IF NOT EXISTS n8n ...'` |
+| Existing volume | `lifeforge.sh` before n8n is expected to run | `docker exec` the running `ai_postgres` with `psql -c 'CREATE SCHEMA IF NOT EXISTS n8n ...'` |
 | Compose | `n8n` environment | Keep `DB_POSTGRESDB_SCHEMA: n8n` |
 | Docs | playbook one-liner | Say what the operator should see in `docker logs ai_n8n` if the schema is still missing |
 
-The official Postgres image runs `*.sh` in `docker-entrypoint-initdb.d` only when the data directory is empty. A volume that already has Open WebUI tables will skip that script. The `tu-vm.sh` step covers that volume. Both steps use `IF NOT EXISTS`. Neither prints the database password.
+The official Postgres image runs `*.sh` in `docker-entrypoint-initdb.d` only when the data directory is empty. A volume that already has Open WebUI tables will skip that script. The `lifeforge.sh` step covers that volume. Both steps use `IF NOT EXISTS`. Neither prints the database password.
 
 ### Rules
 
@@ -79,7 +79,7 @@ The official Postgres image runs `*.sh` in `docker-entrypoint-initdb.d` only whe
 2. **Use the official image's `psql`.** Do not add a migration sidecar image.
 3. **Authorize the same role n8n uses.** `POSTGRES_USER` is that role (`ai_admin` by default).
 4. **Make both paths idempotent.** A second start must succeed when the schema is already there.
-5. **Leave `DB_POSTGRESDB_*` names alone.** They match n8n 2.25.7. Do not invent a TU-VM schema variable.
+5. **Leave `DB_POSTGRESDB_*` names alone.** They match n8n 2.25.7. Do not invent a LifeForge schema variable.
 6. **Leave `PGSSLMODE` for a separate cleanup.** n8n ignores it. SSL remains off through `DB_POSTGRESDB_SSL_ENABLED` default false.
 
 ### Suggested contributor checklist
@@ -87,7 +87,7 @@ The official Postgres image runs `*.sh` in `docker-entrypoint-initdb.d` only whe
 ```text
 1. Confirm DB_POSTGRESDB_SCHEMA is still n8n
 2. On an empty data directory, confirm schema n8n exists after postgres first start
-3. On a data directory that already has Open WebUI tables, confirm tu-vm.sh creates schema n8n
+3. On a data directory that already has Open WebUI tables, confirm lifeforge.sh creates schema n8n
 4. Confirm a second start does not error
 5. Confirm n8n migrations create n8n.migrations rather than public.migrations
 6. Confirm the database password is not written to the log

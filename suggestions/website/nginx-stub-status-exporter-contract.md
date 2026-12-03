@@ -37,7 +37,7 @@ Stage 19 says exporters stay **opt-in**. This page is the **missing pairing rule
 
 Out of scope:
 
-- Shipping Prometheus + nginx-exporter on default `./tu-vm.sh start`
+- Shipping Prometheus + nginx-exporter on default `./lifeforge.sh start`
 - Scraping access logs with a log shipper as a substitute for stub_status
 - Exposing `/nginx_status` on `tu.lan:443`
 - Replacing the landing `/health` probe with stub_status
@@ -75,7 +75,7 @@ Pair **internal stub_status** with **profile-gated nginx-prometheus-exporter**.
 4. Add nginx-prometheus-exporter under profiles: [observability]
 5. Uncomment the nginx scrape job in the same PR
 6. Confirm curl https://tu.lan/nginx_status is not world-readable
-7. Confirm default tu-vm.sh start still skips the exporter
+7. Confirm default lifeforge.sh start still skips the exporter
 ```
 
 ### Framework reuse

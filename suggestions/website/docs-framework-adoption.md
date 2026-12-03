@@ -1,6 +1,6 @@
 ---
 title: Docs Framework Adoption Runbook
-description: Constructional website page for adopting a static docs framework for TU-VM community content without reinventing a CMS or moving the Nginx control plane.
+description: Constructional website page for adopting a static docs framework for LifeForge community content without reinventing a CMS or moving the Nginx control plane.
 last_updated: 2026-07-26
 owner: maintainers
 status: proposed

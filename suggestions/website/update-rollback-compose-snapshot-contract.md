@@ -1,6 +1,6 @@
 ---
 title: Update Rollback Compose Snapshot Contract
-description: Constructional contract so tu-vm.sh update writes the compose snapshot update_rollback already reads, and rollback starts the services that were running.
+description: Constructional contract so lifeforge.sh update writes the compose snapshot update_rollback already reads, and rollback starts the services that were running.
 last_updated: 2026-10-15
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`./tu-vm.sh update` rewrites pinned image digests inside `docker-compose.yml` and can roll that rewrite back only if some other tool saved a file `update_rollback` recognizes.
+`./lifeforge.sh update` rewrites pinned image digests inside `docker-compose.yml` and can roll that rewrite back only if some other tool saved a file `update_rollback` recognizes.
 
 `update_system` copies a backup with `create_backup` first. That function copies `.env`, `nginx/`, `ssl/`, `helper/`, `pihole/`, `tika-minio-processor/`, a Postgres dump, and volume tarballs into `backups/<name>.tar.gz`. It does not copy `docker-compose.yml`.
 
@@ -33,11 +33,11 @@ $compose_cmd up -d
 
 The only writer of `backups/docker-compose_*.yml` in the tree is `scripts/safe-update.sh` `backup_compose`. Checked on 2026-10-15 with a directory that contained only the tar names `create_backup` produces (`pre_update_20261015_080000.tar.gz` and `backup_20261001_120000.tar.gz`). The glob `docker-compose_*.yml` was empty, which is the branch that prints "No docker-compose backup found".
 
-When a leftover `docker-compose_20260901_010101.yml` was added, `ls -t | head -1` selected that older file. Rollback would copy it over a compose file `./tu-vm.sh update` had just rewritten, even though that yml was not taken at the start of this update.
+When a leftover `docker-compose_20260901_010101.yml` was added, `ls -t | head -1` selected that older file. Rollback would copy it over a compose file `./lifeforge.sh update` had just rewritten, even though that yml was not taken at the start of this update.
 
 `docker compose up -d` with no service list starts every service in the file. On 2026-10-15, `docker compose config --services` (with `env.example` loaded) printed 24 names. `TIER1_SERVICES` has 10. The other 14 include `ollama`, `n8n`, `n8n_mcp`, `affine`, `affine_postgres`, `affine_redis`, `affine_migration`, `mcp_gateway`, `langgraph_supervisor`, `browserless`, and the four `mcp-*` tools. `update_system` itself starts Tier 1 and then only the services that were running before the update. Rollback does not.
 
-Stage 53 (open PR #79) says `scripts/safe-update.sh --rollback` should exec `./tu-vm.sh update-rollback`. After that wrapper lands, this function is the only rollback. It still needs a snapshot `./tu-vm.sh update` wrote. Stage 18 (open PR #44) says keep the local tar format and keep-latest rotation. This page does not change that tar.
+Stage 53 (open PR #79) says `scripts/safe-update.sh --rollback` should exec `./lifeforge.sh update-rollback`. After that wrapper lands, this function is the only rollback. It still needs a snapshot `./lifeforge.sh update` wrote. Stage 18 (open PR #44) says keep the local tar format and keep-latest rotation. This page does not change that tar.
 
 ## Existing scan (reuse first)
 
@@ -57,7 +57,7 @@ Out of scope:
 - A second updater or a restic/borg backend
 - Changing keep-latest for `backups/*.tar.gz`
 - Which upstream tag a service tracks
-- Restoring volume tarballs from this command. Operators use `./tu-vm.sh restore` for that
+- Restoring volume tarballs from this command. Operators use `./lifeforge.sh restore` for that
 
 ## Proposal
 
@@ -78,7 +78,7 @@ Out of scope:
 1. **The snapshot is the compose file from before this update's digest rewrite.** Its mtime is newer than any older `docker-compose_*.yml`, so `ls -t | head -1` selects it.
 2. **The tar stays the data backup.** Rollback does not extract it and does not delete it.
 3. **Rollback does not create Tier 2 containers that were not running.** A host that was on Tier 1 stays on Tier 1. `affine_migration` does not start unless it was in the running-services file.
-4. **One pin table.** Digest refresh still uses `OFFICIAL_UPDATE_IMAGE_PAIRS` inside `tu-vm.sh`.
+4. **One pin table.** Digest refresh still uses `OFFICIAL_UPDATE_IMAGE_PAIRS` inside `lifeforge.sh`.
 
 ### Suggested contributor checklist
 

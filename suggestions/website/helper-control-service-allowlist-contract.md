@@ -23,7 +23,7 @@ else:
     compose_service = service
 ```
 
-`docker_post(f"/containers/{container}/start")` then talks to the host socket mounted at `/var/run/docker.sock`. A caller who already has the control token and passes the Nginx allowlist can start or stop **any** container the engine can see, including containers that are not part of TU-VM. A typo does not return 400. It becomes a Docker API call.
+`docker_post(f"/containers/{container}/start")` then talks to the host socket mounted at `/var/run/docker.sock`. A caller who already has the control token and passes the Nginx allowlist can start or stop **any** container the engine can see, including containers that are not part of LifeForge. A typo does not return 400. It becomes a Docker API call.
 
 Stage 18 `helper-control-auth-contract.md` (expected sibling) owns the token, the 401 when the token is missing, and the preference for `X-Control-Token`. This page only closes the **name fallthrough**. It does not remove dashboard control of `postgres`, `nginx`, or the other names already in the map.
 

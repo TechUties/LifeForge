@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-Browser automation shows up repeatedly in historical suggestions: scrape UIs, drive n8n webhook tests, power MCP Playwright tools. Without a contract, contributors install Chrome on the host, disable sandboxing casually, or propose always-on browser farms. TU-VM already ships optional `browserless` and `mcp-playwright` services—the community needs a **reuse-first contribution lane** for day-to-day automation that stays Tier-2 and LAN-scoped.
+Browser automation shows up repeatedly in historical suggestions: scrape UIs, drive n8n webhook tests, power MCP Playwright tools. Without a contract, contributors install Chrome on the host, disable sandboxing casually, or propose always-on browser farms. LifeForge already ships optional `browserless` and `mcp-playwright` services—the community needs a **reuse-first contribution lane** for day-to-day automation that stays Tier-2 and LAN-scoped.
 
 ## Existing scan (reuse first)
 

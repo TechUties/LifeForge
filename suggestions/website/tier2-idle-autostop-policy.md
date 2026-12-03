@@ -1,6 +1,6 @@
 ---
 title: Tier 2 Idle Auto-Stop Policy
-description: Constructional opt-in policy for stopping inactive heavy Tier 2 services using existing compose tiers and tu-vm.sh controls instead of a custom orchestrator.
+description: Constructional opt-in policy for stopping inactive heavy Tier 2 services using existing compose tiers and lifeforge.sh controls instead of a custom orchestrator.
 last_updated: 2026-07-31
 owner: maintainers
 status: proposed
@@ -12,17 +12,17 @@ impact: high
 
 ## Problem
 
-CHANGELOG planned features and historical suggestions ask for **auto-stop of inactive heavy services**. Operators already use Tier 1 (always-on) vs Tier 2 (on-demand) mentally, but there is no published, opt-in idle policy. Without a contract, proposals invent schedulers, agents, or cloud autoscalers that fight Compose and `tu-vm.sh`.
+CHANGELOG planned features and historical suggestions ask for **auto-stop of inactive heavy services**. Operators already use Tier 1 (always-on) vs Tier 2 (on-demand) mentally, but there is no published, opt-in idle policy. Without a contract, proposals invent schedulers, agents, or cloud autoscalers that fight Compose and `lifeforge.sh`.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| Tier 1 / Tier 2 model in `AGENTS.md`, `README.md`, `tu-vm.sh` | Resource-aware startup split |
-| `./tu-vm.sh` start/stop/status surfaces | Operator control plane |
+| Tier 1 / Tier 2 model in `AGENTS.md`, `README.md`, `lifeforge.sh` | Resource-aware startup split |
+| `./lifeforge.sh` start/stop/status surfaces | Operator control plane |
 | Helper idle/stale status hints in `helper/uploader.py` | Early “idle” signaling for some checks |
 | Stage 2 `operator-service-profiles.md` (expected sibling) | Named Work/AI/Energy style profiles |
-| Stage 4 `operator-profile-cli.md` (expected sibling) | `tu-vm.sh profile` plan/apply |
+| Stage 4 `operator-profile-cli.md` (expected sibling) | `lifeforge.sh profile` plan/apply |
 | Stage 6 backup/restore drill | Safety net before aggressive stop policies |
 | n8n (Tier 2) | Optional reminder automation—not a second orchestrator |
 
@@ -60,17 +60,17 @@ idle_autostop:
 1. **Default off.** Fresh installs never surprise-stop services.
 2. **Tier 2 only.** Policy allowlist is explicit; Tier 1 names are rejected by validation.
 3. **Idle definition (v1).** No recent operator interaction via helper control routes and no meaningful container activity signal agreed in the implementation PR (document the exact signal).
-4. **Dry-run first.** `./tu-vm.sh idle-policy --plan` prints what would stop.
+4. **Dry-run first.** `./lifeforge.sh idle-policy --plan` prints what would stop.
 5. **Profile synergy.** Energy Save / similar Stage 2 profiles may set recommended defaults but still require opt-in enablement.
 6. **Audit trail.** Local log line + optional status field; no cloud telemetry.
 
 ### Day-to-day operator flow
 
 ```bash
-./tu-vm.sh idle-policy show
-./tu-vm.sh idle-policy --plan
-./tu-vm.sh idle-policy enable
-./tu-vm.sh idle-policy disable
+./lifeforge.sh idle-policy show
+./lifeforge.sh idle-policy --plan
+./lifeforge.sh idle-policy enable
+./lifeforge.sh idle-policy disable
 ```
 
 (Exact subcommands may wrap existing scripts; avoid a parallel CLI binary.)
@@ -79,7 +79,7 @@ idle_autostop:
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Process model | Compose + `tu-vm.sh` stop | New supervisor daemon as required core |
+| Process model | Compose + `lifeforge.sh` stop | New supervisor daemon as required core |
 | Scheduling | Existing cron/daily-checkup hook or simple loop in helper | Kubernetes-style controllers on a single VM |
 | Notifications | Status board / local log | Pushing idle events to third parties |
 | Safety | never_stop list + opt-in | Global “kill idle containers” |

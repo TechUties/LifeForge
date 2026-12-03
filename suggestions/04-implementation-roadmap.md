@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Provide a practical rollout path for the suggestions in this folder so TU-VM gains value early and avoids big-bang migrations.
+Provide a practical rollout path for the suggestions in this folder so LifeForge gains value early and avoids big-bang migrations.
 
 ## Scope
 
@@ -82,7 +82,7 @@ Day-to-day work becomes easier, with less manual bookkeeping and more predictabl
 
 ### Deliverables
 
-1. Public "Contributing to TU-VM" page in docs.
+1. Public "Contributing to LifeForge" page in docs.
 2. "Good first suggestion" labels and beginner-friendly starter proposals.
 3. Quarterly cleanup of stale drafts and status updates.
 
@@ -101,7 +101,7 @@ Use measurable outcomes:
 
 ## Rollout guardrails
 
-1. No disruption to current service operations (`tu-vm.sh`, compose, dashboard).
+1. No disruption to current service operations (`lifeforge.sh`, compose, dashboard).
 2. Keep docs content markdown-first to prevent future migration pain.
 3. Prefer incremental PRs over broad refactors.
 4. Keep governance lightweight; optimize for action, not bureaucracy.

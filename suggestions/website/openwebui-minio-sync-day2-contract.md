@@ -19,7 +19,7 @@ Open WebUI uploads sync into MinIO for document processing, then TXT outputs mir
 | Asset | Role |
 |---|---|
 | `scripts/sync-openwebui-minio.sh` | Uploads → MinIO and TXT reverse mirror |
-| `tu-vm.sh` cron helpers | Optional periodic sync install |
+| `lifeforge.sh` cron helpers | Optional periodic sync install |
 | MinIO + `mc` helper patterns | Bucket ensure + mirror |
 | Stage 10 `document-pipeline-contribution-contract.md` (expected sibling) | Processor/Compose engineering |
 | Stage 13 `pdf-operator-day2-contract.md` (expected sibling) | PDF status/test/logs/reset |
@@ -43,7 +43,7 @@ Publish an **Open WebUI ↔ MinIO sync day-2 contract** for operators and docs a
 | Lane | Where | Evidence |
 |---|---|---|
 | Sync script | `scripts/sync-openwebui-minio.sh` | Skip/error messages; password resolution order |
-| Cron wiring | `tu-vm.sh` install/remove helpers | Opt-in; log path; no secrets in crontab discussions online |
+| Cron wiring | `lifeforge.sh` install/remove helpers | Opt-in; log path; no secrets in crontab discussions online |
 | Bucket conventions | Docs | Stable bucket/prefix names |
 | Pipeline handoff | Processor + PDF day-2 | When sync is fine but OCR fails |
 | Knowledge packs | Stage 8 | Content lane—not live sync |
@@ -62,7 +62,7 @@ Publish an **Open WebUI ↔ MinIO sync day-2 contract** for operators and docs a
 
 ```text
 #playbook-openwebui-minio-sync
-1. ./tu-vm.sh start-service minio   # if stopped
+1. ./lifeforge.sh start-service minio   # if stopped
 2. Confirm MINIO_ROOT_PASSWORD / MINIO_SYNC_PASSWORD available to the script
 3. ./scripts/sync-openwebui-minio.sh
 4. If uploads present but TXT missing: Stage 13 pdf-status / processor logs

@@ -1,11 +1,11 @@
 name: Idea / suggestion
-description: Propose an improvement or new capability for TU-VM
+description: Propose an improvement or new capability for LifeForge
 labels: ["suggestion"]
 body:
   - type: markdown
     attributes:
       value: |
-        Ideas are tracked here on GitHub (no separate suggestions API). For vulnerabilities use [SECURITY.md](https://github.com/techuties/tu-vm/blob/dev/SECURITY.md) or the Security tab — avoid posting exploit details in public issues until coordinated.
+        Ideas are tracked here on GitHub (no separate suggestions API). For vulnerabilities use [SECURITY.md](https://github.com/TechUties/LifeForge/blob/dev/SECURITY.md) or the Security tab — avoid posting exploit details in public issues until coordinated.
 
   - type: textarea
     id: summary

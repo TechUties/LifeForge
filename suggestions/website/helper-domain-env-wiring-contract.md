@@ -26,7 +26,7 @@ HOST_IP=${HOST_IP}
 CONTROL_TOKEN=${CONTROL_TOKEN:-}
 ```
 
-Docker Compose does **not** inject the whole `.env` into the container. `DOMAIN` in the operator’s `.env` is used for Compose interpolation and for `tu-vm.sh` certificates, but the helper process always sees the Python default `tu.lan`.
+Docker Compose does **not** inject the whole `.env` into the container. `DOMAIN` in the operator’s `.env` is used for Compose interpolation and for `lifeforge.sh` certificates, but the helper process always sees the Python default `tu.lan`.
 
 The landing dashboard therefore advertises `https://oweb.tu.lan` even when the operator set `DOMAIN=lab.example`. That fights Stage 31 public-origin and Open WebUI `WEBUI_URL` work.
 

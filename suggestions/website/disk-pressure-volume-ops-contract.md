@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Home-lab VMs fill disks. Historical suggestions propose aggressive auto-prune daemons, silent volume wipes, or opaque “storage optimizers.” TU-VM already ships `scripts/extend-disk.sh`, Docker volumes, backups, and doctor-style checks—the missing piece is a **community website contract** for safe growth and cleanup that protect operator data.
+Home-lab VMs fill disks. Historical suggestions propose aggressive auto-prune daemons, silent volume wipes, or opaque “storage optimizers.” LifeForge already ships `scripts/extend-disk.sh`, Docker volumes, backups, and doctor-style checks—the missing piece is a **community website contract** for safe growth and cleanup that protect operator data.
 
 ## Existing scan (reuse first)
 
@@ -20,12 +20,12 @@ Home-lab VMs fill disks. Historical suggestions propose aggressive auto-prune da
 |---|---|
 | `scripts/extend-disk.sh` | LVM logical volume growth on Ubuntu VMs |
 | Docker named volumes in `docker-compose.yml` | Persistent service data |
-| `./tu-vm.sh backup` / restore | Durability before cleanup |
+| `./lifeforge.sh backup` / restore | Durability before cleanup |
 | Stage 6 `backup-restore-community-drill.md` (expected sibling) | Prove restore works |
 | Stage 10 `data-plane-hygiene-contract.md` (sibling) | DB/vector retention context |
 | Stage 7 `local-resource-history.md` (expected sibling) | Capacity trends (host-level) |
 | Stage 9 `privacy-preserving-usage-analytics.md` (expected sibling) | Idle service tips (not disk wipes) |
-| `./tu-vm.sh doctor` | Surface obvious host problems |
+| `./lifeforge.sh doctor` | Surface obvious host problems |
 
 Out of scope:
 

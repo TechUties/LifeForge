@@ -16,7 +16,7 @@ The repository already provides:
 - documented labels such as `triage`, `needs-info`, and `good first issue`;
 - stale-item automation;
 - `CONTRIBUTING.md`, `SECURITY.md`, and operator playbooks;
-- `./tu-vm.sh doctor --json`, configuration checks, smoke tests, and helper
+- `./lifeforge.sh doctor --json`, configuration checks, smoke tests, and helper
   contract checks; and
 - Release Drafter and changelog linkage.
 
@@ -48,7 +48,7 @@ must not copy security contact details that could drift from `SECURITY.md`.
 
 This page should explain, in order:
 
-1. how to record the TU-VM version or commit;
+1. how to record the LifeForge version or commit;
 2. how to run `doctor --json`, `check-config`, and the relevant smoke check;
 3. what must never be pasted into a public issue;
 4. how to generate and inspect a support bundle after that tool ships; and

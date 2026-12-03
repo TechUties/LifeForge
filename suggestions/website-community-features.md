@@ -117,7 +117,7 @@ Start with manually curated metrics from GitHub and changelog data. Automate col
 - Pull operational data from existing helper status endpoints where relevant.
 - Keep community pages informational; runtime control stays behind secured endpoints.
 - Surface playbook links from `docs/playbooks/` instead of duplicating operational recipes.
-- Treat `tu-vm.sh` and existing scripts as the source of truth for executable workflows.
+- Treat `lifeforge.sh` and existing scripts as the source of truth for executable workflows.
 
 ## Recommended First Iteration (MVP)
 1. Static suggestion list + detail pages backed by markdown/frontmatter

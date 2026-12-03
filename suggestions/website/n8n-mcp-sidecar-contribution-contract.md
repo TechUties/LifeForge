@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-TU-VM already ships `n8n_mcp` as an internal enrichment sidecar and exposes `n8n_mcp_*` tools through the MCP Gateway. Historical suggestions invent separate “node documentation microservices,” public marketplaces, or dashboard browsers for n8n internals. Contributors need a **sidecar contract** distinct from Stage 6 **workflow JSON** catalogs and Stage 7 **gateway/supervisor code** changes.
+LifeForge already ships `n8n_mcp` as an internal enrichment sidecar and exposes `n8n_mcp_*` tools through the MCP Gateway. Historical suggestions invent separate “node documentation microservices,” public marketplaces, or dashboard browsers for n8n internals. Contributors need a **sidecar contract** distinct from Stage 6 **workflow JSON** catalogs and Stage 7 **gateway/supervisor code** changes.
 
 ## Existing scan (reuse first)
 
@@ -26,7 +26,7 @@ TU-VM already ships `n8n_mcp` as an internal enrichment sidecar and exposes `n8n
 | Stage 7 `ai-pipeline-contribution-contract.md` (expected sibling) | Gateway/supervisor engineering |
 | Stage 11 `workflow-operator-contribution-contract.md` (expected sibling) | Workflow Operator product lane |
 | Stage 11 `autonomous-write-guard-policy.md` (expected sibling) | Write confirmation postures |
-| `./tu-vm.sh chain-smoke` | Cross-service evidence path |
+| `./lifeforge.sh chain-smoke` | Cross-service evidence path |
 
 Out of scope:
 

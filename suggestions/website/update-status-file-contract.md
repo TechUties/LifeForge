@@ -14,7 +14,7 @@ impact: high
 
 The landing page shows update and processor state from JSON files. Three writers share host `/tmp`, and they do not agree about the update file.
 
-`scripts/daily-checkup.sh` and `tu-vm.sh` `write_update_notification_entry` set `last_check` with `date -Iseconds`. On GNU date that string includes a numeric UTC offset, for example `2026-09-28T08:01:45+00:00`.
+`scripts/daily-checkup.sh` and `lifeforge.sh` `write_update_notification_entry` set `last_check` with `date -Iseconds`. On GNU date that string includes a numeric UTC offset, for example `2026-09-28T08:01:45+00:00`.
 
 `helper/uploader.py` `check_updates()` does this when the file exists:
 
@@ -50,7 +50,7 @@ Stage 12 owns announcement categories and the `/announcements` JSON shape. Do no
 | `helper/uploader.py` `check_updates()` | Reads and, today, rewrites `/tmp/tu-vm-update-status.json` |
 | `helper/uploader.py` `status_pdf_processing()` | Reads `/tmp/tika-processing-status.json` and does not create it |
 | `scripts/daily-checkup.sh` | Writes the update file and `/tmp/tu-vm-log-status.json` |
-| `tu-vm.sh` `write_update_notification_entry` | Same update path and the same `${USER}` fallback |
+| `lifeforge.sh` `write_update_notification_entry` | Same update path and the same `${USER}` fallback |
 | `tika-minio-processor/universal_processor.py` | Writes the processor status file with `os.replace` |
 | `nginx/html/index.html` `refreshUpdates()` | Already uses `textContent` for the update title and message |
 | Stage 12 dashboard announcements (expected sibling) | Announcement taxonomy |
@@ -71,9 +71,9 @@ One directory, one update filename, and a helper that is read-only for that file
 
 | Lane | Where | Suggested change |
 |---|---|---|
-| Path | `TU_VM_STATUS_DIR` | Default `/var/lib/tu-vm/status` on a named volume or a `./run/status` directory created by `tu-vm.sh` with mode `0750`. Not host `/tmp`. |
+| Path | `TU_VM_STATUS_DIR` | Default `/var/lib/tu-vm/status` on a named volume or a `./run/status` directory created by `lifeforge.sh` with mode `0750`. Not host `/tmp`. |
 | Helper update route | `check_updates()` | Parse `last_check` in UTC. On parse failure or a missing file, return the placeholder JSON and do not write. |
-| Host writers | `daily-checkup.sh`, `tu-vm.sh` | Write only `TU_VM_STATUS_DIR/tu-vm-update-status.json`. If that path is not writable, log an error and exit non-zero. Delete the `${USER}` fallback. |
+| Host writers | `daily-checkup.sh`, `lifeforge.sh` | Write only `TU_VM_STATUS_DIR/tu-vm-update-status.json`. If that path is not writable, log an error and exit non-zero. Delete the `${USER}` fallback. |
 | Processor | `universal_processor.py` | Write `TU_VM_STATUS_DIR/tika-processing-status.json` with the same atomic replace it uses now. |
 | Mounts | helper and `tika_minio_processor` | Mount the status directory. Remove `/tmp:/tmp` once those three filenames have moved. |
 | Log status | `daily-checkup.sh` | Move `tu-vm-log-status.json` to the same directory so announcements and updates share the rule. |
@@ -94,7 +94,7 @@ One directory, one update filename, and a helper that is read-only for that file
 1. Reproduce the TypeError with an offset last_check and datetime.now()
 2. Make check_updates return the existing file for both naive and offset timestamps
 3. Remove the write of the placeholder file
-4. Point checkup, tu-vm.sh, the processor, and the helper at TU_VM_STATUS_DIR
+4. Point checkup, lifeforge.sh, the processor, and the helper at TU_VM_STATUS_DIR
 5. Delete the per-user fallback path
 6. Confirm /announcements keys are unchanged
 ```
@@ -105,7 +105,7 @@ One directory, one update filename, and a helper that is read-only for that file
 |---|---|---|
 | Clock compare | `datetime` with a UTC normalization in the helper that already parses the field | A new scheduler |
 | Atomic processor write | The existing `os.replace` in `_update_status` | A message bus |
-| Directory setup | `tu-vm.sh` creating `TU_VM_STATUS_DIR` the way it already prepares other host paths | A status sidecar container |
+| Directory setup | `lifeforge.sh` creating `TU_VM_STATUS_DIR` the way it already prepares other host paths | A status sidecar container |
 | Dashboard copy | Existing `refreshUpdates()` `textContent` path | A new update panel |
 
 ## Rollout

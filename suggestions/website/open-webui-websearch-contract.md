@@ -18,7 +18,7 @@ Optional web search inside Open WebUI is powerful and easy to misconfigure: wron
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh check-openwebui-websearch` | Validate Open WebUI web-search loader config |
+| `./lifeforge.sh check-openwebui-websearch` | Validate Open WebUI web-search loader config |
 | Open WebUI Compose service + env | Search feature wiring |
 | Stage 10 `open-webui-contribution-contract.md` (expected sibling) | Broader Open WebUI contribution rules |
 | Stage 12 `env-schema-contribution-contract.md` (expected sibling) | Safe `env.example` evolution for search keys |
@@ -31,7 +31,7 @@ Out of scope:
 
 - Making outbound web search mandatory for all installs
 - Shipping operator search queries, results, or API keys to public Issues
-- Building a TU-VM-hosted public search engine / crawler farm
+- Building a LifeForge-hosted public search engine / crawler farm
 - Bypassing LAN-first defaults to expose search admin APIs on the WAN
 
 ## Proposal
@@ -65,7 +65,7 @@ Publish an **Open WebUI web-search contract** that separates enablement, validat
 1. Confirm operator wants outbound search (secure/public mode implications)
 2. Set required keys in .env (never commit them)
 3. Restart / reload Open WebUI per README if needed
-4. ./tu-vm.sh check-openwebui-websearch
+4. ./lifeforge.sh check-openwebui-websearch
 5. Private UI smoke with a non-sensitive synthetic query
 ```
 

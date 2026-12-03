@@ -27,7 +27,7 @@ This separation avoids coupling service controls to a public content stack and a
 
 Do not add a JavaScript or Python docs toolchain only to render the current small page set. Adopt a framework when at least two of these conditions are true:
 
-1. Operators need versioned documentation for supported TU-VM releases.
+1. Operators need versioned documentation for supported LifeForge releases.
 2. Navigation spans enough pages that the repository index is hard to use.
 3. Local full-text search becomes a repeated user request.
 4. Reusable callouts, compatibility tables, or generated indexes reduce measurable maintenance work.
@@ -93,7 +93,7 @@ Implement automation incrementally:
 1. Keep link checking scoped to the canonical suggestion pages.
 2. Add a narrow markdownlint configuration for heading order, fenced code languages, and duplicate headings.
 3. Validate suggestion metadata and internal links with one repository script.
-4. Detect drift between active docs and Compose service IDs, helper routes, and `tu-vm.sh` commands without starting the stack.
+4. Detect drift between active docs and Compose service IDs, helper routes, and `lifeforge.sh` commands without starting the stack.
 5. Generate navigation and status indexes from metadata; fail if generated output is stale.
 6. Add build and accessibility checks only when the static site exists.
 7. Add browser smoke tests for navigation, search, mobile layout, and broken client-side routes.

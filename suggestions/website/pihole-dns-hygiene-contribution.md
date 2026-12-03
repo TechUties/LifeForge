@@ -20,7 +20,7 @@ Pi-hole is already a Tier 1 DNS / ad-blocking service in the stack. Historical s
 |---|---|
 | Compose `pihole` | DNS ad-blocking and local resolution |
 | `pihole/` config tree | Image/config customizations already in-repo |
-| `tu-vm.sh` allowlist helpers | Control-plane IP allowlisting (HTTP), related LAN hygiene |
+| `lifeforge.sh` allowlist helpers | Control-plane IP allowlisting (HTTP), related LAN hygiene |
 | Stage 5 `control-plane-contribution-contract.md` (expected sibling) | Nginx allowlist / control-plane PR rules |
 | Stage 3 `community-quality-gates.md` (expected sibling) | Evidence expectations |
 | [`docs/playbooks/`](../../docs/playbooks/README.md) | Operator recipes |
@@ -31,7 +31,7 @@ Out of scope:
 - Replacing Pi-hole with unbound/CoreDNS/AdGuard as a silent default
 - Building a second DNS admin UI inside the Nginx landing page
 - Shipping aggressive blocklists that break critical updates without an escape hatch
-- Managing DHCP for the whole LAN as a required TU-VM feature
+- Managing DHCP for the whole LAN as a required LifeForge feature
 
 ## Proposal
 
@@ -62,7 +62,7 @@ Publish a **DNS hygiene contribution contract** with safe lanes.
 | DNS filtering | Existing Pi-hole | Parallel DNS container “just for community lists” |
 | Local names | Pi-hole local records + existing `*.tu.lan` docs | Ad-hoc `/etc/hosts` instructions as the only path |
 | Evidence | `/status/pihole` + playbook | Screenshots of unrelated routers as CI gates |
-| Control plane IPs | `tu-vm.sh` allowlist helpers | Encoding allowlists into Pi-hole blocklists |
+| Control plane IPs | `lifeforge.sh` allowlist helpers | Encoding allowlists into Pi-hole blocklists |
 
 ## Rollout
 
@@ -81,7 +81,7 @@ Publish a **DNS hygiene contribution contract** with safe lanes.
 
 ## Rollback
 
-Revert Compose/env defaults; operators can flush lists in Pi-hole UI. DNS can temporarily point clients at router/ISP resolvers without removing TU-VM.
+Revert Compose/env defaults; operators can flush lists in Pi-hole UI. DNS can temporarily point clients at router/ISP resolvers without removing LifeForge.
 
 ## Success metrics
 

@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-Operators want a useful first-hour assistant without hand-copying files into volumes. Historical suggestions invent prompt CMS products, cloud “memory” services, or committing live chat histories. TU-VM already has `scripts/seed-chat-context.sh` plus Stage 8 knowledge-pack direction. Contributors need a **bootstrap contract** that stays privacy-safe and reuse-first.
+Operators want a useful first-hour assistant without hand-copying files into volumes. Historical suggestions invent prompt CMS products, cloud “memory” services, or committing live chat histories. LifeForge already has `scripts/seed-chat-context.sh` plus Stage 8 knowledge-pack direction. Contributors need a **bootstrap contract** that stays privacy-safe and reuse-first.
 
 ## Existing scan (reuse first)
 

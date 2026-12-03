@@ -48,7 +48,7 @@ Set the official flag on the `n8n` service:
 N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
 ```
 
-Document that existing community workflows which read `process.env` for secrets must move those values to n8n credentials or workflow static data. Do not add a TU-VM env-injection helper that re-exposes Compose secrets to Code nodes.
+Document that existing community workflows which read `process.env` for secrets must move those values to n8n credentials or workflow static data. Do not add a LifeForge env-injection helper that re-exposes Compose secrets to Code nodes.
 
 ### Contribution lanes
 

@@ -106,6 +106,6 @@ Remove the flag that this image ignores. Keep chat-upload text on the pinned loa
 |---|---|---|
 | PDF and office text | Pinned `TikaLoader` and `CONTENT_EXTRACTION_ENGINE` | A custom loader image |
 | Document metadata | Existing processor `/meta` call | A new metadata service |
-| Config honesty | Delete the unread key | A second flag with a TU-VM name |
+| Config honesty | Delete the unread key | A second flag with a LifeForge name |
 | Upstream drift | The digest pin | A bind-mounted `main.py` |
 | Intake | GitHub Issue | A forked Open WebUI |

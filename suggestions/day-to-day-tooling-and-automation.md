@@ -11,7 +11,7 @@ Reduce daily operational friction for maintainers and contributors by introducin
 
 ## High-impact tooling suggestions
 
-### 1) `tu-vm.sh doctor` command
+### 1) `lifeforge.sh doctor` command
 
 Add a consolidated diagnostics command that runs:
 
@@ -36,10 +36,10 @@ Why this matters:
 
 Implement profile commands:
 
-- `./tu-vm.sh profile work` (Tier 1 only + monitoring)
-- `./tu-vm.sh profile ai` (start Ollama + Qdrant + dependencies)
-- `./tu-vm.sh profile ingest` (MinIO + Tika + processor)
-- `./tu-vm.sh profile full` (all core services)
+- `./lifeforge.sh profile work` (Tier 1 only + monitoring)
+- `./lifeforge.sh profile ai` (start Ollama + Qdrant + dependencies)
+- `./lifeforge.sh profile ingest` (MinIO + Tika + processor)
+- `./lifeforge.sh profile full` (all core services)
 
 Each profile should:
 
@@ -98,7 +98,7 @@ Add a bootstrap path for contributors:
 - **Risk:** Tooling becomes too heavy for homelab hardware.
   - **Mitigation:** Keep baseline checks lightweight and allow opt-in deep checks.
 - **Risk:** Profile commands drift as services change.
-  - **Mitigation:** Centralize profile mapping in one source in `tu-vm.sh`.
+  - **Mitigation:** Centralize profile mapping in one source in `lifeforge.sh`.
 - **Risk:** Community submissions vary in quality.
   - **Mitigation:** Enforce manifest schema and minimal test checklist.
 

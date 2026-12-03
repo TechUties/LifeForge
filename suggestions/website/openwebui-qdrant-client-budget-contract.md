@@ -70,7 +70,7 @@ Tell the pinned client to put new collection vectors on the existing volume, and
 | Compose | `open-webui` environment | `QDRANT_TIMEOUT` greater than 5 (60 is enough for a 1 CPU upload of a normal document) |
 | Compose | `open-webui` environment | `ENABLE_QDRANT_MULTITENANCY_MODE: "true"` so the client choice is visible |
 | Playbook | one paragraph | Existing collections keep the `on_disk` value they were created with. A recreate is a separate, operator-visible step |
-| Upstream | GitHub issue against Open WebUI | `get()` / `query()` should page the scroll. TU-VM does not patch that file |
+| Upstream | GitHub issue against Open WebUI | `get()` / `query()` should page the scroll. LifeForge does not patch that file |
 
 `QDRANT_ON_DISK` applies the next time the client creates a collection. It does not rewrite collections that already exist. Say that in the playbook so operators do not expect an in-place move.
 
@@ -102,4 +102,4 @@ Tell the pinned client to put new collection vectors on the existing volume, and
 | Client deadline | Open WebUI `QDRANT_TIMEOUT` | A proxy that retries the 5-second call |
 | Tenant isolation | The multitenancy client the image already selects | The non-tenant client, whose search drops `filter` |
 | Server index shape | Stage 23 Qdrant config | A new `qdrant/config.yaml` in this PR |
-| Large reads | Upstream scroll paging | A TU-VM fork of `qdrant_multitenancy.py` |
+| Large reads | Upstream scroll paging | A LifeForge fork of `qdrant_multitenancy.py` |

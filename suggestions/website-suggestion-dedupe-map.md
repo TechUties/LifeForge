@@ -28,7 +28,7 @@ Use these for:
 
 - explaining what prior branches already proposed,
 - identifying repository surfaces that should be reused,
-- preventing new work from replacing `tu-vm.sh`, the helper API, the Nginx dashboard, or existing GitHub workflows without a strong reason.
+- preventing new work from replacing `lifeforge.sh`, the helper API, the Nginx dashboard, or existing GitHub workflows without a strong reason.
 
 Common duplicate shape:
 

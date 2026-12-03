@@ -51,7 +51,7 @@ Give `affine_redis` an **explicit durability policy** and a named volume, then i
 |---|---|---|
 | Volume | `affine_redis_data:/data` | New named volume next to `affine_postgres_data` |
 | Policy | `command:` | Document AOF vs RDB vs keep-ephemeral |
-| Backup | `tu-vm.sh` `create_backup()` | Add `affine_redis_data` only after it exists |
+| Backup | `lifeforge.sh` `create_backup()` | Add `affine_redis_data` only after it exists |
 | Energy | AOF fsync | Laptop-friendly `everysec` if AOF is on |
 | Isolation | Compose service name | Never point AFFiNE at `ai_redis` |
 
@@ -89,7 +89,7 @@ Give `affine_redis` an **explicit durability policy** and a named volume, then i
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: named volume + `--appendonly yes --appendfsync everysec` (or an explicit ephemeral comment) and backup-loop inclusion.
-3. Optional: `redis-cli INFO persistence` in `tu-vm.sh doctor` when AFFiNE is up.
+3. Optional: `redis-cli INFO persistence` in `lifeforge.sh doctor` when AFFiNE is up.
 
 ## Acceptance criteria
 

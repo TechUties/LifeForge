@@ -37,7 +37,7 @@ apt-get install -y --no-install-recommends ca-certificates tzdata libunwind8
 
 Open WebUI depends on Qdrant with `condition: service_started`, so Compose still starts the UI. The landing page reports Qdrant by opening a TCP connection to `ai_qdrant:6333` (`/status/qdrant`). That check can say "running" while Docker health is `unhealthy`.
 
-`wait_for_services` treats `unhealthy` as failure. The startup-gate page in this stage describes what that skips. Fixing the waiter without fixing this probe leaves every `./tu-vm.sh start` on the failure path once Qdrant has finished its retries.
+`wait_for_services` treats `unhealthy` as failure. The startup-gate page in this stage describes what that skips. Fixing the waiter without fixing this probe leaves every `./lifeforge.sh start` on the failure path once Qdrant has finished its retries.
 
 Qdrant's own HTTP health route is `GET /healthz` on port 6333. The route is fine. The client binary is the defect.
 
@@ -100,7 +100,7 @@ One healthcheck, one pinned image, a client that is already installed.
 |---|---|---|
 | Process check | Compose `healthcheck` | A cron that curls Qdrant from the host |
 | Client | `bash` already in the Debian rootfs | `apt-get install curl` in a child image |
-| UI gate | `depends_on.condition: service_healthy` | A sleep in `tu-vm.sh` |
+| UI gate | `depends_on.condition: service_healthy` | A sleep in `lifeforge.sh` |
 | Operator signal | Existing `docker inspect` health status | A new Qdrant exporter |
 
 ## Rollout

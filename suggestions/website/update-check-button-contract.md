@@ -45,11 +45,11 @@ Two host writers already own the file:
 | Writer | What it does |
 |---|---|
 | `scripts/daily-checkup.sh` `check_for_updates` | Digest and package check. Writes `updates_available`, `message`, `details`, `last_check` |
-| `tu-vm.sh` `write_update_notification_entry` | Writes the same shape after an update |
+| `lifeforge.sh` `write_update_notification_entry` | Writes the same shape after an update |
 
-`tu-vm.sh update-check` (`update_check`) prints per-service lines to the terminal. It does not write `/tmp/tu-vm-update-status.json`. Pointing the button at that function would still leave the dashboard file untouched.
+`lifeforge.sh update-check` (`update_check`) prints per-service lines to the terminal. It does not write `/tmp/tu-vm-update-status.json`. Pointing the button at that function would still leave the dashboard file untouched.
 
-Checked by reading `nginx/html/index.html` (`checkUpdates`, `refreshUpdates`) and `check_updates` in `helper/uploader.py`, then `check_for_updates` in `scripts/daily-checkup.sh` and `update_check` / `write_update_notification_entry` in `tu-vm.sh`. The button was not clicked against a live stack.
+Checked by reading `nginx/html/index.html` (`checkUpdates`, `refreshUpdates`) and `check_updates` in `helper/uploader.py`, then `check_for_updates` in `scripts/daily-checkup.sh` and `update_check` / `write_update_notification_entry` in `lifeforge.sh`. The button was not clicked against a live stack.
 
 ## Existing scan (reuse first)
 
@@ -60,7 +60,7 @@ Checked by reading `nginx/html/index.html` (`checkUpdates`, `refreshUpdates`) an
 | `scripts/daily-checkup.sh` | Scheduled producer of the real payload |
 | `write_update_notification_entry` | Producer used when an update finishes |
 | Stage 44 update-status file (expected sibling, open PR history) | Timezone parsing of `last_check`. Leave that logic alone |
-| Stage 10 safe-update contribution (expected sibling) | How `./tu-vm.sh update` is allowed to change the stack |
+| Stage 10 safe-update contribution (expected sibling) | How `./lifeforge.sh update` is allowed to change the stack |
 
 Out of scope:
 
@@ -90,7 +90,7 @@ Keep one status file and the two writers that already fill it. Change the button
 3. **Do not shell out to apt from Flask.** OS package checks stay in `daily-checkup.sh`, which already runs on the host.
 4. **Do not download images from the button.** `update_check` pulls tags. That stays a deliberate CLI action.
 5. **Leave Stage 44's timestamp parsing in place.** This page changes the label, the title branch, and whether the placeholder is stored.
-6. **Applying updates stays `./tu-vm.sh update`.** The existing on-page command block is the right next step when `updates_available` is true.
+6. **Applying updates stays `./lifeforge.sh update`.** The existing on-page command block is the right next step when `updates_available` is true.
 
 ### Suggested contributor checklist
 
@@ -111,7 +111,7 @@ Keep one status file and the two writers that already fill it. Change the button
 | Scheduled check | `scripts/daily-checkup.sh` | Flask calling apt or `docker pull` |
 | Post-update notice | `write_update_notification_entry` | A new status schema |
 | Button | A refresh of the existing GET | A label that says Check Now |
-| Apply | `./tu-vm.sh update` | A browser button that mutates the stack |
+| Apply | `./lifeforge.sh update` | A browser button that mutates the stack |
 
 ## Acceptance criteria
 
@@ -119,7 +119,7 @@ Keep one status file and the two writers that already fill it. Change the button
 - A missing status file does not render **System Up to Date**.
 - Helper does not write `updates_available: false` merely because the file was absent.
 - A checkup file with `updates_available: false` still renders **System Up to Date**.
-- A checkup file with `updates_available: true` still reveals the existing `./tu-vm.sh update` hint.
+- A checkup file with `updates_available: true` still reveals the existing `./lifeforge.sh update` hint.
 - No new update endpoint or image pull is added.
 
 ## Verification notes

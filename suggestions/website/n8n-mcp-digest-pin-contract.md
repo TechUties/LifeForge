@@ -18,7 +18,7 @@ impact: high
 image: ghcr.io/czlonkowski/n8n-mcp:latest
 ```
 
-Every other first-party registry image in `docker-compose.yml` uses `name@sha256:…`. `tu-vm.sh` already lists `n8n_mcp` in `OFFICIAL_UPDATE_IMAGE_PAIRS`, so the **update path exists** — Compose just never received the pin that `./tu-vm.sh update` is designed to refresh.
+Every other first-party registry image in `docker-compose.yml` uses `name@sha256:…`. `lifeforge.sh` already lists `n8n_mcp` in `OFFICIAL_UPDATE_IMAGE_PAIRS`, so the **update path exists** — Compose just never received the pin that `./lifeforge.sh update` is designed to refresh.
 
 A floating `:latest` means two operators on the same git revision can run different binaries. That breaks community reproduction, CI, and the "pin then update" story in Stage 8/15.
 
@@ -27,7 +27,7 @@ A floating `:latest` means two operators on the same git revision can run differ
 | Asset | Role |
 |---|---|
 | `docker-compose.yml` `n8n_mcp` | Floating `:latest` today |
-| `tu-vm.sh` `OFFICIAL_UPDATE_IMAGE_PAIRS` | `n8n_mcp\|ghcr.io/czlonkowski/n8n-mcp:latest\|…` already present |
+| `lifeforge.sh` `OFFICIAL_UPDATE_IMAGE_PAIRS` | `n8n_mcp\|ghcr.io/czlonkowski/n8n-mcp:latest\|…` already present |
 | Stage 8 `image-update-channel-policy.md` (expected sibling) | Pin / check / update / rollback channels |
 | Stage 15 `safe-update-contribution-contract.md` (expected sibling) | How to extend the pin map |
 | Stage 4 `supply-chain-community-gates.md` (expected sibling) | Trivy / SBOM, not this pin |
@@ -42,7 +42,7 @@ Out of scope:
 
 ## Proposal
 
-Pin `n8n_mcp` the same way `browserless` and `n8n` are pinned. Keep `./tu-vm.sh update` as the only supported bump path.
+Pin `n8n_mcp` the same way `browserless` and `n8n` are pinned. Keep `./lifeforge.sh update` as the only supported bump path.
 
 ### Contribution lanes
 
@@ -55,9 +55,9 @@ Pin `n8n_mcp` the same way `browserless` and `n8n` are pinned. Keep `./tu-vm.sh 
 ### Rules
 
 1. **Ship a digest, not a tag.** `:latest` is allowed only as the **upstream refresh source** in `OFFICIAL_UPDATE_IMAGE_PAIRS`.
-2. **Do not add a second updater.** `./tu-vm.sh update` / `update-check` / `update-rollback` already exist.
+2. **Do not add a second updater.** `./lifeforge.sh update` / `update-check` / `update-rollback` already exist.
 3. **Do not invent a digest bot.** Community PRs that only bump the pin are welcome; a cron rewriter is not required.
-4. **Record the pin comment.** Match neighboring services: "Pin to digest for update safety; bump via `sudo ./tu-vm.sh update`."
+4. **Record the pin comment.** Match neighboring services: "Pin to digest for update safety; bump via `sudo ./lifeforge.sh update`."
 5. **Multi-arch stays Stage 21.** If the digest is amd64-only, say so in the PR; do not add a second image name here.
 6. **GitHub remains intake.** Requests for "always pull latest on start" stay Issues (and should be declined).
 
@@ -69,14 +69,14 @@ Pin `n8n_mcp` the same way `browserless` and `n8n` are pinned. Keep `./tu-vm.sh 
 3. Confirm OFFICIAL_UPDATE_IMAGE_PAIRS already contains n8n_mcp
 4. Do not add a new update script or workflow
 5. Confirm docker compose config still renders
-6. Run tu-vm.sh update-check and confirm n8n_mcp is listed
+6. Run lifeforge.sh update-check and confirm n8n_mcp is listed
 ```
 
 ### Framework reuse
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Pin + bump | Existing `tu-vm.sh update` pin map | Floating `:latest` in Compose |
+| Pin + bump | Existing `lifeforge.sh update` pin map | Floating `:latest` in Compose |
 | CVE scan | Stage 4 Trivy on pinned images | Treating `:latest` as "always patched" |
 | Sidecar behavior | Stage 14 n8n-mcp contract | Mixing auth/tool changes into this PR |
 
@@ -92,7 +92,7 @@ Pin `n8n_mcp` the same way `browserless` and `n8n` are pinned. Keep `./tu-vm.sh 
 - [ ] `OFFICIAL_UPDATE_IMAGE_PAIRS` still lists `n8n_mcp` (no duplicate updater).
 - [ ] No new scheduled rewriter or Renovate config is added for this gap.
 - [ ] `docker compose config` still renders.
-- [ ] `./tu-vm.sh update-check` still reports the sidecar.
+- [ ] `./lifeforge.sh update-check` still reports the sidecar.
 
 ## Rollback
 

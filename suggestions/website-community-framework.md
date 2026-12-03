@@ -5,7 +5,7 @@
 Create a clear, lightweight, community-centered operating model for website and platform contributions that preserves quality, security, and predictable releases.
 
 This framework is intentionally aligned with existing project characteristics:
-- Script-first operations (`tu-vm.sh`)
+- Script-first operations (`lifeforge.sh`)
 - Existing status/control API surfaces (`helper/uploader.py`)
 - Security-focused deployment posture (secure/public/lock modes)
 - Existing docs and changelog practices (`README.md`, `CHANGELOG.md`)
@@ -54,7 +54,7 @@ Use lightweight role categories. They can be informal at first:
 
 Define an ownership map for faster review routing:
 
-- `tu-vm.sh` (CLI workflows and operational UX)
+- `lifeforge.sh` (CLI workflows and operational UX)
 - `helper/uploader.py` (status/control API contract)
 - `nginx/` (access boundaries and landing/dashboard behavior)
 - `scripts/` and `monitoring/` (diagnostics and observability)
@@ -67,7 +67,7 @@ Each subsystem should have one primary owner and one backup reviewer.
 
 | Area | Primary routing | Stronger review required when |
 |------|-----------------|-------------------------------|
-| `tu-vm.sh` | Operations maintainer | Start/stop, backup, restore, install, or security mode behavior changes |
+| `lifeforge.sh` | Operations maintainer | Start/stop, backup, restore, install, or security mode behavior changes |
 | `helper/uploader.py` | API/status maintainer | `/control/*`, auth, status payload contract, or filesystem access changes |
 | `nginx/` | Security/network maintainer | Public exposure, TLS, proxy, rate-limit, or allowlist behavior changes |
 | `docker-compose.yml` | Platform maintainer | New services, volumes, ports, resource limits, or health dependencies change |

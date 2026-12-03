@@ -12,13 +12,13 @@ impact: high
 
 ## Problem
 
-Some day-to-day TU-VM operations genuinely need host privilege: weekly updates via cron, LVM disk extend, package-assisted maintenance. Historical suggestions casually add `NOPASSWD: ALL`, custom setuid wrappers, or “run the whole stack as root.” The community needs a **privileged host-ops contract** so contributors extend existing narrow helpers instead of inventing broad privilege escalation paths.
+Some day-to-day LifeForge operations genuinely need host privilege: weekly updates via cron, LVM disk extend, package-assisted maintenance. Historical suggestions casually add `NOPASSWD: ALL`, custom setuid wrappers, or “run the whole stack as root.” The community needs a **privileged host-ops contract** so contributors extend existing narrow helpers instead of inventing broad privilege escalation paths.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
-| `scripts/tu-vm-update.sudoers.example` | Narrow passwordless sudo for `tu-vm.sh update` |
+| `scripts/tu-vm-update.sudoers.example` | Narrow passwordless sudo for `lifeforge.sh update` |
 | `scripts/extend-disk.sh` / disk helpers | Guided volume growth |
 | Stage 10 `disk-pressure-volume-ops-contract.md` (expected sibling) | Disk pressure recipes and LVM notes |
 | Stage 11 `host-cron-maintenance-contract.md` (sibling) | Cron jobs that may call privileged update |
@@ -91,7 +91,7 @@ Publish a **privileged host-ops contract** with least-privilege lanes.
 
 ## Rollback
 
-Remove sudoers drop-ins; stop privileged cron lines; return to interactive `sudo ./tu-vm.sh update`. Disk extend rollback is storage-specific—follow Stage 10 warnings and backups taken before growth.
+Remove sudoers drop-ins; stop privileged cron lines; return to interactive `sudo ./lifeforge.sh update`. Disk extend rollback is storage-specific—follow Stage 10 warnings and backups taken before growth.
 
 ## Success metrics
 

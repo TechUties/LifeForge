@@ -64,7 +64,7 @@ Treat `tika-config/tika-config.xml` as the **community contribution surface** fo
 3. **Keep timeouts paired.** `taskTimeoutMillis` and OCR `timeout` must stay aligned so OCR does not outlive the task.
 4. **State energy cost.** Longer timeouts and larger heaps hold CPU/RAM on laptops. Call that out in the PR.
 5. **Do not weaken LAN-first defaults.** XML must not enable remote fetch of untrusted URLs beyond what the processor already does.
-6. **Sample evidence.** Parser or mime changes include a small fixture (or a pointer to an existing PDF test) and `./tu-vm.sh` PDF status/logs notes.
+6. **Sample evidence.** Parser or mime changes include a small fixture (or a pointer to an existing PDF test) and `./lifeforge.sh` PDF status/logs notes.
 7. **GitHub remains intake.** Requests for a hosted OCR product stay Issues unless accepted as scoped work.
 
 ### Suggested contributor checklist

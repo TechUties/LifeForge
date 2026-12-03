@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`docker-compose.yml` has **zero** `labels:`. Tier membership, energy class, and docs links live in comments, `README.md` tables, `tu-vm.sh` arrays, and helper Python. Those copies drift: CHANGELOG 2.2 moved Tika/Qdrant/MinIO to Tier 2; current Compose and README treat them as Tier 1 again.
+`docker-compose.yml` has **zero** `labels:`. Tier membership, energy class, and docs links live in comments, `README.md` tables, `lifeforge.sh` arrays, and helper Python. Those copies drift: CHANGELOG 2.2 moved Tika/Qdrant/MinIO to Tier 2; current Compose and README treat them as Tier 1 again.
 
 A future community website (and the landing dashboard) cannot generate a service catalog from Compose without scraping comments. The Compose Specification already has `labels` / `deploy.labels` for this. Stage 19 `compose-native-profiles-contract.md` is about `profiles:` for start-sets. This page is leftover **metadata** so generators and `docker ps --filter label=` stay honest.
 
@@ -22,7 +22,7 @@ A future community website (and the landing dashboard) cannot generate a service
 |---|---|
 | Compose service keys | Source of truth for what exists |
 | `README.md` Tier 1 / Tier 2 tables | Human catalog (drifts) |
-| `tu-vm.sh` start/stop / doctor | Likely hardcoded name lists |
+| `lifeforge.sh` start/stop / doctor | Likely hardcoded name lists |
 | Helper `/status/full` | Dashboard status; should consume labels later |
 | `fixtures/status-full-contract.json` | JSON contract — extend, do not replace |
 | Stage 7 `service-dependency-map.md` (expected sibling) | Declared start order |
@@ -44,7 +44,7 @@ Add a small, stable label set on **every** service:
 labels:
   tu-vm.tier: "1"          # "1" always-on, "2" on-demand
   tu-vm.role: "datastore"  # datastore | proxy | dns | ai | automation | control | mcp
-  tu-vm.docs: "https://github.com/techuties/tu-vm#services"
+  tu-vm.docs: "https://github.com/TechUties/LifeForge#services"
 ```
 
 Suggested role map (adjust only with a README table change in the same PR):
@@ -67,7 +67,7 @@ Optional later keys (do not invent them until a consumer exists): `tu-vm.vhost`,
 | Lane | Where | Suggested change |
 |---|---|---|
 | Compose | every service `labels` | `tier` + `role` (+ docs URL) |
-| `tu-vm.sh` | doctor / help | Prefer `docker compose config --format json` labels over copied arrays |
+| `lifeforge.sh` | doctor / help | Prefer `docker compose config --format json` labels over copied arrays |
 | Helper | `/status/full` (follow-up) | Echo `tier` / `role` when present; keep fixture in sync |
 | Website | this folder | Generate the service table from labels after Stage 3 docs adoption |
 | README | Services tables | Must match labels in the same PR |
@@ -76,7 +76,7 @@ Optional later keys (do not invent them until a consumer exists): `tu-vm.vhost`,
 
 1. **Compose is the catalog.** README and the website project it; they do not own a second list.
 2. **Keys are namespaced.** `tu-vm.*` only. No unprefixed `tier=` that collides with other stacks.
-3. **Do not use labels as a control plane.** Start/stop stays dashboard / `tu-vm.sh`. Labels classify.
+3. **Do not use labels as a control plane.** Start/stop stays dashboard / `lifeforge.sh`. Labels classify.
 4. **A new service PR must include labels.** Same bar as Stage 18 resource budgets.
 5. **GitHub remains intake.** Taxonomy changes (new roles) are Issues, not silent key invention.
 

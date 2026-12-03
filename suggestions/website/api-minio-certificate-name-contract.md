@@ -14,7 +14,7 @@ impact: high
 
 MinIO's S3 API is served as `api.minio.tu.lan`. The certificate the stack generates does not name that host.
 
-`generate_ssl_certificates` in `tu-vm.sh` builds one self-signed certificate:
+`generate_ssl_certificates` in `lifeforge.sh` builds one self-signed certificate:
 
 ```text
 openssl req -x509 ... -addext "subjectAltName=DNS:$domain,DNS:*.$domain,DNS:localhost,IP:127.0.0.1"

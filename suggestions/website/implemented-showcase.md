@@ -61,8 +61,8 @@ These cards document **already shipped** community foundations so Stage 3 does n
 #### SHIP-BASE-002 — Contributor diagnostics and CI gates
 
 - **Pain:** Unclear how to prove a change is safe.
-- **Shipped:** `./tu-vm.sh doctor`, `check-config`, `smoke-test`, `helper-contract-check`, `scripts/pre-push-check.sh`, CI compose/smoke/contract jobs.
-- **Verify:** `./tu-vm.sh doctor` and `./scripts/pre-push-check.sh` (with `env.example` interpolated in docs-only cloud agents).
+- **Shipped:** `./lifeforge.sh doctor`, `check-config`, `smoke-test`, `helper-contract-check`, `scripts/pre-push-check.sh`, CI compose/smoke/contract jobs.
+- **Verify:** `./lifeforge.sh doctor` and `./scripts/pre-push-check.sh` (with `env.example` interpolated in docs-only cloud agents).
 - **Related quality map:** [Community quality gates](./community-quality-gates.md)
 
 #### SHIP-BASE-003 — Operator playbooks + dashboard deep links

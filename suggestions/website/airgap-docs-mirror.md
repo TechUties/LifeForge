@@ -1,6 +1,6 @@
 ---
 title: Air-Gapped Docs Mirror
-description: Constructional contract for publishing an offline or LAN-only static documentation pack so community operators can use TU-VM docs without public CDN dependency.
+description: Constructional contract for publishing an offline or LAN-only static documentation pack so community operators can use LifeForge docs without public CDN dependency.
 last_updated: 2026-07-29
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-TU-VM is LAN-first and often runs in privacy-sensitive or disconnected environments. Documentation today spans GitHub-rendered Markdown, root README surfaces, and (future) a static community site. Historical suggestions assume contributors can always reach `github.com` or third-party CDNs for fonts and docs. That fights the product posture and creates day-to-day friction for air-gapped operators.
+LifeForge is LAN-first and often runs in privacy-sensitive or disconnected environments. Documentation today spans GitHub-rendered Markdown, root README surfaces, and (future) a static community site. Historical suggestions assume contributors can always reach `github.com` or third-party CDNs for fonts and docs. That fights the product posture and creates day-to-day friction for air-gapped operators.
 
 We do not need a bespoke offline docs product—we need a **mirror/export contract** that reuses the eventual static site build and existing Markdown sources.
 

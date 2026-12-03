@@ -12,13 +12,13 @@ impact: high
 
 ## Problem
 
-`create_backup` in `tu-vm.sh` copies config files, then wraps the database dump and every volume tarball in one pipeline:
+`create_backup` in `lifeforge.sh` copies config files, then wraps the database dump and every volume tarball in one pipeline:
 
 ```text
 if docker compose ps --format json | grep -q '"State":"running"'; then
 ```
 
-`tu-vm.sh` starts with `set -euo pipefail`. Under `pipefail`, `grep -q` is not a reliable predicate. It exits 0 at the first match and closes the pipe. The producer then dies with SIGPIPE. The pipeline status becomes that non-zero status, and the `if` body is skipped while a container is running.
+`lifeforge.sh` starts with `set -euo pipefail`. Under `pipefail`, `grep -q` is not a reliable predicate. It exits 0 at the first match and closes the pipe. The producer then dies with SIGPIPE. The pipeline status becomes that non-zero status, and the `if` body is skipped while a container is running.
 
 Replayed on 2026-10-30 with Bash 5.2.21 and `set -o pipefail`, searching for the same `"State":"running"` token the script uses:
 
@@ -36,7 +36,7 @@ The body holds `pg_dump`, the volume loop, and the MinIO, Pi-hole, Open WebUI, a
 
 Stage 63 (open PR #89) decides when a bad archive may replace the previous tar, including a missing `database.sql`. This page does not change rotation. It makes the volume loop run, and it lets the existing `pg_isready` check decide the dump.
 
-Checked on 2026-10-30 by reading `create_backup` and Compose `v5.1.0` `runPs`, and by replaying the pipeline. `tu-vm.sh` was not executed. No volume was read.
+Checked on 2026-10-30 by reading `create_backup` and Compose `v5.1.0` `runPs`, and by replaying the pipeline. `lifeforge.sh` was not executed. No volume was read.
 
 ## Existing scan (reuse first)
 

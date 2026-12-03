@@ -50,7 +50,7 @@ Support **three short bullets** with layered data sources and a hard fallback.
 {
   "source": "release",
   "version": "x.y.z",
-  "url": "https://github.com/techuties/tu-vm/releases/latest",
+  "url": "https://github.com/TechUties/LifeForge/releases/latest",
   "highlights": [
     "Short operator-facing bullet one",
     "Short operator-facing bullet two",

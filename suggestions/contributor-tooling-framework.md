@@ -18,8 +18,8 @@ that overlaps with working scripts.
 
 | Historical suggestion | Repository capability today | Direction |
 |---|---|---|
-| Preflight verifier | `./tu-vm.sh check-config` and `scripts/check-config.sh` | Extend only when a concrete check is missing. |
-| Operator snapshot | `./tu-vm.sh doctor --json` | Use as the support bundle's core input. |
+| Preflight verifier | `./lifeforge.sh check-config` and `scripts/check-config.sh` | Extend only when a concrete check is missing. |
+| Operator snapshot | `./lifeforge.sh doctor --json` | Use as the support bundle's core input. |
 | Local quality task | `scripts/pre-push-check.sh` | Keep as the canonical wrapper; a task runner would only alias it. |
 | CI baseline | `.github/workflows/ci.yml` and focused workflows | Add checks to existing workflows instead of creating a parallel pipeline. |
 
@@ -33,8 +33,8 @@ that a reporter can inspect and attach to a GitHub issue.
 Add a thin command over existing diagnostics:
 
 ```bash
-./tu-vm.sh support-bundle --preview
-./tu-vm.sh support-bundle --output ./tu-vm-support.tar.gz
+./lifeforge.sh support-bundle --preview
+./lifeforge.sh support-bundle --output ./tu-vm-support.tar.gz
 ```
 
 The command should:
@@ -63,12 +63,12 @@ Recommended fields:
 
 - `manifest.json`
   - schema version;
-  - TU-VM release or commit;
+  - LifeForge release or commit;
   - generated timestamp and collection command;
   - included file names and SHA-256 checksums;
   - redaction and secret-scan result.
 - `doctor.json`
-  - output derived from `./tu-vm.sh doctor --json`;
+  - output derived from `./lifeforge.sh doctor --json`;
   - normalized into structured values where practical.
 - `checks.json`
   - exit status and short result for `check-config`, offline `smoke-test`, and
@@ -117,7 +117,7 @@ Pattern scanning is a final guard, not permission to collect broad data.
 ### Implementation fit
 
 Use a small Python standard-library collector under `scripts/` and expose it
-through `tu-vm.sh`. Python already supports the current JSON diagnostics, and
+through `lifeforge.sh`. Python already supports the current JSON diagnostics, and
 its `json`, `tarfile`, `hashlib`, `tempfile`, and file-permission APIs avoid a
 new runtime dependency.
 
@@ -153,7 +153,7 @@ internal addresses, mounts, and other sensitive deployment details.
 
 ### Add hosted telemetry or automatic uploads
 
-Reject. It conflicts with TU-VM's local/private posture and creates retention,
+Reject. It conflicts with LifeForge's local/private posture and creates retention,
 consent, authentication, and breach-response obligations.
 
 ## Rollout and rollback
@@ -167,7 +167,7 @@ consent, authentication, and breach-response obligations.
    stable through a release.
 
 Rollback is documentation-first: remove the issue-form request and website link,
-then disable the `tu-vm.sh` entrypoint. Existing diagnostics continue to work
+then disable the `lifeforge.sh` entrypoint. Existing diagnostics continue to work
 independently.
 
 ## Acceptance criteria

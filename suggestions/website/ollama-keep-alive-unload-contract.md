@@ -29,7 +29,7 @@ This is distinct from:
 |---|---|
 | `ollama` service | No `OLLAMA_*` keep-alive env today |
 | Official Ollama env | `OLLAMA_KEEP_ALIVE`, `OLLAMA_MAX_LOADED_MODELS` |
-| Dashboard / `tu-vm.sh` | Start/stop the container (Stage 7) |
+| Dashboard / `lifeforge.sh` | Start/stop the container (Stage 7) |
 | `env.example` | `OLLAMA_GPU_MEMORY` exists; not keep-alive |
 
 Out of scope:

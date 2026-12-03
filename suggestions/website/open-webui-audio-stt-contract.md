@@ -18,8 +18,8 @@ Operators enable speech-to-text (STT) in Open WebUI and then hit silent config d
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh check-openwebui-audio` | Validate Open WebUI STT config consistency |
-| `./tu-vm.sh fix-openwebui-audio` | Repair STT config (DB + Redis) |
+| `./lifeforge.sh check-openwebui-audio` | Validate Open WebUI STT config consistency |
+| `./lifeforge.sh fix-openwebui-audio` | Repair STT config (DB + Redis) |
 | Open WebUI Compose service + env | Primary chat UI and audio settings surface |
 | Stage 10 `open-webui-contribution-contract.md` (expected sibling) | Broader UI/init/tool wiring rules |
 | Stage 8 `compose-override-contribution-contract.md` (expected sibling) | Local-only audio experiments |
@@ -42,7 +42,7 @@ Publish an **Open WebUI audio / STT contract** with clear lanes for contributors
 
 | Lane | Where | Evidence |
 |---|---|---|
-| Check helper | `check-openwebui-audio` path in `tu-vm.sh` / scripts | Deterministic pass/fail; no secret print |
+| Check helper | `check-openwebui-audio` path in `lifeforge.sh` / scripts | Deterministic pass/fail; no secret print |
 | Fix helper | `fix-openwebui-audio` | Idempotent repair; documents what it mutates |
 | Env / Compose wiring | Open WebUI audio-related env keys | `env.example` comments; Stage 12 env-schema rules |
 | Docs / playbooks | `#playbook-open-webui-audio` (proposed) | Check → fix → verify order |
@@ -63,9 +63,9 @@ Publish an **Open WebUI audio / STT contract** with clear lanes for contributors
 ```text
 #playbook-open-webui-audio
 1. Ensure Open WebUI (and dependencies) are up
-2. ./tu-vm.sh check-openwebui-audio
-3. ./tu-vm.sh fix-openwebui-audio   # only if check fails and repair is desired
-4. ./tu-vm.sh check-openwebui-audio # confirm green
+2. ./lifeforge.sh check-openwebui-audio
+3. ./lifeforge.sh fix-openwebui-audio   # only if check fails and repair is desired
+4. ./lifeforge.sh check-openwebui-audio # confirm green
 5. Manual UI smoke: one short non-sensitive phrase in a private LAN session
 ```
 

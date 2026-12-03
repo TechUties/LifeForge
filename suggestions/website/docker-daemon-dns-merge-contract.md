@@ -46,7 +46,7 @@ The sibling page in this stage owns when host `resolv.conf` may point at Pi-hole
 
 | Asset | Role |
 |---|---|
-| `configure_docker_dns` | The only writer of `/etc/docker/daemon.json` in `tu-vm.sh` |
+| `configure_docker_dns` | The only writer of `/etc/docker/daemon.json` in `lifeforge.sh` |
 | `/etc/docker/daemon.json.tu-backup` | The one-shot copy `set` already makes |
 | `python3` | Already used in `update_system` to edit JSON-shaped text |
 | `handle_pihole_dns_replacement stop` | Calls `set` and can `exit 1` afterward |

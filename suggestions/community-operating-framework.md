@@ -56,7 +56,7 @@ Every proposal should define:
 
 - Prefer backward-compatible defaults.
 - New automation must be opt-in unless clearly safe.
-- Every control-plane change (`tu-vm.sh`, helper API, Nginx routes) requires a rollback command.
+- Every control-plane change (`lifeforge.sh`, helper API, Nginx routes) requires a rollback command.
 - Keep privacy local-first: no mandatory external telemetry.
 
 ## Recommended First Deliverables

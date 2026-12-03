@@ -1,6 +1,6 @@
 ---
 title: Community Suggestions Status Board
-description: Curated, read-only projection of suggestion lifecycle for the TU-VM website.
+description: Curated, read-only projection of suggestion lifecycle for the LifeForge website.
 last_updated: 2026-07-24
 owner: maintainers
 status: proposed
@@ -36,7 +36,7 @@ These rows summarize recurring historical themes and the distinct website focus 
 |---|---|---|---|---|
 | WEB-IA | Docs site IA + Starlight/MkDocs reuse gates | `accepted` | Static docs framework; keep Nginx dashboard separate | Adopt framework only after navigation/search/versioning gates |
 | GOV-GH | GitHub-native suggestion governance | `shipped` (baseline) | Issue/PR templates, stale bot, CONTRIBUTING | Keep website as read-only guide |
-| TOOL-DAY | Day-to-day contributor/operator tooling | `in-progress` | `tu-vm.sh`, pre-push, doctor, smoke, CI | See [day-to-day community tools](./day-to-day-community-tools.md) |
+| TOOL-DAY | Day-to-day contributor/operator tooling | `in-progress` | `lifeforge.sh`, pre-push, doctor, smoke, CI | See [day-to-day community tools](./day-to-day-community-tools.md) |
 | MCP-CAT | Community MCP tools catalog + contribution contract | `triaged` | `mcp-tools/*`, `mcp_gateway`, chain-smoke | Implement catalog metadata + review checklist |
 | EXT-PILOT | Extension package contract pilot | `accepted` | Compose fragments + validator script | Pilot one reference extension after catalog shape stabilizes |
 | SUPPLY | Image CVE scanning depth | `accepted` | Trivy/Grype on pinned Compose images | Separate from config-only scan; fail on HIGH/CRITICAL after triage |
@@ -54,7 +54,7 @@ title: Human readable title
 status: triaged
 theme: operations|docs|security|mcp|tooling|ux
 impact: high|medium|low
-github: https://github.com/techuties/tu-vm/issues/N
+github: https://github.com/TechUties/LifeForge/issues/N
 updated_at: YYYY-MM-DD
 notes: One-line next action or decline rationale
 ```

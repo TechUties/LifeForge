@@ -15,7 +15,7 @@ impact: high
 Two MinIO clients put the root password in a URL and attach the client container to the host network:
 
 ```bash
-# tu-vm.sh run_minio_mc
+# lifeforge.sh run_minio_mc
 docker run --rm --network host \
     -e "MC_HOST_local=http://admin:${minio_pass}@127.0.0.1:9000" \
     minio/mc "$@"
@@ -81,7 +81,7 @@ One client shape for `run_minio_mc`, the sync script, and the backup listing.
 
 | Lane | Where | Suggested change |
 |---|---|---|
-| Shared helper | `run_minio_mc` in `tu-vm.sh` | Compose network, `mc alias set` as discrete arguments, then the requested `mc` command |
+| Shared helper | `run_minio_mc` in `lifeforge.sh` | Compose network, `mc alias set` as discrete arguments, then the requested `mc` command |
 | Sync script | `scripts/sync-openwebui-minio.sh` | Same network inspect and the same alias arguments. Delete `MC_HOST_local` |
 | Backup listing | `create_backup` | Call the helper, or use the same argv form. Delete the `sh -c` password quote |
 | Empty-volume probe | sync script | Do not pull `alpine:latest`. When `ai_openwebui` is running, `docker exec` and list `/app/backend/data/uploads` |
@@ -89,7 +89,7 @@ One client shape for `run_minio_mc`, the sync script, and the backup listing.
 
 ### Rules
 
-1. **Join the network `ai_minio` is already on.** Use `get_compose_network_name` from `tu-vm.sh`. In the sync script, copy that inspect format. Do not pass `--network host`.
+1. **Join the network `ai_minio` is already on.** Use `get_compose_network_name` from `lifeforge.sh`. In the sync script, copy that inspect format. Do not pass `--network host`.
 2. **Alias, then command.** `mc alias set local http://ai_minio:9000 <user> <password>` with four separate arguments and no shell. The user stays `MINIO_ROOT_USER` (Compose sets `admin`). The password is an argument, not a URL and not a quoted fragment of `sh -c`.
 3. **Do not set `MC_HOST_local`.** That variable is a URL. It cannot carry an unencoded password.
 4. **Do not print the password.** The helper’s success and failure lines name the bucket, not the secret.

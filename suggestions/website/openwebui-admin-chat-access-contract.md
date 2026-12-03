@@ -14,7 +14,7 @@ impact: high
 
 Official Open WebUI `ENABLE_ADMIN_CHAT_ACCESS` defaults to `true`. Admins can open other users' chats from the admin panel, and the matching endpoints accept those requests. The env reference is explicit: this toggle controls the in-product surface. An admin who can reach Postgres can still read rows on the host. That host path is an operator break-glass action, not the everyday community UI.
 
-Compose leaves the flag unset, so the default stays on. A shared TU-VM is a community system: household and teammate chats should not be one click away in the admin panel.
+Compose leaves the flag unset, so the default stays on. A shared LifeForge is a community system: household and teammate chats should not be one click away in the admin panel.
 
 The same reference documents a narrow exception. Admins can still retrieve a chat marked internal (sub-agent, timer, or note-attached) by id, because those chats are omitted from lists, search, and exports. This contract does not claim those internal chats disappear.
 

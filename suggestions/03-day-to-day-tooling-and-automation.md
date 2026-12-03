@@ -2,7 +2,7 @@
 
 ## Goal
 
-Make contributor and maintainer work easier by adding practical tooling that reduces repetitive manual steps, while preserving TU-VM's security and reliability posture.
+Make contributor and maintainer work easier by adding practical tooling that reduces repetitive manual steps, while preserving LifeForge's security and reliability posture.
 
 ## Current baseline strengths
 

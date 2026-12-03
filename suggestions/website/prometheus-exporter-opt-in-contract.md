@@ -32,7 +32,7 @@ Community PRs that “just add cAdvisor and node-exporter” put always-on colle
 
 Out of scope:
 
-- Making Prometheus + a full exporter set part of default `./tu-vm.sh start`
+- Making Prometheus + a full exporter set part of default `./lifeforge.sh start`
 - Hosted Grafana Cloud / remote_write as a prerequisite
 - Scraping Pi-hole `/admin/api.php` instead of a dedicated exporter
 - Using cAdvisor as a substitute for Stage 7 local resource history
@@ -48,12 +48,12 @@ Keep exporters **opt-in** and energy-accounted.
 | Uncomment a scrape job | `monitoring/prometheus.yml` | Matching Compose service exists and is profile-gated |
 | Add an exporter service | `docker-compose.yml` | `profiles: [observability]` (or the agreed Stage 19 profile name) |
 | Resource budget | `deploy.resources` | Memory/CPU limits on every exporter |
-| Operator start | `tu-vm.sh` or compose `--profile` | Default start path does not pull exporters |
+| Operator start | `lifeforge.sh` or compose `--profile` | Default start path does not pull exporters |
 | Docs | README / playbook | How to enable and how to disable |
 
 ### Rules
 
-1. **Default is off.** `./tu-vm.sh start` and `quickstart` must not start exporters.
+1. **Default is off.** `./lifeforge.sh start` and `quickstart` must not start exporters.
 2. **Pair scrape and service.** Do not uncomment a job whose target is not in Compose.
 3. **Prefer official exporters** listed in the existing YAML comments. Do not scrape admin HTML/JSON APIs.
 4. **Budget every collector.** cAdvisor and node-exporter are easy to underestimate; they still need limits.
@@ -70,7 +70,7 @@ Keep exporters **opt-in** and energy-accounted.
 4. Set deploy.resources limits
 5. Uncomment the matching scrape job in the same PR
 6. Document enable: docker compose --profile observability up -d
-7. Confirm default tu-vm.sh start still skips exporters
+7. Confirm default lifeforge.sh start still skips exporters
 ```
 
 ### Framework reuse

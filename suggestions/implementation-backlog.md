@@ -10,12 +10,12 @@ These directions are satisfied without a custom suggestions stack:
 - **Security reporting**: [`SECURITY.md`](../SECURITY.md) (private reporting path + fallback).
 - **Release ↔ issue linkage**: [Release Drafter](../.github/release-drafter.yml) + [workflow](../.github/workflows/release-drafter.yml) on `main`; draft releases grouped by PR labels (`skip-changelog` supported).
 - **Triage hygiene**: [Stale automation](../.github/workflows/stale.yml) (`needs-info` cadence + idle issues/PRs); documented labels (`stale`, `pinned`, etc.).
-- **Contributor diagnostics**: `./tu-vm.sh doctor`, `check-config`, `smoke-test`, `helper-contract-check`; [`scripts/pre-push-check.sh`](../scripts/pre-push-check.sh).
+- **Contributor diagnostics**: `./lifeforge.sh doctor`, `check-config`, `smoke-test`, `helper-contract-check`; [`scripts/pre-push-check.sh`](../scripts/pre-push-check.sh).
 - **CI**: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`compose` render, `bash -n`, `check-config --ci`, smoke test, `/status/full` fixture validator; strict env gate on pull requests).
 - **Docs & supply-chain hygiene (light)**: [docs link workflow](../.github/workflows/docs-links.yml), [Trivy config scan](../.github/workflows/trivy.yml) for `docker-compose.yml`, [Dependabot Actions](../.github/dependabot.yml).
 - **CODEOWNERS template**: [`CODEOWNERS`](../CODEOWNERS) (replace placeholder team) + branch-protection notes in [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - **Pre-commit (optional)**: [`.pre-commit-config.yaml`](../.pre-commit-config.yaml).
-- **Release note helper**: [`scripts/release-note-helper.sh`](../scripts/release-note-helper.sh) and `./tu-vm.sh release-notes`.
+- **Release note helper**: [`scripts/release-note-helper.sh`](../scripts/release-note-helper.sh) and `./lifeforge.sh release-notes`.
 - **Starter playbooks**: [`docs/playbooks/README.md`](../docs/playbooks/README.md) with stable anchor IDs for dashboard deep-links.
 - **Landing dashboard**: Community strip **and** operator hub (per-playbook shortcuts + “What is new” → Releases / CHANGELOG) in [`nginx/html/index.html`](../nginx/html/index.html).
 - **`/status/full` contract**: canonical shape in [`fixtures/status-full-contract.json`](../fixtures/status-full-contract.json), checked by [`scripts/validate_status_full_contract.py`](../scripts/validate_status_full_contract.py).
@@ -34,7 +34,7 @@ These directions are satisfied without a custom suggestions stack:
 
 ### Scope
 
-Static links to [latest release](https://github.com/techuties/tu-vm/releases/latest) and [`CHANGELOG.md`](../CHANGELOG.md) are on the landing page. **Optional next step:** fetch the latest GitHub Release title/body or parse the top of `CHANGELOG.md` and show **three** short bullets without leaving the LAN dashboard (requires a same-origin proxy, build-time injection, or cached JSON — avoid leaking operator traffic to third parties).
+Static links to [latest release](https://github.com/TechUties/LifeForge/releases/latest) and [`CHANGELOG.md`](../CHANGELOG.md) are on the landing page. **Optional next step:** fetch the latest GitHub Release title/body or parse the top of `CHANGELOG.md` and show **three** short bullets without leaving the LAN dashboard (requires a same-origin proxy, build-time injection, or cached JSON — avoid leaking operator traffic to third parties).
 
 ### Acceptance criteria
 
@@ -105,7 +105,7 @@ _Shipped from the prior round: playbook shortcuts + operator hub, static “What
 2. **Incremental dashboard asset extraction** — Break out CSS/JS from [`nginx/html/index.html`](../nginx/html/index.html); introduce ESLint/stylelint on extracted files (**P2-1**).
 3. **Playwright smoke tests** — Tier-1 flows against `tu.lan` or headless nginx fixture (**P2-2**).
 4. **Compose profile for CI integration** — Minimal service set (or mocks) to curl `/status/full` against a live helper response shape, complementing the static fixture.
-5. **Playbook version notes** — Short matrix in [`docs/playbooks/README.md`](../docs/playbooks/README.md): TU-VM major tag / compose behaviours that change commands.
+5. **Playbook version notes** — Short matrix in [`docs/playbooks/README.md`](../docs/playbooks/README.md): LifeForge major tag / compose behaviours that change commands.
 6. **Tighten Trivy gate** — Switch from `exit-code: 0` to failing on HIGH/CRITICAL once noise is triaged.
 7. **Markdown style lint** — markdownlint on `docs/` + root policy files with a narrow rule set.
 8. **SBOM export (optional)** — CycloneDX/SPDX artifact on release for regulated operators.
@@ -144,7 +144,7 @@ _Shipped from the prior round: playbook shortcuts + operator hub, static “What
 6. [MCP listener honesty](./website/mcp-tool-listener-auth-contract.md) — no host ports, and supergateway `--oauth2Bearer` is not inbound auth.
 1. **MCP tools catalog metadata** — Add `mcp-tools/catalog.yaml` (or equivalent) for the four in-repo tools and CI schema validation per [`website/mcp-tools-catalog.md`](./website/mcp-tools-catalog.md).
 2. [Nginx header inheritance](./website/nginx-add-header-inheritance-contract.md) — locations keep the security headers their server block already sets.
-3. **Operator service profiles (docs → CLI)** — Stabilize membership in [`website/operator-service-profiles.md`](./website/operator-service-profiles.md), then add `./tu-vm.sh profile list|show|apply --plan` as a thin wrapper (no security-posture changes).
+3. **Operator service profiles (docs → CLI)** — Stabilize membership in [`website/operator-service-profiles.md`](./website/operator-service-profiles.md), then add `./lifeforge.sh profile list|show|apply --plan` as a thin wrapper (no security-posture changes).
 2. **Persona entry paths** — Keep [`website/persona-entry-paths.md`](./website/persona-entry-paths.md) as the first-hour switchboard; add a one-line pointer from root README Contributing when ready.
 4. [Archive expansion budget](./website/processor-archive-expansion-budget-contract.md) — member, byte, and ratio caps before zip/tar reads.
 3. [Watcher object budget](./website/processor-object-byte-budget-contract.md) — `PROCESSOR_MAX_OBJECT_BYTES=67108864` before `Body.read()`.

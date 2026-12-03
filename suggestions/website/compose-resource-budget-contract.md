@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-TU-VM’s historical roadmap is energy-first: idle CPU dropped from ~30% to under 5%, Tier 2 services are on-demand, and every core service already declares `deploy.resources` limits and reservations. Community PRs that “just raise memory so it stops OOM” or omit limits on new sidecars undo that work. CHANGELOG planned features (profiles, idle autostop, battery widgets) assume budgets still exist.
+LifeForge’s historical roadmap is energy-first: idle CPU dropped from ~30% to under 5%, Tier 2 services are on-demand, and every core service already declares `deploy.resources` limits and reservations. Community PRs that “just raise memory so it stops OOM” or omit limits on new sidecars undo that work. CHANGELOG planned features (profiles, idle autostop, battery widgets) assume budgets still exist.
 
 Historical suggestion files asked for day-to-day tooling; they did not publish a **resource-budget contract** for Compose edits. Stage 2 operator profiles and Stage 7 idle-autostop describe *when* services run. This page describes *how much* they may consume when they do.
 
@@ -22,7 +22,7 @@ Historical suggestion files asked for day-to-day tooling; they did not publish a
 |---|---|
 | `docker-compose.yml` `deploy.resources` | Per-service memory/CPU limits and reservations |
 | Healthcheck `interval: 180s` on several Tier 1 services | Energy-aware polling |
-| `./tu-vm.sh start --portable` vs `--server` | Which services start, not their cgroup caps |
+| `./lifeforge.sh start --portable` vs `--server` | Which services start, not their cgroup caps |
 | CHANGELOG 2.0 / 2.2 energy notes | Documented idle-CPU and RAM targets |
 | Stage 2 `operator-service-profiles.md` (expected sibling) | Named start sets |
 | Stage 7 `tier2-idle-autostop-policy.md` (expected sibling) | Opt-in stop of idle heavy services |

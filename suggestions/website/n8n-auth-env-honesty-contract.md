@@ -12,7 +12,7 @@ impact: medium
 
 ## Problem
 
-`env.example` and `./tu-vm.sh generate-secrets` treat `N8N_USER` / `N8N_PASSWORD` as if they configured n8n:
+`env.example` and `./lifeforge.sh generate-secrets` treat `N8N_USER` / `N8N_PASSWORD` as if they configured n8n:
 
 ```text
 N8N_USER=admin
@@ -87,7 +87,7 @@ Do not set the deprecated `N8N_BASIC_AUTH_*` keys on the `n8n` service.
 ### Suggested contributor checklist
 
 ```text
-1. Grep N8N_USER and N8N_PASSWORD (Compose, env.example, tu-vm.sh, mcp-gateway)
+1. Grep N8N_USER and N8N_PASSWORD (Compose, env.example, lifeforge.sh, mcp-gateway)
 2. Choose Path A (rename) or Path B (annotate)
 3. Update generate-secrets messages
 4. Confirm the n8n service environment block still has no login password key

@@ -2,7 +2,7 @@
 
 ## Goal
 
-Create a maintainable website/docs layer for TU-VM that:
+Create a maintainable website/docs layer for LifeForge that:
 
 - uses a proven framework,
 - is friendly for community contributions,
@@ -15,7 +15,7 @@ Create a maintainable website/docs layer for TU-VM that:
 - Existing long-form docs: `README.md`, `QUICK_REFERENCE.md`, `CHANGELOG.md`
 - Runtime architecture already organized and documented in detail
 
-This means TU-VM already has content and structure; the missing piece is a dedicated docs website framework for scaling community knowledge.
+This means LifeForge already has content and structure; the missing piece is a dedicated docs website framework for scaling community knowledge.
 
 ## Recommendation
 
@@ -37,7 +37,7 @@ Adopt **VitePress** as the docs website framework, with Markdown as source of tr
 
 ## Framework comparison (high-level)
 
-| Option | Strengths | Trade-offs | Fit for TU-VM |
+| Option | Strengths | Trade-offs | Fit for LifeForge |
 |---|---|---|---|
 | VitePress | Fast, markdown-first, simple static deploy | Smaller plugin ecosystem than Docusaurus | **Strong fit** |
 | Docusaurus | Very rich ecosystem, versioning features | Heavier setup/runtime complexity | Good fit, but more overhead |

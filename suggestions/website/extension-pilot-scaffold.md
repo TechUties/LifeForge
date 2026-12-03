@@ -21,7 +21,7 @@ Stage 3 defines an extension pilot contract (`extension.yaml`, optional Compose 
 | Stage 3 `extension-pilot-contract.md` | Package shape and security baseline |
 | Stage 1 MCP catalog / Stage 4 MCP CI | Specialized path for `mcp-tools/*` |
 | Docker Compose Tier 2 | Optional runtime units |
-| `tu-vm.sh start-service` / `stop-service` | Enablement without a new orchestrator |
+| `lifeforge.sh start-service` / `stop-service` | Enablement without a new orchestrator |
 | `scripts/check-config.sh`, smoke, doctor | Validation evidence |
 | nginx allowlist patterns | Control-plane exposure rules |
 | GitHub PR review | Intake and ownership |
@@ -56,7 +56,7 @@ scripts/validate-extension.sh <extension-id|--all>
 
 ### Reference pilot choice
 
-Prefer a **low-risk, docs-or-helper oriented** pilot that demonstrates the contract without adding privileged services. Examples that fit TU-VM:
+Prefer a **low-risk, docs-or-helper oriented** pilot that demonstrates the contract without adding privileged services. Examples that fit LifeForge:
 
 1. **Docs-only community note pack** — `extension.yaml` + README that points operators at playbooks (no Compose fragment). Proves metadata validation alone.
 2. **Optional read-only helper sidecar** — only if maintainers want a Compose fragment example; must be non-privileged, default-off, and allowlist-aware.
@@ -86,7 +86,7 @@ disable:
   - "Remove or ignore the extension directory; nothing to stop"
 validation:
   - "./scripts/validate-extension.sh example-health-note"
-  - "./tu-vm.sh doctor"
+  - "./lifeforge.sh doctor"
 maintainer: "@techuties/tu-vm-maintainers"
 status: pilot
 ```

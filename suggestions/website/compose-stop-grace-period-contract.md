@@ -31,7 +31,7 @@ Stage 10 covers **volume/disk hygiene**. Stage 13 covers **probe commands**. Sta
 | Asset | Role |
 |---|---|
 | Compose `stop` / `restart` | Default 10s grace |
-| `tu-vm.sh` start/stop / daily checkup | Calls Compose; does not wrap shutdown |
+| `lifeforge.sh` start/stop / daily checkup | Calls Compose; does not wrap shutdown |
 | Postgres / Qdrant / MinIO official images | Handle SIGTERM if given time |
 | Stage 7 `tier2-idle-autostop-policy.md` (expected sibling) | When to stop Tier 2, not how long to wait |
 | Stage 18 `compose-resource-budget-contract.md` (expected sibling) | CPU/memory; not shutdown timers |
@@ -64,7 +64,7 @@ Set explicit `stop_grace_period` on stateful and long-job services. Keep the Com
 2. **Do not invent a drain supervisor.** Official images already handle SIGTERM. Extra wrappers hide failures.
 3. **Do not use SIGKILL as the first signal.** Leave `stop_signal` unset unless a vendor image ignores SIGTERM (document that exception).
 4. **Tier 2 idle-stop stays Stage 7.** Longer grace must not prevent opt-in autostop; 30–60s is enough.
-5. **Backup jobs stay Stage 18/22.** Graceful stop is not a substitute for `tu-vm.sh backup`.
+5. **Backup jobs stay Stage 18/22.** Graceful stop is not a substitute for `lifeforge.sh backup`.
 6. **GitHub remains intake.** Requests for a global "smart shutdown orchestrator" stay Issues.
 
 ### Suggested contributor checklist
@@ -83,7 +83,7 @@ Set explicit `stop_grace_period` on stateful and long-job services. Keep the Com
 | Need | Prefer | Avoid |
 |---|---|---|
 | Process drain | Compose `stop_grace_period` + image SIGTERM | Custom pre-stop containers |
-| Snapshot/backup | Existing `tu-vm.sh backup` / Qdrant API | Treating grace as a backup |
+| Snapshot/backup | Existing `lifeforge.sh backup` / Qdrant API | Treating grace as a backup |
 | Idle stop | Stage 7 policy | Blocking autostop with 10-minute grace |
 
 ## Rollout

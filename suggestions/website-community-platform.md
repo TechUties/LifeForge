@@ -2,7 +2,7 @@
 
 ## Summary
 
-Build a community-based suggestion system for TU-VM by reusing existing project surfaces first:
+Build a community-based suggestion system for LifeForge by reusing existing project surfaces first:
 
 - GitHub Issues, PRs, labels, Discussions, and Release Drafter for public collaboration.
 - Markdown files in `suggestions/` as the durable proposal and decision record.
@@ -123,7 +123,7 @@ Gate this stage on:
 - **Existing docs-links workflow** as the starting point for link checks.
 - **Markdown lint and frontmatter validation** for suggestion quality.
 - **Existing helper API and Nginx routing** for any eventual read-only dashboard integration.
-- **Existing `tu-vm.sh` and scripts** for contributor checks, not a separate CLI.
+- **Existing `lifeforge.sh` and scripts** for contributor checks, not a separate CLI.
 
 ## Detailed website pages
 

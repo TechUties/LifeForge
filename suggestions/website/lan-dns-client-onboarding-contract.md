@@ -18,8 +18,8 @@ First-hour success often fails at the client: phones and laptops never use Pi-ho
 
 | Asset | Role |
 |---|---|
-| `./tu-vm.sh dns-clients` | Operator hints for routers and clients |
-| `./tu-vm.sh sync-dns` | LAN/Tailscale DNS record sync |
+| `./lifeforge.sh dns-clients` | Operator hints for routers and clients |
+| `./lifeforge.sh sync-dns` | LAN/Tailscale DNS record sync |
 | `#playbook-pihole-tailscale` in `docs/playbooks/README.md` | Dual-stack DNS recipe |
 | Stage 9 `pihole-dns-hygiene-contribution.md` (expected sibling) | Blocklist / hygiene lane |
 | Stage 11 `tailscale-lan-bridge-contract.md` (expected sibling) | Tailscale dual-stack bridge |
@@ -42,7 +42,7 @@ Publish a **LAN DNS client onboarding contract** focused on router-first and hin
 
 | Lane | Where | Evidence |
 |---|---|---|
-| Client hints | `tu-vm.sh dns-clients` output | Clear router-first / device fallback steps |
+| Client hints | `lifeforge.sh dns-clients` output | Clear router-first / device fallback steps |
 | Playbooks | `#playbook-dns-clients` (proposed) + existing Pi-hole/Tailscale playbook | Copy-paste safe steps |
 | Env / bind docs | `env.example` comments | When to bind `0.0.0.0` vs LAN-only |
 | Persona links | Stage 2 persona entry paths | “Household operator” first hour |
@@ -51,7 +51,7 @@ Publish a **LAN DNS client onboarding contract** focused on router-first and hin
 
 ### Rules
 
-1. **Router-first.** Prefer DHCP DNS pointing at the TU-VM/Pi-hole address before per-device hacks.
+1. **Router-first.** Prefer DHCP DNS pointing at the LifeForge/Pi-hole address before per-device hacks.
 2. **Hints over apps.** Extend `dns-clients` text and playbooks; do not ship a mandatory companion app.
 3. **Separate hygiene.** Blocklist tuning stays in Stage 9; onboarding stays about reachability and resolver choice.
 4. **Separate remote bridge.** Tailscale dual-stack remains Stage 11; onboarding links to it when relevant.
@@ -64,9 +64,9 @@ Publish a **LAN DNS client onboarding contract** focused on router-first and hin
 ```text
 #playbook-dns-clients
 1. Confirm Pi-hole is up and port 53 is free (doctor / port-binding contract)
-2. ./tu-vm.sh sync-dns
-3. ./tu-vm.sh dns-clients
-4. Set LAN DHCP DNS to the printed TU-VM DNS address
+2. ./lifeforge.sh sync-dns
+3. ./lifeforge.sh dns-clients
+4. Set LAN DHCP DNS to the printed LifeForge DNS address
 5. Verify a client resolves a *.tu.lan name
 6. Optional remote LAN: follow Tailscale bridge playbook
 ```

@@ -47,7 +47,7 @@ The script was not executed. It needs root and it would call `pvresize`.
 | `resize2fs` | Correct grow tool when the filesystem is ext |
 | Stage 10 disk-pressure ladder (open PR #36) | When an operator should grow the disk. Unchanged here |
 | Stage 11 privileged host ops (open PR #37) | Who may run sudo. Unchanged here |
-| `./tu-vm.sh doctor` | Already prints `df` for `/`. It does not resize |
+| `./lifeforge.sh doctor` | Already prints `df` for `/`. It does not resize |
 
 Out of scope:
 

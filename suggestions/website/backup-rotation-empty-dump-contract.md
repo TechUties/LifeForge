@@ -20,7 +20,7 @@ The database dump is allowed to fail without stopping the function:
 docker compose exec -T -e PGPASSWORD="$pg_password" postgres pg_dump -U ai_admin ai_platform > "$backup_path/database.sql" 2>/dev/null || warn "Database backup failed"
 ```
 
-The shell opens `database.sql` for writing before `pg_dump` runs. A non-zero status is swallowed by `|| warn`, so `set -euo pipefail` at the top of `tu-vm.sh` does not abort. The file is left in place at zero bytes when the producer writes nothing. The outer `tar czf` then succeeds, the directory is removed, and rotation treats that archive as the one to keep.
+The shell opens `database.sql` for writing before `pg_dump` runs. A non-zero status is swallowed by `|| warn`, so `set -euo pipefail` at the top of `lifeforge.sh` does not abort. The file is left in place at zero bytes when the producer writes nothing. The outer `tar czf` then succeeds, the directory is removed, and rotation treats that archive as the one to keep.
 
 Replayed on 2026-10-29 under `set -euo pipefail` with the same shape (`false > database.sql || warn`, then the keep-latest `ls -1t | tail -n +2` delete):
 
@@ -34,9 +34,9 @@ Replayed on 2026-10-29 under `set -euo pipefail` with the same shape (`false > d
 
 The same window deletes a previous good archive when the volume loop warns and skips a tarball. Each volume uses `|| warn`, and the outer tar does not check that `${volume}.tar.gz` exists. A config-only archive is newer, so it becomes the only file under `backups/`.
 
-`./tu-vm.sh update` calls `create_backup` before it pulls images. A failed dump during that call removes the last restorable archive and then continues into the upgrade.
+`./lifeforge.sh update` calls `create_backup` before it pulls images. A failed dump during that call removes the last restorable archive and then continues into the upgrade.
 
-Checked on 2026-10-29 by reading `create_backup` and replaying the redirect-plus-rotation sequence in a temporary directory. `tu-vm.sh` was not executed. No Docker volume was read.
+Checked on 2026-10-29 by reading `create_backup` and replaying the redirect-plus-rotation sequence in a temporary directory. `lifeforge.sh` was not executed. No Docker volume was read.
 
 ## Existing scan (reuse first)
 
@@ -100,4 +100,4 @@ Rotation runs only after the new archive contains a usable database dump and the
 | One slot | Existing keep-latest delete | A backup server or a numbered retention scheme |
 | Failure signal | File size and `tar tzf` before `rm` | Treating `|| warn` as a successful dump |
 | Database bytes | `pg_dump` already in `create_backup` | A second dump tool |
-| Intake | GitHub Issue | A wrapper script around `tu-vm.sh` |
+| Intake | GitHub Issue | A wrapper script around `lifeforge.sh` |

@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`create_backup` in `tu-vm.sh` treats two Pi-hole CLI commands as a backup:
+`create_backup` in `lifeforge.sh` treats two Pi-hole CLI commands as a backup:
 
 ```text
 docker exec ai_pihole pihole -a -t > "$backup_path/pihole-config.txt"

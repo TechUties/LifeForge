@@ -70,7 +70,7 @@ Keep `interval` / `timeout` / `retries` / `start_period` as they are (or as Stag
 
 1. **Probe with what the image ships.** Do not add packages to official images.
 2. **Prefer official routes** (`/readyz`, `/minio/health/live`, `mc ready`).
-3. **Do not wrap the probe in `tu-vm.sh`.** Compose `healthcheck` is the contract.
+3. **Do not wrap the probe in `lifeforge.sh`.** Compose `healthcheck` is the contract.
 4. **CMD vs CMD-SHELL.** Use `CMD` when no shell features are needed.
 5. **GitHub remains intake.** Requests for "just install curl in a FROM qdrant Dockerfile" are rejected unless the vendor image is truly distroless with no probe tool.
 

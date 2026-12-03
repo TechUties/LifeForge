@@ -34,7 +34,7 @@ This is distinct from:
 
 Out of scope:
 
-- A custom TU-VM onboarding wizard
+- A custom LifeForge onboarding wizard
 - Rewriting Stage 34 personal-space keys
 - Storing survey answers in the helper API
 

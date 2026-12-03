@@ -67,7 +67,7 @@ Do not add `start_interval` to services with no `healthcheck`.
 
 ### Rules
 
-1. **Use the Compose key.** Do not encode start cadence in `tu-vm.sh` or the helper.
+1. **Use the Compose key.** Do not encode start cadence in `lifeforge.sh` or the helper.
 2. **`interval` stays energy-aware.** `start_interval` is only for the start window.
 3. **`start_period` is required** for `start_interval` to matter. Add a short one if missing.
 4. **Do not lower retries to hide a bad probe.** Fix the `test` (Stages 13/25/27/28).
@@ -88,7 +88,7 @@ Do not add `start_interval` to services with no `healthcheck`.
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Fast first ready | Compose `start_interval` | Sleep loops in `tu-vm.sh` |
+| Fast first ready | Compose `start_interval` | Sleep loops in `lifeforge.sh` |
 | Steady-state energy | Existing 180s `interval` | 5s polls for the life of the container |
 | Env documentation | Stage 24 `HEALTH_CHECK_*` wire-or-delete | A second interval schema in `.env` |
 
@@ -96,7 +96,7 @@ Do not add `start_interval` to services with no `healthcheck`.
 
 1. Publish this page under `suggestions/website/`.
 2. Prefer **code**: add `start_period` / `start_interval` on the first-wave table in one PR.
-3. If an older engine rejects the key, gate on Compose version in `./tu-vm.sh doctor` rather than inventing a wrapper.
+3. If an older engine rejects the key, gate on Compose version in `./lifeforge.sh doctor` rather than inventing a wrapper.
 
 ## Acceptance criteria
 

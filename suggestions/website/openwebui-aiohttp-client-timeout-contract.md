@@ -39,7 +39,7 @@ The chat route comment in this revision says a local generation is often 30–60
 
 Out of scope:
 
-- A proxy that times out Ollama on TU-VM's behalf
+- A proxy that times out Ollama on LifeForge's behalf
 - Changing `AIOHTTP_CLIENT_ALLOW_REDIRECTS`
 - Changing the model-list 10 second key
 - Changing the Nginx 120 second MCP proxy timeout (edge routing stays on its own contract)

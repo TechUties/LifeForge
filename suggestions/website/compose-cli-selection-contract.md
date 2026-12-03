@@ -1,6 +1,6 @@
 ---
 title: Compose CLI Selection Contract
-description: Constructional contract so tu-vm.sh selects Docker Compose with the plugin-first order doctor, check-config, and smoke-test already use.
+description: Constructional contract so lifeforge.sh selects Docker Compose with the plugin-first order doctor, check-config, and smoke-test already use.
 last_updated: 2026-11-03
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Day-to-day commands in `tu-vm.sh` ask `get_docker_compose_cmd` for the Compose CLI:
+Day-to-day commands in `lifeforge.sh` ask `get_docker_compose_cmd` for the Compose CLI:
 
 ```bash
 get_docker_compose_cmd() {
@@ -40,12 +40,12 @@ fi
 
 Replayed on 2026-11-03 with both functions copied into the shell. This host has Docker Compose plugin v5.1.0 and no `docker-compose` on the default `PATH`. A temporary stub named `docker-compose` printed `legacy-compose-stub` and exited 0. The stub directory was removed afterward. The Docker daemon was not started.
 
-| PATH | `get_docker_compose_cmd` (tu-vm.sh) | `compose_cmd` (doctor, check-config, smoke-test) |
+| PATH | `get_docker_compose_cmd` (lifeforge.sh) | `compose_cmd` (doctor, check-config, smoke-test) |
 |---|---|---|
 | Default, Compose v5.1.0, no `docker-compose` binary | `docker compose` | `docker compose` |
 | Stub `docker-compose` placed first | The stub path | `docker compose` |
 
-On the default PATH the two orders agree, so a quickstart on this host hides the split. On a host that still has a `docker-compose` binary, `./tu-vm.sh doctor` and `./scripts/check-config.sh` render the project with the plugin, and `./tu-vm.sh start` renders it with the other binary. The same `docker-compose.yml` then has two interpreters: one for the contributor check and one for the operator command.
+On the default PATH the two orders agree, so a quickstart on this host hides the split. On a host that still has a `docker-compose` binary, `./lifeforge.sh doctor` and `./scripts/check-config.sh` render the project with the plugin, and `./lifeforge.sh start` renders it with the other binary. The same `docker-compose.yml` then has two interpreters: one for the contributor check and one for the operator command.
 
 Checked by reading `get_docker_compose_cmd` and the three `compose_cmd` functions, and by the replay above. `.env` was not created.
 
@@ -53,7 +53,7 @@ Checked by reading `get_docker_compose_cmd` and the three `compose_cmd` function
 
 | Asset | Role |
 |---|---|
-| `get_docker_compose_cmd` | The selector every `tu-vm.sh` Compose call uses |
+| `get_docker_compose_cmd` | The selector every `lifeforge.sh` Compose call uses |
 | `compose_cmd` in `scripts/doctor.sh` | Plugin first, `docker-compose` only as fallback |
 | `compose_cmd` in `scripts/check-config.sh` | The same order, used by CI and pre-push |
 | `compose_cmd` in `scripts/smoke-test.sh` | The same order |
@@ -65,7 +65,7 @@ Out of scope:
 
 - Vendoring a Compose binary or pinning a Compose release in this repo
 - Rewriting `doctor.sh`, `check-config.sh`, or `smoke-test.sh` (they already agree)
-- Replacing `tu-vm.sh` with raw `docker compose` for operators
+- Replacing `lifeforge.sh` with raw `docker compose` for operators
 - Editing Compose service definitions
 
 ## Proposal
@@ -83,9 +83,9 @@ Make `get_docker_compose_cmd` use the plugin-first test the three scripts alread
 
 ### Rules
 
-1. **The plugin wins when it runs.** `docker compose version` succeeding means every `tu-vm.sh` Compose command uses `docker compose`.
+1. **The plugin wins when it runs.** `docker compose version` succeeding means every `lifeforge.sh` Compose command uses `docker compose`.
 2. **A lone `docker-compose` still works.** Hosts without the plugin keep the fallback the doctor script already has.
-3. **Doctor and start agree.** With both binaries present, `./tu-vm.sh doctor` and `./tu-vm.sh start` use the same CLI.
+3. **Doctor and start agree.** With both binaries present, `./lifeforge.sh doctor` and `./lifeforge.sh start` use the same CLI.
 4. **Call sites stay word-split expansions of one string.** `docker compose` remains two words, as it is today when the plugin is selected.
 5. **The three scripts stay the source of the order.** Copy that condition. Leave their functions in place.
 
@@ -106,7 +106,7 @@ Make `get_docker_compose_cmd` use the plugin-first test the three scripts alread
 | Compose CLI | Plugin-first test already in `doctor.sh` | A new wrapper script |
 | Fallback | `docker-compose` when the plugin is absent | Deleting the fallback |
 | Version proof | `docker compose version`, already used by the three scripts | Parsing `docker --help` |
-| Intake | GitHub Issue | A Compose installer in `tu-vm.sh` |
+| Intake | GitHub Issue | A Compose installer in `lifeforge.sh` |
 
 ### Acceptance check
 

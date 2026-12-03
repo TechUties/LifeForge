@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Operators need a quiet, scheduled pulse on Tier 1 health and update readiness. Historical suggestions invent always-on RMM agents, cloud health dashboards, or duplicate Prometheus for “is the stack up?”. TU-VM already has `scripts/daily-checkup.sh` writing a local status artifact. Contributors need a **reuse-first contract** distinct from interactive doctor/diagnose and from digest-pin updates.
+Operators need a quiet, scheduled pulse on Tier 1 health and update readiness. Historical suggestions invent always-on RMM agents, cloud health dashboards, or duplicate Prometheus for “is the stack up?”. LifeForge already has `scripts/daily-checkup.sh` writing a local status artifact. Contributors need a **reuse-first contract** distinct from interactive doctor/diagnose and from digest-pin updates.
 
 ## Existing scan (reuse first)
 

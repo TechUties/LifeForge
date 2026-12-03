@@ -1,6 +1,6 @@
 ---
 title: Nginx Server Name Domain Contract
-description: Constructional contract so Nginx server_name follows existing DOMAIN the same way tu-vm.sh already issues certificate SANs, instead of leaving static *.tu.lan vhosts after operators change the suffix.
+description: Constructional contract so Nginx server_name follows existing DOMAIN the same way lifeforge.sh already issues certificate SANs, instead of leaving static *.tu.lan vhosts after operators change the suffix.
 last_updated: 2026-09-16
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-`.env` already has `DOMAIN=tu.lan`. `tu-vm.sh generate_ssl_certificates` already issues `DNS:*.$domain`. Stage 31 `public-origin-domain-contract.md` (expected sibling, PR #57) interpolates Compose public URL env from `DOMAIN` and **explicitly deferred** Nginx vhosts.
+`.env` already has `DOMAIN=tu.lan`. `lifeforge.sh generate_ssl_certificates` already issues `DNS:*.$domain`. Stage 31 `public-origin-domain-contract.md` (expected sibling, PR #57) interpolates Compose public URL env from `DOMAIN` and **explicitly deferred** Nginx vhosts.
 
 `nginx/conf.d/default.conf` still hardcodes every `server_name` as `tu.lan`, `n8n.tu.lan`, `oweb.tu.lan`, `affine.tu.lan`, `ollama.tu.lan`, `pihole.tu.lan`, `minio.tu.lan`, and `api.minio.tu.lan`.
 
@@ -25,8 +25,8 @@ This is distinct from Stage 12 `nginx-edge-routing-contract.md` (how to contribu
 | Asset | Role |
 |---|---|
 | `DOMAIN` in `env.example` | Single operator-facing hostname suffix |
-| `generate_ssl_certificates` in `tu-vm.sh` | Already DOMAIN-aware SANs |
-| Pi-hole record sync in `tu-vm.sh` | Already DOMAIN-aware |
+| `generate_ssl_certificates` in `lifeforge.sh` | Already DOMAIN-aware SANs |
+| Pi-hole record sync in `lifeforge.sh` | Already DOMAIN-aware |
 | `nginx/conf.d/default.conf` | Static `server_name` literals |
 | Stage 10 TLS lifecycle (expected sibling) | Cert path and renewal |
 | Stage 12 Nginx edge (expected sibling) | Contribution lane for vhosts |
@@ -43,7 +43,7 @@ Out of scope:
 
 ## Proposal
 
-Reuse the same generate-or-sed step `tu-vm.sh` already uses for certs and allowlists.
+Reuse the same generate-or-sed step `lifeforge.sh` already uses for certs and allowlists.
 
 ### Path A (preferred): one helper next to SSL generation
 
@@ -52,7 +52,7 @@ When `DOMAIN` ≠ `tu.lan` (or always, idempotently), rewrite `server_name` toke
 Suggested shape:
 
 ```text
-# tu-vm.sh (illustrative)
+# lifeforge.sh (illustrative)
 # 1. Keep nginx/conf.d/default.conf.tmpl (or default.conf as the tu.lan source)
 # 2. envsubst or sed DOMAIN into the live default.conf that Nginx mounts
 # 3. nginx -t && reload
@@ -68,7 +68,7 @@ Only if Path A is rejected: an entrypoint that substitutes `${DOMAIN}` in a `*.t
 
 | Lane | Where | Suggested change |
 |---|---|---|
-| Scripts | `tu-vm.sh` SSL/start path | Rewrite or render `server_name` from `DOMAIN` |
+| Scripts | `lifeforge.sh` SSL/start path | Rewrite or render `server_name` from `DOMAIN` |
 | Nginx | `nginx/conf.d/` | Template or documented source file |
 | Env schema | `env.example` | One sentence: Nginx vhosts follow `DOMAIN` after start/generate |
 | Docs | playbook | “Custom domain = DOMAIN + cert + DNS + nginx server_name” |
@@ -98,7 +98,7 @@ Only if Path A is rejected: an entrypoint that substitutes `${DOMAIN}` in a `*.t
 | Need | Prefer | Avoid |
 |---|---|---|
 | Hostname suffix | Existing `DOMAIN` | Per-vhost domain keys |
-| Certs / DNS | Existing `tu-vm.sh` helpers | A new ACME container by default |
+| Certs / DNS | Existing `lifeforge.sh` helpers | A new ACME container by default |
 | Edge routing | Existing Nginx files | Traefik as a prerequisite |
 | Render | `sed` / `envsubst` in start | A Kubernetes ingress controller |
 
@@ -124,4 +124,4 @@ Restore static `server_name tu.lan` lines. Reload Nginx. Certs and Compose env s
 
 - Custom-domain issues cite one checklist (DOMAIN + cert + DNS + nginx) instead of “certs exist but Host header 404s”.
 - Contributors stop proposing Traefik solely to get variable hostnames.
-- `tu-vm.sh` remains the only renderer.
+- `lifeforge.sh` remains the only renderer.

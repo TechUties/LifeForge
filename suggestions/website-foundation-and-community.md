@@ -18,7 +18,7 @@ Use existing strengths as permanent foundation:
 - **Current dashboard as control plane**: keep `nginx/html/index.html` for service operations.
 - **Existing status/control APIs**: continue using `/status/*`, `/control/*`, `/whitelist/*`.
 - **Tier model messaging**: Tier 1/Tier 2 is already a clear mental model in docs and UI.
-- **Operational scripts**: keep `tu-vm.sh` and `scripts/*` as canonical maintenance path.
+- **Operational scripts**: keep `lifeforge.sh` and `scripts/*` as canonical maintenance path.
 
 ## Proposed website architecture
 

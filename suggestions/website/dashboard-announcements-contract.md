@@ -45,7 +45,7 @@ Publish a **dashboard announcements contract** with a stable item shape and cont
 | Signal logic | `helper/uploader.py` announcements builders | Deterministic triggers; fixture-friendly where possible |
 | Priority taxonomy | Helper priority map | Documented severity meanings |
 | Dashboard rendering | `nginx/html/index.html` (or extracted assets) | Accessible list/count behavior preserved |
-| Playbooks | Remediation commands inside messages | Prefer `tu-vm.sh` / `#playbook-*` pointers |
+| Playbooks | Remediation commands inside messages | Prefer `lifeforge.sh` / `#playbook-*` pointers |
 | Docs | `#playbook-announcements` (proposed) | How operators read and act |
 | Distinction | Stage 9 release highlights | Separate product surface |
 
@@ -65,7 +65,7 @@ Publish a **dashboard announcements contract** with a stable item shape and cont
 
 1. **Operational first.** Announcements diagnose or remediate; they are not a blog or suggestion queue.
 2. **Priorities stay meaningful.** Reserve critical/high for safety, exposure, or data-risk conditions.
-3. **Messages include a next step.** Prefer a concrete command (`./tu-vm.sh secure`) or playbook anchor.
+3. **Messages include a next step.** Prefer a concrete command (`./lifeforge.sh secure`) or playbook anchor.
 4. **No secrets in text.** Never interpolate passwords, tokens, or full `.env` values into announcements.
 5. **Deduplicate.** Helper should continue collapsing repeated titles/messages where practical.
 6. **Keep LAN-local.** Default delivery is the dashboard fetch; outbound notify integrations are opt-in RFCs only.
@@ -77,7 +77,7 @@ Publish a **dashboard announcements contract** with a stable item shape and cont
 #playbook-announcements
 1. Open the landing dashboard announcements control
 2. Act on critical/high items first
-3. Verify with ./tu-vm.sh doctor after remediation
+3. Verify with ./lifeforge.sh doctor after remediation
 4. If an announcement looks wrong, file an Issue with doctor --json (redacted)
 ```
 

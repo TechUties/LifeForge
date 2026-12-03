@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-A core TU-VM value proposition is LLM-assisted n8n workflow engineering through Open WebUI, MCP Gateway, and LangGraph Supervisor. Historical suggestions often propose a second “agent IDE,” unmanaged auto-writers, or skipping supervisor confirmations for speed. Contributors need a **community contract** for improving the Workflow Operator experience while keeping guarded writes and day-to-day operability.
+A core LifeForge value proposition is LLM-assisted n8n workflow engineering through Open WebUI, MCP Gateway, and LangGraph Supervisor. Historical suggestions often propose a second “agent IDE,” unmanaged auto-writers, or skipping supervisor confirmations for speed. Contributors need a **community contract** for improving the Workflow Operator experience while keeping guarded writes and day-to-day operability.
 
 ## Existing scan (reuse first)
 
@@ -23,7 +23,7 @@ A core TU-VM value proposition is LLM-assisted n8n workflow engineering through 
 | `langgraph-supervisor/` | Write verification, dedupe, audit |
 | Compose `n8n` + `n8n_mcp` | Workflow runtime + node intelligence |
 | `scripts/langgraph-e2e-smoke.sh` | Read-only + write-guard smoke |
-| `./tu-vm.sh chain-smoke` | Cross-service proof path |
+| `./lifeforge.sh chain-smoke` | Cross-service proof path |
 | Stage 7 `ai-pipeline-contribution-contract.md` (expected sibling) | Code contribution lanes for gateway/supervisor |
 | Stage 11 `autonomous-write-guard-policy.md` (sibling) | Operator-facing guard policy |
 | Stage 10 `open-webui-contribution-contract.md` (expected sibling) | Chat UI/config lane |

@@ -2,7 +2,7 @@
 
 ## Objective
 
-Improve day-to-day contributor productivity by standardizing local development, validation, and maintenance workflows without replacing existing TU-VM scripts.
+Improve day-to-day contributor productivity by standardizing local development, validation, and maintenance workflows without replacing existing LifeForge scripts.
 
 ## Why this is needed
 
@@ -10,7 +10,7 @@ Current project operations are script-centric and strong operationally, but comm
 
 ## Guiding principle
 
-Do not replace `tu-vm.sh` or existing operational scripts. Wrap and streamline them so contributors spend less time on setup and troubleshooting.
+Do not replace `lifeforge.sh` or existing operational scripts. Wrap and streamline them so contributors spend less time on setup and troubleshooting.
 
 ## Proposed framework
 
@@ -18,8 +18,8 @@ Do not replace `tu-vm.sh` or existing operational scripts. Wrap and streamline t
 
 Add a lightweight task runner (for example a `Makefile` or a justfile) that maps common workflows to existing commands:
 
-- `make up` -> `./tu-vm.sh start`
-- `make down` -> `./tu-vm.sh stop`
+- `make up` -> `./lifeforge.sh start`
+- `make down` -> `./lifeforge.sh stop`
 - `make check` -> health and endpoint checks
 - `make logs SERVICE=...` -> service logs
 - `make backup` -> backup flow
@@ -84,7 +84,7 @@ This can reduce repetitive issue triage.
 ## Risks and mitigations
 
 - **Risk:** Too many wrapper commands cause confusion.  
-  **Mitigation:** Keep wrappers minimal and map directly to canonical `tu-vm.sh` flows.
+  **Mitigation:** Keep wrappers minimal and map directly to canonical `lifeforge.sh` flows.
 
 - **Risk:** Added checks slow iteration.  
   **Mitigation:** Separate fast checks from full checks; run fast checks by default.

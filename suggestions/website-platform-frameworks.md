@@ -1,6 +1,6 @@
 # Website Platform and Framework Suggestions
 
-This document focuses on practical website architecture decisions that build on the current TU-VM platform.
+This document focuses on practical website architecture decisions that build on the current LifeForge platform.
 
 ## 1) Do not re-build what already exists
 

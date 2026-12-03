@@ -1,6 +1,6 @@
 ---
 title: Operator Profile CLI Contract
-description: Constructional contract for a thin tu-vm.sh profile CLI that applies Stage 2 operator service profiles without inventing a custom orchestrator.
+description: Constructional contract for a thin lifeforge.sh profile CLI that applies Stage 2 operator service profiles without inventing a custom orchestrator.
 last_updated: 2026-07-27
 owner: maintainers
 status: proposed
@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Stage 2 defines named operator service profiles (`energy-saver`, `ai-chat`, `automation`, `knowledge`, `full-optional`) as a community contract. Operators still assemble ad-hoc `start-service` / `stop-service` sequences. Historical changelog items (Work/AI/Energy modes, idle auto-stop) keep resurfacing as “new frameworks” instead of thin wrappers over existing Compose tiers and `tu-vm.sh`.
+Stage 2 defines named operator service profiles (`energy-saver`, `ai-chat`, `automation`, `knowledge`, `full-optional`) as a community contract. Operators still assemble ad-hoc `start-service` / `stop-service` sequences. Historical changelog items (Work/AI/Energy modes, idle auto-stop) keep resurfacing as “new frameworks” instead of thin wrappers over existing Compose tiers and `lifeforge.sh`.
 
 ## Existing scan (reuse first)
 
@@ -20,8 +20,8 @@ Stage 2 defines named operator service profiles (`energy-saver`, `ai-chat`, `aut
 |---|---|
 | Stage 2 `operator-service-profiles.md` | Named profile membership and verify/rollback recipes |
 | Stage 2 hardware matrix | Which profiles fit which host class |
-| `./tu-vm.sh start`, `start-service`, `stop-service` | Actual enablement path today |
-| `./tu-vm.sh status`, `health`, `doctor` | Verification |
+| `./lifeforge.sh start`, `start-service`, `stop-service` | Actual enablement path today |
+| `./lifeforge.sh status`, `health`, `doctor` | Verification |
 | Compose Tier 1 vs Tier 2 | Natural profile building blocks |
 | Nginx + helper dashboard | Show running set; not a profile editor SPA |
 
@@ -37,10 +37,10 @@ Out of scope for v1:
 After the Stage 2 catalog stabilizes, add a thin CLI:
 
 ```text
-./tu-vm.sh profile list
-./tu-vm.sh profile show <id>
-./tu-vm.sh profile apply <id> --plan
-./tu-vm.sh profile apply <id>
+./lifeforge.sh profile list
+./lifeforge.sh profile show <id>
+./lifeforge.sh profile apply <id> --plan
+./lifeforge.sh profile apply <id>
 ```
 
 ### Source of truth
@@ -88,7 +88,7 @@ Default-safe planning mode:
 
 #### `profile apply <id>`
 
-1. Require explicit confirmation unless `--yes` is passed (match existing `tu-vm.sh` conventions).
+1. Require explicit confirmation unless `--yes` is passed (match existing `lifeforge.sh` conventions).
 2. Stop exclude-list services that are running (via existing stop helpers).
 3. Start include-list services that are not running (via existing start helpers).
 4. Run documented verify steps (`status`, optional `doctor`).
@@ -109,11 +109,11 @@ Exact membership must track Stage 2; this table is illustrative only until that 
 ### Day-to-day community usage
 
 ```bash
-./tu-vm.sh profile list
-./tu-vm.sh profile show energy-saver
-./tu-vm.sh profile apply energy-saver --plan
-./tu-vm.sh profile apply energy-saver --yes
-./tu-vm.sh doctor
+./lifeforge.sh profile list
+./lifeforge.sh profile show energy-saver
+./lifeforge.sh profile apply energy-saver --plan
+./lifeforge.sh profile apply energy-saver --yes
+./lifeforge.sh doctor
 ```
 
 Website docs should show `--plan` first so contributors learn safe rehearsal.
@@ -122,7 +122,7 @@ Website docs should show `--plan` first so contributors learn safe rehearsal.
 
 | Need | Prefer | Avoid |
 |---|---|---|
-| Orchestration | Existing Compose + `tu-vm.sh` helpers | New process manager |
+| Orchestration | Existing Compose + `lifeforge.sh` helpers | New process manager |
 | Config format | YAML next to profiles docs | Hidden SQLite profile DB |
 | UX | CLI + dashboard status readback | SPA profile editor |
 | Historical “modes” | Map Work/AI/Energy names onto these ids | Parallel mode systems |
@@ -134,7 +134,7 @@ Website docs should show `--plan` first so contributors learn safe rehearsal.
 - [ ] No secret material in plan/apply output.
 - [ ] Access posture (secure/public/lock) is never changed by profiles.
 - [ ] Docs link Stage 2 catalog as membership authority (or single YAML once adopted).
-- [ ] Help text appears in `./tu-vm.sh help`.
+- [ ] Help text appears in `./lifeforge.sh help`.
 
 ## Rollout and rollback
 

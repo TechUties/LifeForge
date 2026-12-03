@@ -29,7 +29,7 @@ Replayed on 2026-10-29 with umask `0022`:
 | `.env` member inside the tar | `600` (`-rw-------`) | The mode bit does not hide the member |
 | Archive file | `644` (`-rw-r--r--`) | `tar xzf` printed the `.env` body (`secret-marker` in the fixture) |
 
-Any local account that can read the archive can extract `.env` and `ssl/nginx.key`. `validate_security` flags `.env` when its mode is not `600`, then a later `./tu-vm.sh backup` or `./tu-vm.sh update` publishes those bytes in a world-readable file. `update_system` calls `create_backup` as root (`check_root "update"`), so the resulting tar is often root-owned and still mode `644`.
+Any local account that can read the archive can extract `.env` and `ssl/nginx.key`. `validate_security` flags `.env` when its mode is not `600`, then a later `./lifeforge.sh backup` or `./lifeforge.sh update` publishes those bytes in a world-readable file. `update_system` calls `create_backup` as root (`check_root "update"`), so the resulting tar is often root-owned and still mode `644`.
 
 Checked on 2026-10-29 by reading `create_backup` and `generate_secrets`, and by creating a temporary archive under umask `0022`. The repository `backups/` directory was not used. No real `.env` was read.
 

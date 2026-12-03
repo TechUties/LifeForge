@@ -4,7 +4,7 @@
 
 Make contribution work easier, safer, and faster by adding practical day-to-day tools that fit the current stack:
 - Docker Compose services
-- `tu-vm.sh` control surface
+- `lifeforge.sh` control surface
 - helper API + Nginx landing/dashboard
 - existing changelog priorities around profiles, battery awareness, and operational visibility
 
@@ -13,7 +13,7 @@ Make contribution work easier, safer, and faster by adding practical day-to-day 
 ## Existing strengths to leverage
 
 The project already includes:
-- One-command operational script (`tu-vm.sh`)
+- One-command operational script (`lifeforge.sh`)
 - Daily health/update checks and status files
 - Dashboard controls and service state APIs
 - Structured service naming in Compose and Nginx
@@ -24,13 +24,13 @@ This means we can add contributor tooling as thin wrappers and validators, not a
 
 ## Tooling proposal set
 
-## A. `tu-vm.sh doctor` (single diagnostics command)
+## A. `lifeforge.sh doctor` (single diagnostics command)
 
 ### Why
 Contributors currently have multiple troubleshooting paths. A one-shot diagnostics command shortens issue triage.
 
 ### Behavior
-`./tu-vm.sh doctor` should output a deterministic report:
+`./lifeforge.sh doctor` should output a deterministic report:
 - Compose validity check
 - Required env var presence check (without printing secrets)
 - Container status summary
@@ -42,7 +42,7 @@ Contributors currently have multiple troubleshooting paths. A one-shot diagnosti
 ### Implementation notes
 - Reuse logic from `status`, `health`, and daily check script.
 - Output can be both human text and optional JSON:
-  - `./tu-vm.sh doctor --json > doctor-report.json`
+  - `./lifeforge.sh doctor --json > doctor-report.json`
 
 ---
 
@@ -59,7 +59,7 @@ Check:
 - Domain/IP config consistency
 
 ### Usage
-- Local: run before `./tu-vm.sh start`
+- Local: run before `./lifeforge.sh start`
 - CI: run on pull requests to prevent broken merges
 
 ---
@@ -71,7 +71,7 @@ A small standard smoke suite helps community contributors validate changes quick
 
 ### Suggested checks
 - `docker compose config` passes
-- `./tu-vm.sh start --tier1` succeeds
+- `./lifeforge.sh start --tier1` succeeds
 - `/status/full` endpoint returns expected keys
 - Landing page loads and includes dashboard cards
 - At least one control endpoint auth check behaves correctly (401 when no token)
@@ -110,8 +110,8 @@ Support profile presets aligned with historical roadmap:
 - `battery-save`: strict low-resource defaults
 
 Expose via:
-- `./tu-vm.sh profile dev-lite`
-- `./tu-vm.sh profile battery-save`
+- `./lifeforge.sh profile dev-lite`
+- `./lifeforge.sh profile battery-save`
 
 This operationalizes the changelog's "Quick Action Profiles" idea and makes contributor environments reproducible.
 
@@ -153,7 +153,7 @@ Can run in CI and optionally pre-commit.
 
 To avoid excessive complexity:
 1. Add tools as scripts under `scripts/`.
-2. Expose the most important ones via `tu-vm.sh` aliases.
+2. Expose the most important ones via `lifeforge.sh` aliases.
 3. Ensure every tool has:
    - help text
    - machine-readable mode where useful
@@ -188,7 +188,7 @@ This order gives immediate quality and triage benefits with minimal architectura
 ## Risks and mitigations
 
 - **Risk:** Script sprawl  
-  **Mitigation:** Route user-facing commands through `tu-vm.sh` and keep scripts focused.
+  **Mitigation:** Route user-facing commands through `lifeforge.sh` and keep scripts focused.
 
 - **Risk:** Overly strict checks block practical development  
   **Mitigation:** Separate hard-fail checks from advisory warnings.

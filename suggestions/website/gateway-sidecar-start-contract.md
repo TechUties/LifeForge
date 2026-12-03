@@ -19,7 +19,7 @@ N8N_MCP_SERVER_ENABLED: ${N8N_MCP_SERVER_ENABLED:-true}
 N8N_MCP_SERVER_URL: ${N8N_MCP_SERVER_URL:-http://ai_n8n_mcp:3000/mcp}
 ```
 
-`n8n_mcp` is in `TIER2_SERVICES`. Portable `./tu-vm.sh start` creates that container with `up -d --no-start` and leaves it stopped. `restart` on the service is `"no"`.
+`n8n_mcp` is in `TIER2_SERVICES`. Portable `./lifeforge.sh start` creates that container with `up -d --no-start` and leaves it stopped. `restart` on the service is `"no"`.
 
 The landing page can start the gateway. `controlService('mcp-gateway','start')` calls `POST /control/mcp-gateway/start`. In `helper/uploader.py` that branch inspects `ai_langgraph_supervisor` and, when the container exists and is not running, starts it. It then starts `ai_mcp_gateway`. There is no matching start for `ai_n8n_mcp`.
 
@@ -33,7 +33,7 @@ Open PR #40 is the contribution rule for this sidecar (do not replace it with a 
 |---|---|
 | `control_service` in `helper/uploader.py` | Starts LangGraph as a dependency of `mcp_gateway` |
 | `name_map` entries `n8n_mcp` and `n8n-mcp` | The Docker name is already accepted |
-| `TIER2_SERVICES` in `tu-vm.sh` | Creates `n8n_mcp` stopped on portable start |
+| `TIER2_SERVICES` in `lifeforge.sh` | Creates `n8n_mcp` stopped on portable start |
 | Compose `n8n_mcp` environment | HTTP mode on port 3000 with `N8N_API_URL` aimed at `ai_n8n` |
 | Landing page MCP Gateway card | The button operators already use |
 | Open PR #40 sidecar contribution page (expected sibling) | Keep this container. Do not add a documentation microservice |

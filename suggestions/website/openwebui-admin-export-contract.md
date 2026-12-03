@@ -14,7 +14,7 @@ impact: high
 
 Official Open WebUI `ENABLE_ADMIN_EXPORT` defaults to `true`. The admin-panel export action can download data and chats. The env reference says database dumps on that action work for SQLite only, and that disabling the flag makes the export endpoints reject requests. A restart is required.
 
-TU-VM stores Open WebUI in Postgres (`DATABASE_URL` on the `open-webui` service), so the SQLite database-dump path is already idle. Chat and data export endpoints are still on while the flag is unset. On a community VM, one admin click can download other people's conversations through the product UI.
+LifeForge stores Open WebUI in Postgres (`DATABASE_URL` on the `open-webui` service), so the SQLite database-dump path is already idle. Chat and data export endpoints are still on while the flag is unset. On a community VM, one admin click can download other people's conversations through the product UI.
 
 Compose does not set the flag. Host and database access remain a separate operator path; this contract closes the in-product export surface the official docs describe.
 
@@ -32,7 +32,7 @@ This is distinct from:
 | Official env reference | Default `true`; export endpoints reject when `false`; restart required |
 | Official hardening | Disable admin bulk export when it is not needed |
 | `open-webui` `DATABASE_URL` | Postgres; SQLite database export does not apply |
-| `tu-vm.sh` backup path | Operator backup framework already exists |
+| `lifeforge.sh` backup path | Operator backup framework already exists |
 | GitHub Issues | Place to request a time-boxed export |
 
 Out of scope:
@@ -50,7 +50,7 @@ Set the official flag on the `open-webui` service:
 ENABLE_ADMIN_EXPORT: "false"
 ```
 
-Do not invent `TU_VM_NO_EXPORT`. Ship the companion chat-access flag in the same maintenance window so export and in-panel chat viewing do not reopen the same conversations on two buttons. Keep operator backups on the existing `tu-vm.sh` backup path.
+Do not invent `TU_VM_NO_EXPORT`. Ship the companion chat-access flag in the same maintenance window so export and in-panel chat viewing do not reopen the same conversations on two buttons. Keep operator backups on the existing `lifeforge.sh` backup path.
 
 ### Contribution lanes
 
@@ -58,14 +58,14 @@ Do not invent `TU_VM_NO_EXPORT`. Ship the companion chat-access flag in the same
 |---|---|---|
 | Compose | `open-webui` environment | Official flag false |
 | Env schema | `env.example` | Comment that admin-panel export is off |
-| Docs | Open WebUI playbook | Point bulk copy needs at `tu-vm.sh` backup |
+| Docs | Open WebUI playbook | Point bulk copy needs at `lifeforge.sh` backup |
 | Code | Recreate Open WebUI | Export endpoints reject |
 
 ### Rules
 
 1. **Official key only.** Match the env reference spelling.
 2. **Pair with chat access.** Disable `ENABLE_ADMIN_CHAT_ACCESS` in its own contract, same window.
-3. **Backups stay on tu-vm.sh.** Do not route community exports through the helper API.
+3. **Backups stay on lifeforge.sh.** Do not route community exports through the helper API.
 4. **Postgres honesty.** Do not document a SQLite dump workaround.
 5. **GitHub remains intake.** A support export is a time-boxed Issue, not a standing default.
 
@@ -85,7 +85,7 @@ Do not invent `TU_VM_NO_EXPORT`. Ship the companion chat-access flag in the same
 | Need | Prefer | Avoid |
 |---|---|---|
 | Close admin export | Official `ENABLE_ADMIN_EXPORT` | A custom download portal |
-| Operator copies | Existing `tu-vm.sh` backup | Admin-panel export as the backup tool |
+| Operator copies | Existing `lifeforge.sh` backup | Admin-panel export as the backup tool |
 | In-panel chat viewing | Stage 38 admin chat-access contract | Treating export and chat view as one flag |
 | User share links | Stage 33 community-sharing contract | Folding share links into this page |
 

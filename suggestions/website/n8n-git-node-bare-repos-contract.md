@@ -47,7 +47,7 @@ Set the official flag on the `n8n` service:
 N8N_GIT_NODE_DISABLE_BARE_REPOS: "true"
 ```
 
-If a community clone already uses bare-repo Git-node paths, document the supported alternative (clone URL / working-tree path per current n8n docs). Do not add a TU-VM Git rewrite daemon.
+If a community clone already uses bare-repo Git-node paths, document the supported alternative (clone URL / working-tree path per current n8n docs). Do not add a LifeForge Git rewrite daemon.
 
 ### Contribution lanes
 

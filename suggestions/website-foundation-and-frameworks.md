@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Strengthen the TU-VM website/dashboard into a community-maintainable surface without discarding what already works.
+Strengthen the LifeForge website/dashboard into a community-maintainable surface without discarding what already works.
 
 ## Current baseline (already good)
 

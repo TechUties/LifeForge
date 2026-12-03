@@ -12,7 +12,7 @@ impact: high
 
 ## Problem
 
-Communities drown in idle issues and unclear intake. Historical suggestions invent in-app voting, local suggestion databases, or multi-bot stacks that bypass GitHub. TU-VM already uses Issue forms, stale automation, and documented labels. Contributors need a **reuse-first contract** for day-to-day triage automation—aligned with Phase 2 “acceleration” themes in the historical hub—without reinventing governance.
+Communities drown in idle issues and unclear intake. Historical suggestions invent in-app voting, local suggestion databases, or multi-bot stacks that bypass GitHub. LifeForge already uses Issue forms, stale automation, and documented labels. Contributors need a **reuse-first contract** for day-to-day triage automation—aligned with Phase 2 “acceleration” themes in the historical hub—without reinventing governance.
 
 ## Existing scan (reuse first)
 

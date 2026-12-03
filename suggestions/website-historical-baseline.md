@@ -75,7 +75,7 @@ The useful common thread is a community website that explains, organizes, and me
 |------|-------------|-----------------------|-------|
 | Website framework | Markdown-first docs frameworks such as Docusaurus or Astro/Starlight | Suggestion indexes, roadmap pages, search, versioned docs | Hand-built routing, custom content parsers, or a dashboard rewrite |
 | Suggestion intake | GitHub Issues, labels, templates, PR links, Discussions when enabled | Repository-backed suggestion pages generated from markdown/frontmatter | A separate voting database before GitHub-native flow is insufficient |
-| Contributor tooling | Existing `tu-vm.sh`, `scripts/`, CI, pre-commit, Release Drafter, Dependabot | Small validation helpers for suggestion metadata and docs quality | Large custom bots with unclear ownership |
+| Contributor tooling | Existing `lifeforge.sh`, `scripts/`, CI, pre-commit, Release Drafter, Dependabot | Small validation helpers for suggestion metadata and docs quality | Large custom bots with unclear ownership |
 | Operations visibility | Existing Nginx landing page, helper status API, playbooks, changelog | Read-only community pages that link shipped ideas to releases | Public runtime-control endpoints or weakened allowlist/token requirements |
 | Governance | Existing contributing guide, issue templates, PR checklist, CODEOWNERS placeholder | Lightweight ownership map and RFC-lite proposal template for major changes | Heavy process that slows safe fixes |
 
@@ -91,7 +91,7 @@ The useful common thread is a community website that explains, organizes, and me
 ## What this means for current implementation
 
 ### Keep
-- Existing operational center of gravity: `tu-vm.sh`
+- Existing operational center of gravity: `lifeforge.sh`
 - Existing runtime surfaces: helper API + nginx landing/dashboard
 - Existing docs assets: `README.md`, `QUICK_REFERENCE.md`, `CHANGELOG.md`
 - Existing GitHub-native community workflow: issue templates, PR template, labels, release drafter, stale workflow, Dependabot, docs-link checks

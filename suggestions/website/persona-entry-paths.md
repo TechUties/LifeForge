@@ -1,6 +1,6 @@
 ---
 title: Persona Entry Paths
-description: First-hour community website routes for operators, docs contributors, and integration authors that only link existing TU-VM commands and docs.
+description: First-hour community website routes for operators, docs contributors, and integration authors that only link existing LifeForge commands and docs.
 last_updated: 2026-07-25
 owner: maintainers
 status: proposed
@@ -12,19 +12,19 @@ impact: high
 
 ## Problem
 
-New contributors land on a large repository (Compose stack, `tu-vm.sh`, helper API, nginx dashboard, MCP tools, many overlapping `suggestions/*` drafts) and do not know which **first hour** path applies to them. Historical branches proposed portals, dashboards, and custom onboarding apps. Those reinvent GitHub and the existing control plane.
+New contributors land on a large repository (Compose stack, `lifeforge.sh`, helper API, nginx dashboard, MCP tools, many overlapping `suggestions/*` drafts) and do not know which **first hour** path applies to them. Historical branches proposed portals, dashboards, and custom onboarding apps. Those reinvent GitHub and the existing control plane.
 
 ## Existing scan (reuse first)
 
 | Persona need | Already available |
 |---|---|
-| Run the stack | `./tu-vm.sh start`, `status`, `secure`, [`QUICK_REFERENCE.md`](../../QUICK_REFERENCE.md) |
-| Diagnose | `./tu-vm.sh doctor`, `check-config`, `smoke-test`, `diagnose` |
+| Run the stack | `./lifeforge.sh start`, `status`, `secure`, [`QUICK_REFERENCE.md`](../../QUICK_REFERENCE.md) |
+| Diagnose | `./lifeforge.sh doctor`, `check-config`, `smoke-test`, `diagnose` |
 | Operator recipes | [`docs/playbooks/`](../../docs/playbooks/README.md) |
 | Suggest / contribute | [`CONTRIBUTING.md`](../../CONTRIBUTING.md), Idea/suggestion Issue form |
 | Security reports | [`SECURITY.md`](../../SECURITY.md) |
 | Avoid duplicate ideas | [`../implementation-backlog.md`](../implementation-backlog.md), historical suggestion files |
-| MCP / automation smoke | `./tu-vm.sh chain-smoke`, playbook `playbook-mcp-smoke` |
+| MCP / automation smoke | `./lifeforge.sh chain-smoke`, playbook `playbook-mcp-smoke` |
 | Pre-push confidence | [`scripts/pre-push-check.sh`](../../scripts/pre-push-check.sh) |
 
 Do **not** build a persona quiz app, authenticated community portal, or second documentation tree. Publish thin persona pages that **only link** existing commands and docs.
@@ -40,9 +40,9 @@ Add website markdown entry paths for three personas. Each page (or section) has 
 | Step | Action | Link / command |
 |---|---|---|
 | 1 | Pick a host class | [Hardware matrix](./hardware-compatibility-matrix.md) |
-| 2 | Start Tier 1 | `./tu-vm.sh start` |
-| 3 | Lock to secure LAN posture | `sudo ./tu-vm.sh secure` |
-| 4 | Verify | `./tu-vm.sh status` then `./tu-vm.sh doctor` |
+| 2 | Start Tier 1 | `./lifeforge.sh start` |
+| 3 | Lock to secure LAN posture | `sudo ./lifeforge.sh secure` |
+| 4 | Verify | `./lifeforge.sh status` then `./lifeforge.sh doctor` |
 | 5 | Use recipes | [Playbooks](../../docs/playbooks/README.md) |
 | 6 | Choose a service profile when enabling Tier 2 | [Operator service profiles](./operator-service-profiles.md) |
 
@@ -68,10 +68,10 @@ Add website markdown entry paths for three personas. Each page (or section) has 
 
 | Step | Action | Link / command |
 |---|---|---|
-| 1 | Confirm Tier 1 healthy | `./tu-vm.sh status` |
-| 2 | Enable only required Tier 2 services | `./tu-vm.sh start-service <name>` |
+| 1 | Confirm Tier 1 healthy | `./lifeforge.sh status` |
+| 2 | Enable only required Tier 2 services | `./lifeforge.sh start-service <name>` |
 | 3 | Respect gateway allowlists | `MCP_ALLOWED_SERVERS` and mcp-gateway docs/env comments |
-| 4 | Exercise the chain | `./tu-vm.sh chain-smoke` / playbook MCP smoke |
+| 4 | Exercise the chain | `./lifeforge.sh chain-smoke` / playbook MCP smoke |
 | 5 | Follow catalog contract when adding tools | Stage 1 `mcp-tools-catalog.md` (sibling page) + `mcp-tools/` Dockerfiles |
 | 6 | Propose larger integration shape | Issue + optional extension notes in [`../extensions-and-integration-framework.md`](../extensions-and-integration-framework.md) |
 

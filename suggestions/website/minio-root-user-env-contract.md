@@ -26,7 +26,7 @@ The same literal `admin` is copied into:
 | `tika_minio_processor` | `MINIO_ACCESS_KEY=admin` |
 | `mcp_gateway` default | `KB_MINIO_ACCESS_KEY:-admin` |
 | `env.example` | `KB_MINIO_ACCESS_KEY=admin` |
-| `tu-vm.sh` `mc alias set` helpers | hardcoded user `admin` |
+| `lifeforge.sh` `mc alias set` helpers | hardcoded user `admin` |
 
 Changing `MINIO_ROOT_USER` in `.env` (or rotating away from `admin`) updates nothing the containers actually use. Password rotation via `generate-secrets` already works; user rotation is a trap.
 
@@ -40,7 +40,7 @@ Stage 23 is MinIO versioning/ILM. Stage 24 is SSE/KMS. Stage 15 is bucket lifecy
 | Compose `minio.environment` | Password interpolated; user hardcoded |
 | Processor `MINIO_ACCESS_KEY` | Must match the root user |
 | MCP `KB_MINIO_ACCESS_KEY` | Must match if KB uses the root pair |
-| `tu-vm.sh` MinIO `mc` one-liners | Must pass the same user |
+| `lifeforge.sh` MinIO `mc` one-liners | Must pass the same user |
 | Stage 12 `env-schema-contribution-contract.md` (expected sibling) | How `.env` keys are added |
 | Stage 24 `minio-sse-kms-contract.md` (expected sibling) | Encryption, not identity |
 
@@ -62,7 +62,7 @@ Suggested first wave:
 | Compose `minio` | `MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}` |
 | Processor | `MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-admin}` |
 | MCP gateway default | `KB_MINIO_ACCESS_KEY:-${MINIO_ROOT_USER:-admin}` **or** keep a dedicated KB user only if it is created in MinIO |
-| `tu-vm.sh` `mc alias set` | `"${MINIO_ROOT_USER:-admin}"` instead of `admin` |
+| `lifeforge.sh` `mc alias set` | `"${MINIO_ROOT_USER:-admin}"` instead of `admin` |
 | Docs / generate-secrets output | Print the interpolated user, not a literal |
 
 Prefer keeping the KB pair equal to the root pair until a dedicated `kb` user exists. Do not invent a user-provisioning job.
@@ -72,7 +72,7 @@ Prefer keeping the KB pair equal to the root pair until a dedicated `kb` user ex
 | Lane | Where | Suggested change |
 |---|---|---|
 | Compose | `minio`, `tika_minio_processor`, `mcp_gateway` | Interpolate the same key |
-| Scripts | `tu-vm.sh` MinIO helpers | Read `MINIO_ROOT_USER` |
+| Scripts | `lifeforge.sh` MinIO helpers | Read `MINIO_ROOT_USER` |
 | Env | `env.example` | Already present; add a one-line "must match processor/KB" note |
 | CI | `docker compose config` | Confirm interpolation |
 
@@ -90,7 +90,7 @@ Prefer keeping the KB pair equal to the root pair until a dedicated `kb` user ex
 1. Wire MINIO_ROOT_USER on the minio service
 2. Point processor MINIO_ACCESS_KEY at the same interpolation
 3. Point KB_MINIO_ACCESS_KEY at the same interpolation (or document a dedicated user)
-4. Replace literal admin in tu-vm.sh mc alias set
+4. Replace literal admin in lifeforge.sh mc alias set
 5. Recreate minio + processor; upload a test object
 6. docker compose config still renders
 ```
@@ -101,7 +101,7 @@ Prefer keeping the KB pair equal to the root pair until a dedicated `kb` user ex
 |---|---|---|
 | Root identity | Official `MINIO_ROOT_USER` | Hardcoded `admin` |
 | Processor / KB auth | Same interpolated user | A sidecar that syncs users |
-| Day-2 `mc` | Existing `tu-vm.sh` helpers | A new MinIO CLI wrapper |
+| Day-2 `mc` | Existing `lifeforge.sh` helpers | A new MinIO CLI wrapper |
 | Encryption | Stage 24 SSE/KMS | Mixing identity into SSE |
 
 ## Rollout
@@ -114,7 +114,7 @@ Prefer keeping the KB pair equal to the root pair until a dedicated `kb` user ex
 
 - [ ] Compose `MINIO_ROOT_USER` reads `${MINIO_ROOT_USER:-admin}`.
 - [ ] Processor and KB defaults follow that value.
-- [ ] `tu-vm.sh` `mc` helpers no longer hardcode `admin`.
+- [ ] `lifeforge.sh` `mc` helpers no longer hardcode `admin`.
 - [ ] Changing only `.env` and recreating MinIO + processor is enough to use a non-default user on a fresh volume.
 - [ ] Stage 23/24 reviews do not treat this as ILM or SSE.
 

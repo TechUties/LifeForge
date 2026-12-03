@@ -12,15 +12,15 @@ impact: high
 
 ## Problem
 
-Operators often need reachability from a personal tailnet without turning TU-VM into a public internet appliance. Historical suggestions invent WireGuard sidecars, reverse-proxy SaaS tunnels, or “just open 443 to the world.” The repo already supports Tailscale-aware DNS via `HOST_IP` / `TAILSCALE_IP` and `./tu-vm.sh sync-dns`, but the community website lacked a **bridge contract** that separates remote reachability from Pi-hole blocklist hygiene.
+Operators often need reachability from a personal tailnet without turning LifeForge into a public internet appliance. Historical suggestions invent WireGuard sidecars, reverse-proxy SaaS tunnels, or “just open 443 to the world.” The repo already supports Tailscale-aware DNS via `HOST_IP` / `TAILSCALE_IP` and `./lifeforge.sh sync-dns`, but the community website lacked a **bridge contract** that separates remote reachability from Pi-hole blocklist hygiene.
 
 ## Existing scan (reuse first)
 
 | Asset | Role |
 |---|---|
 | `HOST_IP`, `TAILSCALE_IP`, `DNS_RECORD_IP` in `env.example` | Address inputs for dual-stack records |
-| `./tu-vm.sh sync-dns` | Writes Pi-hole `*.tu.lan` records for LAN + Tailscale |
-| `./tu-vm.sh dns-clients` | Client/router hints |
+| `./lifeforge.sh sync-dns` | Writes Pi-hole `*.tu.lan` records for LAN + Tailscale |
+| `./lifeforge.sh dns-clients` | Client/router hints |
 | [`docs/playbooks/README.md`](../../docs/playbooks/README.md) `#playbook-pihole-tailscale` | Operator recipe |
 | Stage 9 `pihole-dns-hygiene-contribution.md` (expected sibling) | Blocklists / DNS hygiene (different lane) |
 | Stage 5 `control-plane-contribution-contract.md` (expected sibling) | Nginx allowlist / control-plane security |
@@ -51,7 +51,7 @@ Publish a **Tailscale LAN bridge contract** with explicit modes and contribution
 |---|---|---|
 | Docs / playbooks | `#playbook-pihole-tailscale` and README notes | Commands, rollback (“unset TAILSCALE_IP / re-sync”) |
 | Env defaults / comments | `env.example` | Clear dual-stack comments; no secrets |
-| `sync-dns` behavior | `tu-vm.sh` | Idempotency, conflict notes with MagicDNS |
+| `sync-dns` behavior | `lifeforge.sh` | Idempotency, conflict notes with MagicDNS |
 | Control-plane allowlist | Nginx dynamic allowlist helpers | Stage 5 checklist when remote clients need control UI |
 | Status projection | Optional helper fields | Stage 7 helper contract + fixtures |
 
@@ -91,7 +91,7 @@ Publish a **Tailscale LAN bridge contract** with explicit modes and contribution
 
 ## Rollback
 
-Unset or correct `TAILSCALE_IP`, re-run `./tu-vm.sh sync-dns`, and remove remote client nameserver overrides. LAN-only operation remains the fallback.
+Unset or correct `TAILSCALE_IP`, re-run `./lifeforge.sh sync-dns`, and remove remote client nameserver overrides. LAN-only operation remains the fallback.
 
 ## Success metrics
 

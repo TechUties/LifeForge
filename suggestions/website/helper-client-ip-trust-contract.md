@@ -50,7 +50,7 @@ Stage 13 `ip-allowlist-day2-contract.md` (expected sibling, open PR #39) owns th
 | `helper/uploader.py` `whitelist_auto()` | Empty-allowlist enroll, token re-enroll, and the public `ips` echo |
 | `nginx/conf.d/default.conf` `location = /whitelist/auto` | Sets `X-Real-IP` to `$remote_addr` and appends the client forwarded header |
 | `nginx/html/index.html` `allowlistAutoEnroll()` | Stops early when `d.ips` is non-empty; must keep working after `ips` is removed |
-| `./tu-vm.sh whitelist-add` | Authenticated day-2 add of a chosen address |
+| `./lifeforge.sh whitelist-add` | Authenticated day-2 add of a chosen address |
 | Stage 13 IP allowlist day-2 (expected sibling) | CLI, default-deny, lockout recovery |
 | Stage 18 helper control-auth (expected sibling) | Token compare; empty token denies |
 
@@ -101,7 +101,7 @@ Trust the address Nginx already computed, and stop treating bootstrap as a publi
 | Need | Prefer | Avoid |
 |---|---|---|
 | Peer address | Nginx `$remote_addr` via `X-Real-IP` | Trusting the first forwarded hop |
-| Day-2 edits | `./tu-vm.sh whitelist-add` | Hand-editing the conf without the CLI notes in Stage 13 |
+| Day-2 edits | `./lifeforge.sh whitelist-add` | Hand-editing the conf without the CLI notes in Stage 13 |
 | Listing | Authenticated `GET /whitelist` | Echoing `ips` from the public bootstrap route |
 | Identity | Existing token plus allowlist | A new login service for LAN bootstrap |
 
