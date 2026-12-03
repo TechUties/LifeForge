@@ -1,14 +1,17 @@
 # Shared link-checker defaults for CI (`.github/workflows/docs-links.yml`) and local runs.
 # Keeps fragile settings out of shell `eval` in lychee-action.
 #
-# TOML literal strings (single quotes) are not backslash-escaped. Use `\\.` so the
-# regex matches a literal dot. `\\\\.` looks for a backslash and never matches.
+# Single-quoted TOML is literal: one backslash is what the regex engine sees.
+# Write `\.` for a literal dot. `\\.` looks for a backslash and never matches.
 
 exclude = [
-  '^https://github\\.com/techuties/tu-vm/compare/',
-  '^https://github\\.com/user-attachments/',
-  # AFFiNE docs CDN/WAF returns 403 to CI user-agents; the human URL remains in README.md.
-  '^https://docs\\.affine\\.pro',
+  # Compare-range templates change every release and are not stable targets.
+  '^https://github\.com/techuties/tu-vm/compare/',
+  # Screenshot redirects use short-lived signed targets that flake in CI.
+  '^https://github\.com/user-attachments/',
+  # AFFiNE docs CDN/WAF returns 403 to GitHub-hosted runners. The human URL in
+  # README.md still opens; this host is not a broken doc path.
+  '^https://docs\.affine\.pro',
 ]
 
 max_retries = 6
