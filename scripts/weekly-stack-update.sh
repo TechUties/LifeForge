@@ -57,6 +57,6 @@ if run_update >> "$LOG_FILE" 2>&1; then
     log "Scheduled update finished successfully"
 else
     ec=$?
-    log "ERROR: scheduled update failed (exit $ec). See $LOG_FILE and $ROOT_DIR/tu-vm.log"
+    log "ERROR: scheduled update failed (exit $ec). See $LOG_FILE and $ROOT_DIR/lifeforge.log"
     exit "$ec"
 fi

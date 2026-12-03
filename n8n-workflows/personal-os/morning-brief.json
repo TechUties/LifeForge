@@ -1,0 +1,75 @@
+{
+  "name": "Personal OS — Morning Brief",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 7 * * *" }]
+        }
+      },
+      "id": "Schedule_Morning",
+      "name": "Every day 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.VIKUNJA_INTERNAL_URL || 'http://vikunja:3456'}}/api/v1/tasks/all",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": { "timeout": 15000 }
+      },
+      "id": "Http_Tasks",
+      "name": "List Vikunja Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "notes": "Configure Header Auth with Bearer <VIKUNJA_TOKEN> or use a prior Login node."
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasks = Array.isArray($json) ? $json : ($json.data || []);\nconst open = tasks.filter(t => t && !t.done);\nconst due = open.filter(t => t.due_date || t.dueDate).slice(0, 8);\nconst lines = due.map(t => `- ${t.title || 'Untitled'}`);\nconst body = lines.length ? `Good morning. Due soon:\\n${lines.join('\\n')}` : 'Good morning. No due tasks right now.';\nreturn [{ json: { message: body, dueCount: due.length, openCount: open.length } }];"
+      },
+      "id": "Code_Brief",
+      "name": "Build Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.NTFY_INTERNAL_URL || 'http://ntfy:80') + '/' + ($env.NTFY_DEFAULT_TOPIC || 'tu-personal')}}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "={{$json.message}}",
+        "options": {
+          "timeout": 10000,
+          "headerParameters": {
+            "parameters": [
+              { "name": "Title", "value": "Morning brief" },
+              { "name": "Tags", "value": "sunrise" }
+            ]
+          }
+        }
+      },
+      "id": "Http_Ntfy",
+      "name": "Notify ntfy",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 300],
+      "notes": "Add Authorization: Bearer <NTFY_TOKEN> header in credentials or options when auth is enabled."
+    }
+  ],
+  "connections": {
+    "Every day 07:00": { "main": [[{ "node": "List Vikunja Tasks", "type": "main", "index": 0 }]] },
+    "List Vikunja Tasks": { "main": [[{ "node": "Build Brief", "type": "main", "index": 0 }]] },
+    "Build Brief": { "main": [[{ "node": "Notify ntfy", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "meta": { "templateCredsSetupCompleted": false },
+  "tags": [{ "name": "personal-os" }]
+}

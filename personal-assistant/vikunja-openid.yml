@@ -1,0 +1,6 @@
+# Default stub (local auth only). Overwrite via scripts/render-vikunja-openid.sh for Pocket ID.
+auth:
+  local:
+    enabled: true
+  openid:
+    enabled: false

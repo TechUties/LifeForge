@@ -15,7 +15,24 @@ from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+class _JsonLogFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "service": "langgraph-supervisor",
+            "msg": record.getMessage(),
+        }
+        if record.exc_info:
+            payload["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(payload, ensure_ascii=True, default=str)
+
+
+_log_handler = logging.StreamHandler()
+_log_handler.setFormatter(_JsonLogFormatter())
+logging.root.handlers.clear()
+logging.root.addHandler(_log_handler)
+logging.root.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger("langgraph-supervisor")
 
 app = FastAPI(title="LangGraph Supervisor", version="1.0.0")
@@ -97,7 +114,7 @@ checkpoint_store = JsonStore("LANGGRAPH_CHECKPOINT_PATH", "/var/lib/langgraph-su
 dedupe_store = JsonStore("LANGGRAPH_DEDUPE_PATH", "/var/lib/langgraph-supervisor/dedupe.json")
 
 
-MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://ai_mcp_gateway:9002").rstrip("/")
+MCP_GATEWAY_URL = os.getenv("MCP_GATEWAY_URL", "http://mcp_gateway:9002").rstrip("/")
 MCP_GATEWAY_TOKEN = os.getenv("MCP_GATEWAY_TOKEN", "").strip()
 STRICT_VERIFY = _env_bool("LANGGRAPH_STRICT_VERIFY", True)
 WRITE_TOOLS = {
@@ -107,6 +124,9 @@ WRITE_TOOLS = {
     "n8n_deactivate_workflow",
     "n8n_create_and_activate_workflow",
     "n8n_run_webhook",
+    # Personal OS sensitive writes (tasks_delete; notify_publish to non-default topics)
+    "tasks_delete",
+    "notify_publish",
 }
 
 

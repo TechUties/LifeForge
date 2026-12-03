@@ -13,6 +13,7 @@ COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY app.py /app/app.py
+COPY personal_os.py /app/personal_os.py
 COPY n8n_node_types.json /app/n8n_node_types.json
 
 ENV PYTHONUNBUFFERED=1

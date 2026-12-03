@@ -1,0 +1,64 @@
+{
+  "name": "Personal OS — Ingress Webhook → Task",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "personal-os-ingress",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "Webhook_Ingress",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "personal-os-ingress"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body || $json;\nconst title = String(body.title || body.text || body.message || 'Inbox item').slice(0, 200);\nconst description = String(body.body || body.description || JSON.stringify(body)).slice(0, 4000);\nreturn [{ json: { title, description, source: body.source || 'webhook' } }];"
+      },
+      "id": "Code_Normalize",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{($env.VIKUNJA_INTERNAL_URL || 'http://vikunja:3456') + '/api/v1/projects/' + ($env.VIKUNJA_DEFAULT_PROJECT_ID || '1') + '/tasks'}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{JSON.stringify({ title: $json.title, description: $json.description })}}",
+        "options": { "timeout": 20000 }
+      },
+      "id": "Http_CreateTask",
+      "name": "Create Vikunja Task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300],
+      "notes": "Stub: set VIKUNJA_DEFAULT_PROJECT_ID and Bearer auth. Telegram: swap Webhook for Telegram Trigger."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, title: $('Normalize').item.json.title, taskId: $json.id || null } }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "Respond",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.3,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Normalize", "type": "main", "index": 0 }]] },
+    "Normalize": { "main": [[{ "node": "Create Vikunja Task", "type": "main", "index": 0 }]] },
+    "Create Vikunja Task": { "main": [[{ "node": "Respond", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "personal-os" }]
+}

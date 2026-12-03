@@ -25,8 +25,8 @@ check_container_health() {
     local health_details=""
     
     # Tier 2 (on-demand) services are allowed to be stopped; do not treat as "down".
-    local ondemand=("ai_ollama" "ai_n8n" "ai_affine" "ai_affine_postgres" "ai_affine_redis" "ai_mcp_gateway" "ai_langgraph_supervisor")
-    local containers=("ai_postgres" "ai_redis" "ai_qdrant" "ai_ollama" "ai_openwebui" "ai_n8n" "ai_tika" "ai_minio" "ai_pihole" "ai_nginx" "ai_helper_index" "tika_minio_processor" "ai_affine" "ai_affine_postgres" "ai_affine_redis" "ai_mcp_gateway" "ai_langgraph_supervisor")
+    local ondemand=("ollama" "n8n" "affine" "affine_postgres" "affine_redis" "mcp_gateway" "langgraph_supervisor")
+    local containers=("postgres" "redis" "qdrant" "ollama" "openwebui" "n8n" "tika" "minio" "pihole" "nginx" "helper_index" "tika_minio_processor" "affine" "affine_postgres" "affine_redis" "mcp_gateway" "langgraph_supervisor")
 
     is_ondemand() {
         local c="$1"
@@ -103,7 +103,7 @@ check_log_errors() {
     local warning_errors=0
     local openwebui_audio_stt_errors=0
     local openwebui_audio_stt_details=""
-    local containers=("ai_postgres" "ai_redis" "ai_qdrant" "ai_ollama" "ai_openwebui" "ai_n8n" "ai_tika" "ai_minio" "ai_pihole" "ai_nginx" "ai_helper_index" "tika_minio_processor" "ai_affine" "ai_affine_postgres" "ai_affine_redis" "ai_mcp_gateway" "ai_langgraph_supervisor")
+    local containers=("postgres" "redis" "qdrant" "ollama" "openwebui" "n8n" "tika" "minio" "pihole" "nginx" "helper_index" "tika_minio_processor" "affine" "affine_postgres" "affine_redis" "mcp_gateway" "langgraph_supervisor")
     
     for container in "${containers[@]}"; do
         # Check if container exists and is running
@@ -128,7 +128,7 @@ check_log_errors() {
         fi
 
         # Open WebUI-specific STT issues: missing model parameter / chunk transcription failures
-        if [[ "$container" == "ai_openwebui" ]]; then
+        if [[ "$container" == "openwebui" ]]; then
             local stt_count
             stt_count=$(docker logs --since 24h "${container}" 2>&1 | grep -i -E "(you must provide a model parameter|Error transcribing chunk|/audio/transcriptions.*400)" | wc -l)
             if [ "$stt_count" -gt 0 ]; then
@@ -136,7 +136,7 @@ check_log_errors() {
                 local stt_sample
                 stt_sample=$(docker logs --since 24h "${container}" 2>&1 | grep -i -E "(you must provide a model parameter|Error transcribing chunk|/audio/transcriptions.*400)" | tail -1 | cut -c1-140)
                 if [ -n "$stt_sample" ]; then
-                    openwebui_audio_stt_details="ai_openwebui: ${stt_sample}..."
+                    openwebui_audio_stt_details="openwebui: ${stt_sample}..."
                 fi
             fi
         fi
@@ -214,46 +214,69 @@ check_for_updates() {
         "nginx:alpine"
     )
 
-    # Helper: get local image digest (ID) without pulling
+    # Helper: get local repo digest (manifest list / index digest, same kind
+    # as the remote digest below) without pulling. Empty if not present or
+    # the image has no RepoDigests (e.g. locally built).
     get_local_digest() {
         local img="$1"
-        docker inspect --format='{{.Id}}' "$img" 2>/dev/null || true
+        local ref
+        ref=$(docker image inspect --format='{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$img" 2>/dev/null || true)
+        [ -n "$ref" ] && echo "${ref##*@}"
     }
 
-    # Helper: get remote digest for platform without pulling
+    # Helper: true if any local RepoDigest of $1 equals digest $2
+    has_local_digest() {
+        docker image inspect --format='{{range .RepoDigests}}{{.}}{{"\n"}}{{end}}' "$1" 2>/dev/null \
+            | grep -q "@$2\$"
+    }
+
+    # Helper: get remote top-level (index / manifest list) digest without pulling
+    get_registry_index_digest() {
+        local img="$1"
+        local name="${img%@*}" registry repo tag="latest"
+        if [[ "${name##*/}" == *:* ]]; then
+            tag="${name##*:}"
+            name="${name%:*}"
+        fi
+        if [[ "$name" == */* && ( "${name%%/*}" == *.* || "${name%%/*}" == *:* || "${name%%/*}" == localhost ) ]]; then
+            registry="${name%%/*}"
+            repo="${name#*/}"
+        else
+            registry="registry-1.docker.io"
+            repo="$name"
+            [[ "$repo" != */* ]] && repo="library/$repo"
+        fi
+        local accept="application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json"
+        local url="https://${registry}/v2/${repo}/manifests/${tag}"
+        local headers www realm service token
+        headers=$(curl -sSI --max-time 20 -H "Accept: $accept" "$url" 2>/dev/null || true)
+        if ! grep -qi '^docker-content-digest:' <<<"$headers"; then
+            www=$(grep -i '^www-authenticate:' <<<"$headers" | head -n1 | tr -d '\r' || true)
+            realm=$(sed -n 's/.*realm="\([^"]*\)".*/\1/p' <<<"$www")
+            service=$(sed -n 's/.*service="\([^"]*\)".*/\1/p' <<<"$www")
+            [[ -z "$realm" ]] && return 0
+            token=$(curl -fsS --max-time 20 -G "$realm" --data-urlencode "service=$service" --data-urlencode "scope=repository:${repo}:pull" 2>/dev/null \
+                | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("token") or d.get("access_token") or "")' 2>/dev/null || true)
+            [[ -z "$token" ]] && return 0
+            headers=$(curl -sSI --max-time 20 -H "Accept: $accept" -H "Authorization: Bearer $token" "$url" 2>/dev/null || true)
+        fi
+        grep -i '^docker-content-digest:' <<<"$headers" | head -n1 | awk '{print $2}' | tr -d '\r' || true
+    }
+
+    # Helper: get remote digest without pulling ($2 platform kept for the
+    # JSON report; the top-level digest is platform independent)
     get_remote_digest() {
         local img="$1"
-        local plat="$2"
+        local digest=""
         # Prefer buildx imagetools if available
-        if command -v docker >/dev/null 2>&1 && docker buildx imagetools inspect "$img" >/dev/null 2>&1; then
-            docker buildx imagetools inspect "$img" 2>/dev/null | awk -v p="$plat" '
-                $1=="Platform:" && $2==p {found=1} 
-                found && $1=="Digest:" {print $2; exit}
-            '
-            return
+        if docker buildx imagetools inspect "$img" >/dev/null 2>&1; then
+            digest=$(docker buildx imagetools inspect "$img" --format '{{json .Manifest}}' 2>/dev/null \
+                | python3 -c 'import json,sys; print(json.load(sys.stdin).get("digest",""))' 2>/dev/null || true)
         fi
-        # Fallback to docker manifest inspect (outputs JSON)
-        if command -v docker >/dev/null 2>&1 && docker manifest inspect "$img" >/dev/null 2>&1; then
-            local json
-            json=$(docker manifest inspect "$img" 2>/dev/null)
-            python3 - "$plat" "$json" << 'PY'
-import json,sys
-plat=sys.argv[1]
-raw=sys.argv[2]
-data=json.loads(raw)
-manifests=data.get('manifests',[])
-for m in manifests:
-    platObj=m.get('platform',{})
-    p=f"{platObj.get('os')}/{platObj.get('architecture')}"
-    if platObj.get('variant') and platObj['architecture']=='arm':
-        p=f"{platObj.get('os')}/arm/{platObj.get('variant')}"
-    if p==plat:
-        print(m.get('digest',''))
-        break
-PY
-            return
+        if [ -z "$digest" ]; then
+            digest=$(get_registry_index_digest "$img")
         fi
-        echo ""
+        echo "$digest"
     }
 
     local updates_json="[]"
@@ -268,7 +291,7 @@ PY
         fi
         local remote_digest
         remote_digest=$(get_remote_digest "$image" "$platform")
-        if [ -n "$remote_digest" ] && [ "$local_digest" != "$remote_digest" ]; then
+        if [ -n "$remote_digest" ] && [ "$local_digest" != "$remote_digest" ] && ! has_local_digest "$image" "$remote_digest"; then
             updates_available=true
             docker_updates=$((docker_updates+1))
             # Append to JSON list
@@ -325,14 +348,14 @@ EOF
 
 # Refresh n8n node type definitions if containers are running
 refresh_node_types() {
-    if docker inspect ai_n8n --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
-        if docker inspect ai_mcp_gateway --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
+    if docker inspect n8n --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
+        if docker inspect mcp_gateway --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
             log "Refreshing n8n node type definitions..."
             if "$SCRIPT_DIR/scripts/extract-n8n-node-types.sh" >> "$LOG_FILE" 2>&1; then
                 local GW_TOKEN
-                GW_TOKEN=$(docker exec ai_mcp_gateway printenv MCP_GATEWAY_TOKEN 2>/dev/null)
+                GW_TOKEN=$(docker exec mcp_gateway printenv MCP_GATEWAY_TOKEN 2>/dev/null)
                 if [ -n "$GW_TOKEN" ]; then
-                    docker exec ai_mcp_gateway curl -sf -X POST http://localhost:9002/admin/reload-node-types \
+                    docker exec mcp_gateway curl -sf -X POST http://localhost:9002/admin/reload-node-types \
                         -H "Authorization: Bearer $GW_TOKEN" >> "$LOG_FILE" 2>&1
                     log "Node types refreshed and reloaded in MCP Gateway"
                 fi
@@ -344,7 +367,7 @@ refresh_node_types() {
 }
 
 check_pipeline_integrity() {
-    if ! docker inspect ai_mcp_gateway --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
+    if ! docker inspect mcp_gateway --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
         return
     fi
 
@@ -352,7 +375,7 @@ check_pipeline_integrity() {
     local issues=0
 
     local gw_health
-    gw_health=$(docker exec ai_mcp_gateway curl -sf http://localhost:9002/health 2>/dev/null || echo '{}')
+    gw_health=$(docker exec mcp_gateway curl -sf http://localhost:9002/health 2>/dev/null || echo '{}')
     local node_count
     node_count=$(echo "$gw_health" | python3 -c "import sys,json; print(json.loads(sys.stdin.read()).get('nodeTypesCount',0))" 2>/dev/null || echo "0")
     if [ "$node_count" -lt 100 ]; then
@@ -362,11 +385,11 @@ check_pipeline_integrity() {
     fi
 
     local rag_sync
-    rag_sync=$(docker exec ai_postgres psql -U ai_admin -d ai_platform -t -A -c "
+    rag_sync=$(docker exec postgres psql -U ai_admin -d ai_platform -t -A -c "
         SELECT data::jsonb->'rag'->'embedding_engine' FROM config WHERE id=1;" 2>/dev/null)
     if [ "$rag_sync" = '"ollama"' ]; then
         log "WARNING: RAG config in DB still points to ollama. Fixing..."
-        docker exec ai_postgres psql -U ai_admin -d ai_platform -c "
+        docker exec postgres psql -U ai_admin -d ai_platform -c "
             UPDATE config SET data = (jsonb_set(jsonb_set(data::jsonb,
                 '{rag,embedding_engine}', '\"\"'::jsonb),
                 '{rag,embedding_model}', '\"sentence-transformers/all-MiniLM-L6-v2\"'::jsonb))::json
@@ -375,7 +398,7 @@ check_pipeline_integrity() {
     fi
 
     local model_ok
-    model_ok=$(docker exec ai_postgres psql -U ai_admin -d ai_platform -t -A -c "
+    model_ok=$(docker exec postgres psql -U ai_admin -d ai_platform -t -A -c "
         SELECT count(*) FROM model WHERE id='workflow-operator' AND base_model_id IS NOT NULL;" 2>/dev/null)
     if [ "$model_ok" != "1" ]; then
         log "WARNING: workflow-operator model profile is missing or has no base_model_id"
@@ -383,7 +406,7 @@ check_pipeline_integrity() {
     fi
 
     local pipe_ok
-    pipe_ok=$(docker exec ai_postgres psql -U ai_admin -d ai_platform -t -A -c "
+    pipe_ok=$(docker exec postgres psql -U ai_admin -d ai_platform -t -A -c "
         SELECT count(*) FROM function WHERE id='anthropic' AND is_active=true;" 2>/dev/null)
     if [ "$pipe_ok" != "1" ]; then
         log "WARNING: Anthropic pipe function is missing or inactive"

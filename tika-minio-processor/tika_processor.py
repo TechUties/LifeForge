@@ -30,8 +30,8 @@ class TikaMinIOProcessor:
                  processed_bucket: Optional[str] = None):
 
         # Resolve configuration from function args or environment variables
-        tika_url = tika_url or os.getenv("TIKA_URL", "http://ai_tika:9998")
-        minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "ai_minio:9000")
+        tika_url = tika_url or os.getenv("TIKA_URL", "http://tika:9998")
+        minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "minio:9000")
         minio_access_key = minio_access_key or os.getenv("MINIO_ACCESS_KEY", "admin")
         minio_secret_key = minio_secret_key or os.getenv("MINIO_SECRET_KEY", "minio123456")
         # Prefer existing bucket names in your MinIO
@@ -160,27 +160,23 @@ class TikaMinIOProcessor:
             parent = str(p.parent).strip('.')
             object_key = f"{stem}.txt" if parent == '' else f"{parent}/{stem}.txt"
             
-            # Prepare metadata
-            # S3 metadata can only contain ASCII characters, so we URL-encode the filename
+            # Prepare metadata — keep tiny; S3 user-metadata limit is ~2KiB total.
+            # Never embed full Tika metadata JSON in headers (MetadataTooLarge).
             original_filename = Path(original_object_key).name
+            encoded_name = quote(original_filename, safe='')[:180]
             s3_metadata = {
-                'Content-Type': 'text/plain',
                 'processed-by': 'tika',
-                'original-filename': quote(original_filename, safe=''),  # URL-encode to ensure ASCII-only
-                'processing-timestamp': str(timestamp)
+                'original-filename': encoded_name,
+                'processing-timestamp': str(timestamp),
+                'content-length': str(len(content)),
             }
-            
-            if metadata:
-                s3_metadata.update({
-                    'tika-metadata': json.dumps(metadata),
-                    'content-length': str(len(content))
-                })
             
             # Upload to MinIO
             self.s3_client.put_object(
                 Bucket=self.processed_bucket,
                 Key=object_key,
                 Body=content.encode('utf-8'),
+                ContentType='text/plain; charset=utf-8',
                 Metadata=s3_metadata
             )
             

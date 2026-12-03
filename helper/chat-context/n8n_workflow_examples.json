@@ -222,6 +222,60 @@
         "Use Wait node or backoff in Code node for rate limits.",
         "Add dead-letter storage for failed records."
       ]
+    },
+    {
+      "level": "easy-medium",
+      "name": "List Shared General Knowledge from MinIO",
+      "goal": "List objects under kb-public/general-knowledge for flows that need shared corpus files",
+      "n8n_export": {
+        "name": "Example - List General Knowledge (MinIO)",
+        "nodes": [
+          {
+            "parameters": {},
+            "id": "Manual_1",
+            "name": "Manual Trigger",
+            "type": "n8n-nodes-base.manualTrigger",
+            "typeVersion": 1,
+            "position": [220, 260]
+          },
+          {
+            "parameters": {
+              "operation": "getAll",
+              "bucketName": "kb-public",
+              "options": {
+                "returnAll": true,
+                "folderKey": "general-knowledge/"
+              }
+            },
+            "id": "S3_1",
+            "name": "List kb-public/general-knowledge",
+            "type": "n8n-nodes-base.s3",
+            "typeVersion": 1,
+            "position": [480, 260],
+            "notesInFlow": true,
+            "notes": "Create S3 credentials: endpoint http://minio:9000, accessKey admin, secretKey = MINIO_ROOT_PASSWORD, forcePathStyle true, disable SSL."
+          },
+          {
+            "parameters": {
+              "jsCode": "const items = $input.all().map(i => ({ json: { key: i.json.Key || i.json.key || i.json.Name, size: i.json.Size || i.json.size || null, bucket: 'kb-public' } }));\nreturn items.length ? items : [{ json: { key: null, note: 'No objects under general-knowledge/' } }];"
+            },
+            "id": "Code_1",
+            "name": "Normalize Keys",
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [740, 260]
+          }
+        ],
+        "connections": {
+          "Manual Trigger": { "main": [[{ "node": "List kb-public/general-knowledge", "type": "main", "index": 0 }]] },
+          "List kb-public/general-knowledge": { "main": [[{ "node": "Normalize Keys", "type": "main", "index": 0 }]] }
+        }
+      },
+      "implementation_notes": [
+        "Alternative: HTTP Request POST to MCP Gateway tool endpoint for kb_list_objects / kb_search (Bearer MCP_GATEWAY_TOKEN).",
+        "Alternative: Read mirrored files via MCP filesystem at /shared/general-knowledge/ after sync-openwebui-minio.sh.",
+        "Qdrant collections for Open WebUI RAG are per-knowledge-id (e.g. Workflow Operator Context); prefer MinIO/MCP for cross-service shared corpus."
+      ]
     }
   ]
 }

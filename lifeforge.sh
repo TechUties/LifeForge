@@ -26,7 +26,7 @@ readonly PROJECT_NAME="LifeForge"
 readonly DOCKER_COMPOSE_FILE="docker-compose.yml"
 readonly ENV_FILE=".env"
 readonly BACKUP_DIR="backups"
-readonly LOG_FILE="tu-vm.log"
+readonly LOG_FILE="lifeforge.log"
 readonly UPDATE_STATUS_FILE="/tmp/tu-vm-update-status.json"
 
 #
@@ -46,20 +46,24 @@ readonly TIER1_SERVICES=(
     "pihole"
     "nginx"
     "helper_index"
+    "langgraph_supervisor"
+    "mcp_gateway"
+    "litellm"
 )
 
 readonly TIER2_SERVICES=(
     "ollama"
+    "open_terminal"
     "n8n"
     "n8n_mcp"
     "affine"
-    "mcp_gateway"
-    "langgraph_supervisor"
     "browserless"
     "mcp-playwright"
     "mcp-filesystem"
     "mcp-fetch"
     "mcp-memory"
+    "vikunja"
+    "ntfy"
 )
 
 # Services that require local image builds (and therefore reliable external DNS)
@@ -92,6 +96,8 @@ readonly OFFICIAL_UPDATE_SERVICES=(
     "browserless"
     "pihole"
     "nginx"
+    "vikunja"
+    "ntfy"
 )
 
 # Service -> upstream tag + compose image base used to refresh pinned digests during update.
@@ -100,6 +106,8 @@ readonly OFFICIAL_UPDATE_IMAGE_PAIRS=(
     "redis|redis:alpine|redis"
     "qdrant|qdrant/qdrant:latest|qdrant/qdrant"
     "ollama|ollama/ollama:latest|ollama/ollama"
+    "open_terminal|ghcr.io/open-webui/open-terminal:latest|ghcr.io/open-webui/open-terminal"
+    "litellm|ghcr.io/berriai/litellm:main-stable|ghcr.io/berriai/litellm"
     "open-webui|ghcr.io/open-webui/open-webui:latest|ghcr.io/open-webui/open-webui"
     "n8n|n8nio/n8n:latest|n8nio/n8n"
     "n8n_mcp|ghcr.io/czlonkowski/n8n-mcp:latest|ghcr.io/czlonkowski/n8n-mcp"
@@ -112,31 +120,35 @@ readonly OFFICIAL_UPDATE_IMAGE_PAIRS=(
     "browserless|ghcr.io/browserless/chromium:v2.46.0|ghcr.io/browserless/chromium"
     "pihole|pihole/pihole:latest|pihole/pihole"
     "nginx|nginx:alpine|nginx"
+    "vikunja|vikunja/vikunja:0.24.6|vikunja/vikunja"
+    "ntfy|binwiederhier/ntfy:v2.11.0|binwiederhier/ntfy"
 )
 
 # Map compose service name -> container_name (when it doesn't follow ai_<service>)
 declare -A SERVICE_CONTAINER=(
-    ["postgres"]="ai_postgres"
-    ["redis"]="ai_redis"
-    ["qdrant"]="ai_qdrant"
-    ["ollama"]="ai_ollama"
-    ["open-webui"]="ai_openwebui"
-    ["n8n"]="ai_n8n"
-    ["n8n_mcp"]="ai_n8n_mcp"
-    ["pihole"]="ai_pihole"
-    ["nginx"]="ai_nginx"
-    ["helper_index"]="ai_helper_index"
-    ["tika"]="ai_tika"
-    ["minio"]="ai_minio"
+    ["postgres"]="postgres"
+    ["redis"]="redis"
+    ["qdrant"]="qdrant"
+    ["ollama"]="ollama"
+    ["open-webui"]="openwebui"
+    ["n8n"]="n8n"
+    ["n8n_mcp"]="n8n_mcp"
+    ["pihole"]="pihole"
+    ["nginx"]="nginx"
+    ["helper_index"]="helper_index"
+    ["tika"]="tika"
+    ["minio"]="minio"
     ["tika_minio_processor"]="tika_minio_processor"
-    ["affine"]="ai_affine"
-    ["mcp_gateway"]="ai_mcp_gateway"
-    ["langgraph_supervisor"]="ai_langgraph_supervisor"
-    ["browserless"]="ai_browserless"
+    ["affine"]="affine"
+    ["mcp_gateway"]="mcp_gateway"
+    ["langgraph_supervisor"]="langgraph_supervisor"
+    ["browserless"]="browserless"
     ["mcp-playwright"]="mcp_playwright"
     ["mcp-filesystem"]="mcp_filesystem"
     ["mcp-fetch"]="mcp_fetch"
     ["mcp-memory"]="mcp_memory"
+    ["vikunja"]="vikunja"
+    ["ntfy"]="ntfy"
 )
 
 # =============================================================================
@@ -147,7 +159,7 @@ readonly NGINX_ALLOWLIST_FILE="nginx/dynamic/control_allowlist.conf"
 
 reload_nginx() {
     # Reload nginx config/includes without full restart
-    docker kill -s HUP ai_nginx >/dev/null 2>&1 || true
+    docker kill -s HUP nginx >/dev/null 2>&1 || true
 }
 
 whitelist_list() {
@@ -155,7 +167,7 @@ whitelist_list() {
         echo "Allowlist file not found: $NGINX_ALLOWLIST_FILE"
         return 1
     fi
-    echo "Allowed IPs:"
+    echo "Allowed IPs/CIDRs:"
     python3 - <<'PY' "$NGINX_ALLOWLIST_FILE"
 import sys
 from pathlib import Path
@@ -168,10 +180,32 @@ for line in p.read_text().splitlines():
         continue
     raw = line[len("allow "):].strip().rstrip(";").strip()
     try:
-        print(str(ipaddress.ip_address(raw)))
+        if "/" in raw:
+            print(str(ipaddress.ip_network(raw, strict=False)))
+        else:
+            print(str(ipaddress.ip_address(raw)))
     except Exception:
         continue
 PY
+}
+
+# Validate an allowlist IP/CIDR (passed as argv, never interpolated into code).
+# Rejects overly broad prefixes (< /8 IPv4, < /32 IPv6, incl. /0).
+validate_allowlist_entry() {
+    local ip="$1"
+    if ! python3 - "$ip" <<'PY' >/dev/null 2>&1
+import ipaddress, sys
+raw = sys.argv[1]
+if "/" in raw:
+    net = ipaddress.ip_network(raw, strict=False)
+    if net.prefixlen < (8 if net.version == 4 else 32):
+        sys.exit(1)
+else:
+    ipaddress.ip_address(raw)
+PY
+    then
+        error "Invalid IP/CIDR (or prefix too broad; min /8 IPv4, /32 IPv6): $ip"
+    fi
 }
 
 whitelist_add() {
@@ -190,40 +224,42 @@ whitelist_add() {
         info "Auto-detected IP: $ip"
     fi
 
-    # Validate IP
-    if ! python3 - <<PY >/dev/null 2>&1
-import ipaddress,sys
-ipaddress.ip_address("$ip")
-PY
-    then
-        error "Invalid IP: $ip"
-    fi
+    validate_allowlist_entry "$ip"
 
-    mkdir -p "$(dirname "$NGINX_ALLOWLIST_FILE")"
-    python3 - <<'PY' "$NGINX_ALLOWLIST_FILE" "$ip"
+    # Prefer writing via helper container when the host file is root-owned.
+    if docker exec helper_index test -w /nginx-dynamic 2>/dev/null; then
+        docker exec -i helper_index python3 - "$ip" <<'PY'
 import sys
 from pathlib import Path
 import ipaddress
 
-path = Path(sys.argv[1])
-ip = str(ipaddress.ip_address(sys.argv[2]))
+path = Path("/nginx-dynamic/control_allowlist.conf")
+raw = sys.argv[1]
+entry = str(ipaddress.ip_network(raw, strict=False)) if "/" in raw else str(ipaddress.ip_address(raw))
+
+def normalize(v):
+    v = v.strip()
+    try:
+        if "/" in v:
+            return str(ipaddress.ip_network(v, strict=False))
+        return str(ipaddress.ip_address(v))
+    except Exception:
+        return None
 
 existing = []
 if path.exists():
     for ln in path.read_text().splitlines():
         ln = ln.strip()
         if ln.startswith("allow "):
-            raw = ln[len("allow "):].strip().rstrip(";").strip()
-            try:
-                existing.append(str(ipaddress.ip_address(raw)))
-            except Exception:
-                pass
+            n = normalize(ln[len("allow "):].strip().rstrip(";"))
+            if n:
+                existing.append(n)
 
-if ip not in existing:
-    existing.append(ip)
+if entry not in existing:
+    existing.append(entry)
 
 header = [
-    "# Dynamic allowlist for sensitive endpoints (e.g. /control/, /whitelist/*)",
+    "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
     "# Managed by helper_index and/or lifeforge.sh.",
     "#",
     "# Format:",
@@ -233,9 +269,57 @@ header = [
     "",
 ]
 tmp = path.with_suffix(path.suffix + ".tmp")
-tmp.write_text("\n".join(header + [f\"allow {x};\" for x in existing] + [\"deny all;\", \"\"]))
+tmp.write_text(chr(10).join(header + [f"allow {x};" for x in existing] + ["deny all;", ""]))
+tmp.replace(path)
+print("ok", entry)
+PY
+    else
+        mkdir -p "$(dirname "$NGINX_ALLOWLIST_FILE")"
+        python3 - <<'PY' "$NGINX_ALLOWLIST_FILE" "$ip"
+import sys
+from pathlib import Path
+import ipaddress
+
+path = Path(sys.argv[1])
+raw = sys.argv[2]
+entry = str(ipaddress.ip_network(raw, strict=False)) if "/" in raw else str(ipaddress.ip_address(raw))
+
+def normalize(v):
+    v = v.strip()
+    try:
+        if "/" in v:
+            return str(ipaddress.ip_network(v, strict=False))
+        return str(ipaddress.ip_address(v))
+    except Exception:
+        return None
+
+existing = []
+if path.exists():
+    for ln in path.read_text().splitlines():
+        ln = ln.strip()
+        if ln.startswith("allow "):
+            n = normalize(ln[len("allow "):].strip().rstrip(";"))
+            if n:
+                existing.append(n)
+
+if entry not in existing:
+    existing.append(entry)
+
+header = [
+    "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
+    "# Managed by helper_index and/or lifeforge.sh.",
+    "#",
+    "# Format:",
+    "#   allow 192.0.2.10;",
+    "#   allow 2001:db8::1;",
+    "#   deny all;",
+    "",
+]
+tmp = path.with_suffix(path.suffix + ".tmp")
+tmp.write_text("\n".join(header + [f"allow {x};" for x in existing] + ["deny all;", ""]))
 tmp.replace(path)
 PY
+    fi
 
     reload_nginx
     info "Added to allowlist: $ip (nginx reloaded)"
@@ -246,32 +330,41 @@ whitelist_remove() {
     if [[ -z "$ip" ]]; then
         error "Usage: ./$SCRIPT_NAME whitelist-remove <ip>"
     fi
+    validate_allowlist_entry "$ip"
     if [[ ! -f "$NGINX_ALLOWLIST_FILE" ]]; then
         error "Allowlist file not found: $NGINX_ALLOWLIST_FILE"
     fi
-    python3 - <<'PY' "$NGINX_ALLOWLIST_FILE" "$ip"
+
+    if docker exec helper_index test -w /nginx-dynamic 2>/dev/null; then
+        docker exec -i helper_index python3 - "$ip" <<'PY'
 import sys
 from pathlib import Path
 import ipaddress
 
-path = Path(sys.argv[1])
-target = str(ipaddress.ip_address(sys.argv[2]))
+path = Path("/nginx-dynamic/control_allowlist.conf")
+raw = sys.argv[1]
+target = str(ipaddress.ip_network(raw, strict=False)) if "/" in raw else str(ipaddress.ip_address(raw))
+
+def normalize(v):
+    v = v.strip()
+    try:
+        if "/" in v:
+            return str(ipaddress.ip_network(v, strict=False))
+        return str(ipaddress.ip_address(v))
+    except Exception:
+        return None
 
 existing = []
 if path.exists():
     for ln in path.read_text().splitlines():
         ln = ln.strip()
         if ln.startswith("allow "):
-            raw = ln[len("allow "):].strip().rstrip(";").strip()
-            try:
-                ip = str(ipaddress.ip_address(raw))
-            except Exception:
-                continue
-            if ip != target:
-                existing.append(ip)
+            n = normalize(ln[len("allow "):].strip().rstrip(";"))
+            if n and n != target:
+                existing.append(n)
 
 header = [
-    "# Dynamic allowlist for sensitive endpoints (e.g. /control/, /whitelist/*)",
+    "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
     "# Managed by helper_index and/or lifeforge.sh.",
     "#",
     "# Format:",
@@ -281,9 +374,52 @@ header = [
     "",
 ]
 tmp = path.with_suffix(path.suffix + ".tmp")
-tmp.write_text("\n".join(header + [f\"allow {x};\" for x in existing] + [\"deny all;\", \"\"]))
+tmp.write_text(chr(10).join(header + [f"allow {x};" for x in existing] + ["deny all;", ""]))
 tmp.replace(path)
 PY
+    else
+        python3 - <<'PY' "$NGINX_ALLOWLIST_FILE" "$ip"
+import sys
+from pathlib import Path
+import ipaddress
+
+path = Path(sys.argv[1])
+raw = sys.argv[2]
+target = str(ipaddress.ip_network(raw, strict=False)) if "/" in raw else str(ipaddress.ip_address(raw))
+
+def normalize(v):
+    v = v.strip()
+    try:
+        if "/" in v:
+            return str(ipaddress.ip_network(v, strict=False))
+        return str(ipaddress.ip_address(v))
+    except Exception:
+        return None
+
+existing = []
+if path.exists():
+    for ln in path.read_text().splitlines():
+        ln = ln.strip()
+        if ln.startswith("allow "):
+            n = normalize(ln[len("allow "):].strip().rstrip(";"))
+            if n and n != target:
+                existing.append(n)
+
+header = [
+    "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
+    "# Managed by helper_index and/or lifeforge.sh.",
+    "#",
+    "# Format:",
+    "#   allow 192.0.2.10;",
+    "#   allow 2001:db8::1;",
+    "#   deny all;",
+    "",
+]
+tmp = path.with_suffix(path.suffix + ".tmp")
+tmp.write_text("\n".join(header + [f"allow {x};" for x in existing] + ["deny all;", ""]))
+tmp.replace(path)
+PY
+    fi
     reload_nginx
     info "Removed from allowlist: $ip (nginx reloaded)"
 }
@@ -423,7 +559,7 @@ is_build_required_service() {
 print_dns_recovery_hint() {
     cat <<EOF
 Run this host-level DNS fix:
-  sudo rm -f /etc/resolv.conf && printf "nameserver ${HOST_IP:-127.0.0.1}\nnameserver 1.1.1.1\nnameserver 9.9.9.9\n" | sudo tee /etc/resolv.conf >/dev/null && sudo systemctl restart docker
+  sudo rm -f /etc/resolv.conf && printf "nameserver ${HOST_IP:-127.0.0.1}\nnameserver 86.54.11.13\n" | sudo tee /etc/resolv.conf >/dev/null && sudo systemctl restart docker
 EOF
 }
 
@@ -600,7 +736,7 @@ ensure_nginx_allowlist_file() {
     fi
     if [[ ! -f "$NGINX_ALLOWLIST_FILE" ]]; then
         cat > "$NGINX_ALLOWLIST_FILE" <<'EOF'
-# Dynamic allowlist for sensitive endpoints (e.g. /control/, /whitelist/*)
+# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)
 # Managed by helper_index and/or lifeforge.sh.
 #
 # Format:
@@ -611,6 +747,16 @@ ensure_nginx_allowlist_file() {
 deny all;
 EOF
         info "Created nginx allowlist file: $NGINX_ALLOWLIST_FILE"
+    fi
+    local published_apps_file="nginx/dynamic/published-apps.conf"
+    if [[ ! -f "$published_apps_file" ]]; then
+        cat > "$published_apps_file" <<'EOF'
+# Published apps under lf.lan. Managed by helper_index.
+# One label each. DNS wildcard already points at this host; do not edit Pi-hole.
+#
+# No apps published.
+EOF
+        info "Created nginx published apps file: $published_apps_file"
     fi
 }
 
@@ -631,7 +777,7 @@ resolve_minio_password() {
 
 # Get VM IP address
 get_vm_ip() {
-    ip route get 1.1.1.1 | grep -oP 'src \K\S+' | head -1
+    ip route get 86.54.11.13 | grep -oP 'src \K\S+' | head -1
 }
 
 # Get Tailscale IPv4 address (if tailscale is installed and connected)
@@ -730,21 +876,59 @@ resolve_tailscale_dns_ip() {
     get_tailscale_ip
 }
 
-# Sync Pi-hole local DNS records for the tu.lan service domain.
+# A-record hostnames for the canonical product domain only (aliases are CNAMEs).
+lifeforge_dns_hostnames() {
+    local d svc
+    d="${DOMAIN:-lf.lan}"
+    local names=("$d")
+    for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+        names+=("${svc}.${d}")
+    done
+    names+=("api.minio.${d}")
+    printf '%s' "${names[*]}"
+}
+
+# Append cname=alias,target lines for apex + service aliases → canonical *.lf.lan.
+_lifeforge_append_alias_cnames() {
+    local dns_file="$1"
+    local product_domain="$2"
+    local alias_domains="$3"
+    local ad svc
+    {
+        echo ""
+        echo "# Alias CNAMEs → canonical ${product_domain} (Host header still uses typed name)."
+    } >> "$dns_file"
+    for ad in ${alias_domains//,/ }; do
+        [[ -n "$ad" && "$ad" != "$product_domain" ]] || continue
+        echo "cname=${ad},${product_domain}" >> "$dns_file"
+        for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+            echo "cname=${svc}.${ad},${svc}.${product_domain}" >> "$dns_file"
+        done
+        echo "cname=api.minio.${ad},api.minio.${product_domain}" >> "$dns_file"
+    done
+}
+
+# Sync Pi-hole local DNS: A for lf.lan / *.lf.lan; CNAME aliases → lf.lan.
 sync_pihole_dns_records() {
     local dns_file="pihole/01-custom.conf"
-    local names="tu.lan oweb.tu.lan n8n.tu.lan affine.tu.lan pihole.tu.lan ollama.tu.lan minio.tu.lan api.minio.tu.lan"
+    local names
     local dns_override=""
     local lan_ip=""
     local ts_ip=""
     local target_ip=""
     local host_line=""
+    local product_domain alias_domains
+    local cname_json=""
+    local ad svc
 
     if [[ -f "$ENV_FILE" ]]; then
         # shellcheck disable=SC1090
         . "$ENV_FILE" 2>/dev/null || true
         dns_override="${DNS_RECORD_IP:-}"
     fi
+    product_domain="${DOMAIN:-lf.lan}"
+    alias_domains="${DOMAIN_ALIASES:-life.lan,lifeforge.lan,forge.lan,tu.lan}"
+    names="$(lifeforge_dns_hostnames)"
 
     # Explicit single IP wins (legacy / VPN-only / manual).
     if [[ -n "$dns_override" ]]; then
@@ -754,26 +938,64 @@ sync_pihole_dns_records() {
         ts_ip="$(resolve_tailscale_dns_ip)"
     fi
 
-    # Dual-stack: LAN + Tailscale clients each get a reachable *.tu.lan address (dnsmasq localise-queries).
+    # Tailscale-primary A records for lf.lan / *.lf.lan.
+    # dnsmasq localise-queries is ineffective here: Pi-hole runs in Docker, so queries
+    # arrive on the bridge iface and BOTH LAN+TS A records were always returned.
+    # Exit-node / cellular clients then prefer unreachable 192.168.x and fail.
+    # Publish Tailscale IP only for product names; keep LAN IP for IP-literal hosts
+    # (oweb.192.168.x.x) so on-LAN clients can still bookmark the LAN form.
     if [[ -z "$dns_override" && -n "$lan_ip" && -n "$ts_ip" && "$lan_ip" != "$ts_ip" ]]; then
-        info "Syncing Pi-hole DNS records (*.tu.lan -> $lan_ip on LAN, $ts_ip on Tailscale via localise-queries)..."
+        info "Syncing Pi-hole DNS (*.${product_domain} A -> $ts_ip Tailscale; LAN IP-literals -> $lan_ip)..."
+        local lan_extras="" ts_extras=""
+        for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+            lan_extras+=" ${svc}.${lan_ip}"
+            ts_extras+=" ${svc}.${ts_ip}"
+        done
+        lan_extras+=" lf.${lan_ip} life.${lan_ip} lifeforge.${lan_ip} forge.${lan_ip} tu.${lan_ip} api.minio.${lan_ip}"
+        ts_extras+=" lf.${ts_ip} life.${ts_ip} lifeforge.${ts_ip} forge.${ts_ip} tu.${ts_ip} api.minio.${ts_ip}"
         cat > "$dns_file" <<EOF
 # Pi-hole Custom DNS Configuration
 # Managed by lifeforge.sh sync_pihole_dns_records()
 #
-# *.tu.lan is served from /etc/pihole/hosts/tu-lan.hosts (two IPs). dnsmasq returns the address on the
-# client's subnet when DNSMASQ_LOCALISE_QUERIES=true (see docker-compose.yml).
+# Canonical domain: ${product_domain} (A records → Tailscale IP only)
+# Aliases (CNAME → ${product_domain}): ${alias_domains}
+# Exit-node safe: do NOT dual-publish LAN+TS for lf.lan (Docker breaks localise-queries).
+# LAN IP-literal hosts (oweb.${lan_ip}, …) remain in the hosts file for on-LAN bookmarks.
+# Requires misc.etc_dnsmasq_d=true so this file is loaded (Pi-hole v6).
 
-# Upstream resolvers
-server=127.0.0.11
-server=1.1.1.1
-server=1.0.0.1
+# Upstream resolver: DNS4EU Protective + Ad Blocking (EU). Never Docker 127.0.0.11 (loops).
+# No Google / Cloudflare / Quad9.
+server=86.54.11.13
+
+# Canonical wildcards → Tailscale IP (reachable via exit node / tailnet).
+address=/.${product_domain}/$ts_ip
+address=/${product_domain}/$ts_ip
 EOF
-        if docker ps --format "{{.Names}}" | grep -q "^ai_pihole$"; then
-            docker exec ai_pihole sh -lc "mkdir -p /etc/pihole/hosts && printf '%s\n' \"$lan_ip $names\" \"$ts_ip $names\" > /etc/pihole/hosts/tu-lan.hosts" >/dev/null 2>&1 || true
-            docker exec ai_pihole pihole reloaddns >/dev/null 2>&1 || true
+        _lifeforge_append_alias_cnames "$dns_file" "$product_domain" "$alias_domains"
+        if docker ps --format "{{.Names}}" | grep -q "^pihole$"; then
+            # Product names on Tailscale line only; LAN line is IP-literal aliases only.
+            docker exec pihole sh -lc "mkdir -p /etc/pihole/hosts && printf '%s\n' \"$ts_ip $names$ts_extras\" \"$lan_ip$lan_extras\" > /etc/pihole/hosts/custom.hosts" >/dev/null 2>&1 || true
+            docker exec pihole sh -lc "cp -f /etc/pihole/hosts/custom.hosts /etc/pihole/hosts/tu-lan.hosts 2>/dev/null || true" >/dev/null 2>&1 || true
+            docker exec pihole pihole-FTL --config dns.listeningMode ALL >/dev/null 2>&1 || true
+            docker exec pihole pihole-FTL --config misc.etc_dnsmasq_d true >/dev/null 2>&1 || true
+            # Mirror CNAMEs into FTL config (survives even if dnsmasq.d briefly disabled).
+            cname_json="["
+            local first=1
+            for ad in ${alias_domains//,/ }; do
+                [[ -n "$ad" && "$ad" != "$product_domain" ]] || continue
+                [[ $first -eq 1 ]] || cname_json+=","
+                first=0
+                cname_json+="\"${ad},${product_domain}\""
+                for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+                    cname_json+=",\"${svc}.${ad},${svc}.${product_domain}\""
+                done
+                cname_json+=",\"api.minio.${ad},api.minio.${product_domain}\""
+            done
+            cname_json+="]"
+            docker exec pihole pihole-FTL --config dns.cnameRecords "$cname_json" >/dev/null 2>&1 || true
+            docker exec pihole pihole reloaddns >/dev/null 2>&1 || true
         fi
-        info "✅ Pi-hole DNS records synced"
+        info "✅ Pi-hole DNS records synced (${product_domain} A → $ts_ip + alias CNAMEs)"
         return 0
     fi
 
@@ -785,34 +1007,65 @@ EOF
         return 0
     fi
 
-    info "Syncing Pi-hole DNS records (*.tu.lan -> $target_ip)..."
+    info "Syncing Pi-hole DNS records (*.${product_domain} -> $target_ip)..."
     cat > "$dns_file" <<EOF
 # Pi-hole Custom DNS Configuration
 # Managed by lifeforge.sh sync_pihole_dns_records()
+#
+# Canonical domain: ${product_domain} (A records)
+# Aliases (CNAME → ${product_domain}): ${alias_domains}
 
-# Upstream resolvers
-server=127.0.0.11
-server=1.1.1.1
-server=1.0.0.1
+# Upstream resolver: DNS4EU Protective + Ad Blocking (EU). Never Docker 127.0.0.11 (loops).
+# No Google / Cloudflare / Quad9.
+server=86.54.11.13
 
-# Local service domains (Nginx reverse proxy)
-# Wildcard route: any *.tu.lan name resolves to this VM.
-# This enables client access (iPad/laptops/etc.) without hosts-file edits
-# as long as the device uses this Pi-hole as DNS.
-address=/.tu.lan/$target_ip
-address=/tu.lan/$target_ip
-address=/oweb.tu.lan/$target_ip
-address=/n8n.tu.lan/$target_ip
-address=/affine.tu.lan/$target_ip
-address=/pihole.tu.lan/$target_ip
-address=/ollama.tu.lan/$target_ip
-address=/minio.tu.lan/$target_ip
-address=/api.minio.tu.lan/$target_ip
+# Canonical product domain (Nginx reverse proxy)
+address=/.${product_domain}/$target_ip
+address=/${product_domain}/$target_ip
 EOF
+    for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+        cat >> "$dns_file" <<EOF
+address=/${svc}.${product_domain}/$target_ip
+EOF
+    done
+    cat >> "$dns_file" <<EOF
+address=/api.minio.${product_domain}/$target_ip
 
-    if docker ps --format "{{.Names}}" | grep -q "^ai_pihole$"; then
-        docker exec ai_pihole sh -lc "mkdir -p /etc/pihole/hosts && printf '%s\n' \"$host_line\" > /etc/pihole/hosts/tu-lan.hosts" >/dev/null 2>&1 || true
-        docker exec ai_pihole pihole reloaddns >/dev/null 2>&1 || true
+# IP-style hosts (oweb.<ip>, …)
+address=/oweb.${target_ip}/$target_ip
+address=/n8n.${target_ip}/$target_ip
+address=/affine.${target_ip}/$target_ip
+address=/pihole.${target_ip}/$target_ip
+address=/ollama.${target_ip}/$target_ip
+address=/minio.${target_ip}/$target_ip
+address=/api.minio.${target_ip}/$target_ip
+address=/tasks.${target_ip}/$target_ip
+address=/ntfy.${target_ip}/$target_ip
+address=/lf.${target_ip}/$target_ip
+address=/life.${target_ip}/$target_ip
+address=/forge.${target_ip}/$target_ip
+address=/tu.${target_ip}/$target_ip
+EOF
+    _lifeforge_append_alias_cnames "$dns_file" "$product_domain" "$alias_domains"
+
+    if docker ps --format "{{.Names}}" | grep -q "^pihole$"; then
+        docker exec pihole sh -lc "mkdir -p /etc/pihole/hosts && printf '%s\n' \"$host_line\" > /etc/pihole/hosts/custom.hosts && cp -f /etc/pihole/hosts/custom.hosts /etc/pihole/hosts/tu-lan.hosts" >/dev/null 2>&1 || true
+        docker exec pihole pihole-FTL --config misc.etc_dnsmasq_d true >/dev/null 2>&1 || true
+        cname_json="["
+        local first=1
+        for ad in ${alias_domains//,/ }; do
+            [[ -n "$ad" && "$ad" != "$product_domain" ]] || continue
+            [[ $first -eq 1 ]] || cname_json+=","
+            first=0
+            cname_json+="\"${ad},${product_domain}\""
+            for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+                cname_json+=",\"${svc}.${ad},${svc}.${product_domain}\""
+            done
+            cname_json+=",\"api.minio.${ad},api.minio.${product_domain}\""
+        done
+        cname_json+="]"
+        docker exec pihole pihole-FTL --config dns.cnameRecords "$cname_json" >/dev/null 2>&1 || true
+        docker exec pihole pihole reloaddns >/dev/null 2>&1 || true
     fi
 
     info "✅ Pi-hole DNS records synced"
@@ -837,90 +1090,139 @@ show_dns_client_setup() {
     echo ""
     if [[ -n "${DNS_RECORD_IP:-}" ]]; then
         echo "Pi-hole DNS: set per client to this host's LAN or Tailscale IP (port 53)."
-        echo "Wildcard local domain: *.tu.lan -> $dns_ip (DNS_RECORD_IP override)"
+        echo "Wildcard local domain: *.lf.lan -> $dns_ip (DNS_RECORD_IP override)"
     elif [[ -n "$lan_guess" && -n "$ts_guess" && "$lan_guess" != "$ts_guess" ]]; then
-        echo "Pi-hole DNS (dual-stack):"
-        echo "  - LAN clients:       use nameserver $lan_guess"
-        echo "  - Tailscale clients: use nameserver $ts_guess  (MagicDNS not required)"
-        echo "Wildcard *.tu.lan: returns $lan_guess on LAN and $ts_guess on Tailscale (dnsmasq localise-queries)."
+        echo "Pi-hole DNS (Tailscale-primary A records):"
+        echo "  - Nameserver: $ts_guess (Tailscale) or $lan_guess (LAN reach to Pi-hole :53)"
+        echo "  - Wildcard *.lf.lan → $ts_guess only (exit-node safe; no dual LAN A)"
+        echo "  - On-LAN without Tailscale: use https://$lan_guess/ or oweb.$lan_guess"
+        echo "Aliases (life.lan / forge.lan / …) are CNAMEs → lf.lan."
         echo "Set PIHOLE_DNS_BIND_ADDR=0.0.0.0 in .env so UDP/TCP 53 listens on both interfaces."
     else
         echo "Pi-hole DNS server for clients: $dns_ip"
-        echo "Wildcard local domain: *.tu.lan -> $dns_ip"
+        echo "Wildcard local domain: *.lf.lan -> $dns_ip"
     fi
     echo ""
     echo "What this gives you:"
-    echo "  - oweb.tu.lan, n8n.tu.lan, affine.tu.lan, minio.tu.lan, etc."
-    echo "  - New service subdomains under *.tu.lan resolve automatically"
+    echo "  - oweb.lf.lan, tasks.lf.lan, minio.lf.lan, etc. (canonical domain)"
+    echo "  - Alias CNAMEs: life.lan / lifeforge.lan / forge.lan / tu.lan → lf.lan"
+    echo "  - IP-style hosts: oweb.<lan-or-tailscale-ip> (e.g. oweb.${ts_guess:-100.x.x.x})"
     echo "  - Works on iPad/iPhone/laptops without editing /etc/hosts"
     echo ""
     echo "Option A (recommended): set your ROUTER LAN DNS to:"
     echo "  Primary DNS:   $dns_ip"
-    echo "  Secondary DNS: <optional fallback, e.g. 1.1.1.1>"
+    echo "  Secondary DNS: <leave empty, or 86.54.11.13 (DNS4EU) if required>"
     echo ""
     echo "Option B: set DNS per device"
-    echo "  - iPad/iPhone: Wi-Fi -> (i) -> Configure DNS -> Manual -> $dns_ip"
+    echo "  - iPad/iPhone: Wi-Fi -> (i) -> Configure DNS -> Manual -> ${ts_guess:-$dns_ip}"
     echo "  - macOS: System Settings -> Network -> DNS -> add $dns_ip"
     echo "  - Windows: Adapter DNS settings -> Preferred DNS = $dns_ip"
     echo ""
+    if [[ -n "$ts_guess" ]]; then
+        echo "Option C (Tailscale / exit-node clients — required for lf.lan):"
+        echo "  Tailscale admin → DNS → Nameservers = $ts_guess (this Pi-hole)"
+        echo "  Enable Override local DNS. Without that, exit-node clients keep public DNS"
+        echo "  and lf.lan / oweb.lf.lan will not resolve."
+        echo "  Per-device test (iPad): Tailscale or Wi-Fi DNS Manual → $ts_guess"
+        echo "  DNS-free fallback: https://${ts_guess}:8443/ (Open WebUI) or https://${ts_guess}/ (dashboard)."
+        echo ""
+    fi
     echo "After changing DNS on clients:"
-    echo "  1) Reconnect Wi-Fi (or renew DHCP lease)"
-    echo "  2) Open https://tu.lan and https://oweb.tu.lan"
+    echo "  1) Reconnect Wi-Fi / toggle Tailscale DNS"
+    echo "  2) Open https://lf.lan and https://oweb.lf.lan"
     echo ""
     echo "Maintenance commands:"
     echo "  - Sync records: ./$SCRIPT_NAME sync-dns"
-    echo "  - Pi-hole UI:   https://pihole.tu.lan/admin"
+    echo "  - Pi-hole UI:   https://pihole.lf.lan/admin"
     if [[ -n "$tailscale_ip" ]]; then
         echo ""
         echo "Tailscale note:"
         echo "  - Current Tailscale IP detected: $tailscale_ip"
-        echo "  - With HOST_IP + TAILSCALE_IP set, ./$SCRIPT_NAME sync-dns uses both for *.tu.lan."
-        echo "  - If you push nameservers via Tailscale admin, ensure clients accept tailnet DNS (no MagicDNS required)."
+        echo "  - sync-dns publishes lf.lan A records + alias CNAMEs on LAN and Tailscale IPs."
+        echo "  - Exit-node clients must use this Pi-hole as nameserver (admin Override DNS)."
     fi
 }
 
-# Generate self-signed SSL certificates for Nginx
+# Generate self-signed SSL certificates for Nginx.
+# Pass --force (or FORCE_SSL_REGEN=1) to replace existing certs (e.g. add lf.lan SANs).
 generate_ssl_certificates() {
     local ssl_dir="ssl"
     local cert_file="$ssl_dir/nginx.crt"
     local key_file="$ssl_dir/nginx.key"
-    
+    local force=0
+    if [[ "${1:-}" == "--force" || "${FORCE_SSL_REGEN:-}" == "1" ]]; then
+        force=1
+    fi
+
     # Check if certificates already exist
-    if [[ -f "$cert_file" && -f "$key_file" ]]; then
+    if [[ -f "$cert_file" && -f "$key_file" && "$force" -eq 0 ]]; then
         debug "SSL certificates already exist"
         return 0
     fi
-    
+
     info "Generating self-signed SSL certificates for HTTPS..."
-    
+
     # Create ssl directory if it doesn't exist
     mkdir -p "$ssl_dir"
-    
-    # Get domain from .env or use default
-    local domain="${DOMAIN:-tu.lan}"
+
+    local domain="${DOMAIN:-lf.lan}"
+    local aliases="${DOMAIN_ALIASES:-life.lan,lifeforge.lan,forge.lan,tu.lan}"
     if [[ -f "$ENV_FILE" ]]; then
         # shellcheck disable=SC1090
         . "$ENV_FILE" 2>/dev/null || true
-        domain="${DOMAIN:-tu.lan}"
+        domain="${DOMAIN:-lf.lan}"
+        aliases="${DOMAIN_ALIASES:-life.lan,lifeforge.lan,forge.lan,tu.lan}"
     fi
-    
-    # Generate self-signed certificate valid for 10 years
-    # Include common domain variations for SAN
+
+    # SAN: product + aliases + wildcards; HOST_IP / TAILSCALE_IP as IP SANs;
+    # plus explicit DNS:svc.<ip> for IP-style hosts (browsers ignore DNS:*.<ip>).
+    local san="DNS:$domain,DNS:*.$domain,DNS:localhost,IP:127.0.0.1"
+    local ad
+    for ad in ${aliases//,/ }; do
+        [[ -n "$ad" && "$ad" != "$domain" ]] || continue
+        san+=",DNS:$ad,DNS:*.$ad"
+    done
+    local host_ip="${HOST_IP:-}"
+    local ts_ip="${TAILSCALE_IP:-}"
+    local svc
+    local ip
+    [[ -z "$host_ip" ]] && host_ip="$(get_vm_ip 2>/dev/null || true)"
+    [[ -z "$ts_ip" ]] && ts_ip="$(get_tailscale_ip 2>/dev/null || true)"
+    if [[ "$host_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        san+=",IP:$host_ip"
+    fi
+    if [[ "$ts_ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ && "$ts_ip" != "$host_ip" ]]; then
+        san+=",IP:$ts_ip"
+    fi
+    for ip in "$host_ip" "$ts_ip"; do
+        [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
+        san+=",DNS:lf.$ip,DNS:life.$ip,DNS:forge.$ip,DNS:tu.$ip"
+        for svc in oweb auth n8n affine pihole ollama minio tasks ntfy; do
+            san+=",DNS:${svc}.${ip}"
+        done
+        san+=",DNS:api.minio.$ip"
+    done
+
+    local tmp_key tmp_cert
+    tmp_key="$(mktemp)"
+    tmp_cert="$(mktemp)"
     openssl req -x509 -nodes -days 3650 -newkey rsa:2048 \
-        -keyout "$key_file" \
-        -out "$cert_file" \
+        -keyout "$tmp_key" \
+        -out "$tmp_cert" \
         -subj "/C=CH/ST=Zurich/L=Zurich/O=LifeForge/CN=$domain" \
-        -addext "subjectAltName=DNS:$domain,DNS:*.$domain,DNS:localhost,IP:127.0.0.1" \
+        -addext "subjectAltName=$san" \
         2>/dev/null || {
+        rm -f "$tmp_key" "$tmp_cert"
         error "Failed to generate SSL certificates. Please ensure openssl is installed: sudo apt-get install openssl"
         return 1
     }
-    
-    # Set secure permissions
+
+    mv -f "$tmp_key" "$key_file"
+    mv -f "$tmp_cert" "$cert_file"
     chmod 600 "$key_file"
     chmod 644 "$cert_file"
-    
-    info "✅ SSL certificates generated successfully"
+
+    info "✅ SSL certificates generated successfully (SANs include lf.lan + aliases)"
     warn "⚠️  Using self-signed certificates. Browsers will show security warnings."
     info "   For production, consider using Let's Encrypt or other CA-signed certificates."
 }
@@ -945,7 +1247,7 @@ get_container_name() {
 
 # Docker Compose bridge network (project-prefixed, e.g. tu-vm_ai_network)
 get_compose_network_name() {
-    local container="${1:-ai_minio}"
+    local container="${1:-minio}"
     local net
     net="$(docker inspect "$container" --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{end}}' 2>/dev/null | awk '{print $1; exit}')"
     if [[ -n "$net" ]]; then
@@ -955,13 +1257,18 @@ get_compose_network_name() {
     fi
 }
 
-# Run minio/mc against the host-published MinIO API (compose binds 127.0.0.1:9000).
+# minio/mc is no longer pullable from Docker Hub; the pinned MinIO server image ships mc.
+minio_mc_image() {
+    docker inspect minio --format '{{.Config.Image}}' 2>/dev/null || echo "minio/minio:latest"
+}
+
+# Run mc against the host-published MinIO API (compose binds 127.0.0.1:9000).
 run_minio_mc() {
     local minio_pass="$1"
     shift
     docker run --rm --network host \
         -e "MC_HOST_local=http://admin:${minio_pass}@127.0.0.1:9000" \
-        minio/mc "$@"
+        --entrypoint mc "$(minio_mc_image)" "$@"
 }
 
 # Check if a service container is healthy (or at least running when no healthcheck exists)
@@ -1048,6 +1355,259 @@ show_info() {
 }
 
 # Show help
+
+# =============================================================================
+# LifeForge Tailscale exit node + provider VPN (Gluetun / Proton)
+# Host-wide egress: Gluetun network_mode=host so exit-node NAT follows the tunnel.
+# =============================================================================
+
+provider_vpn_sync_gluetun_env() {
+    # Prefer uploaded vpn/configs/pool/*.conf → gluetun.env; else copy WIREGUARD_* from .env
+    python3 "${SCRIPT_DIR}/scripts/vpn_conf_lib.py" --root "${SCRIPT_DIR}/vpn/configs" sync-env --dotenv "${ENV_FILE}" 2>/dev/null || true
+}
+
+provider_vpn_credentials_ok() {
+    local vpn_type wg_key ovpn_user ovpn_pass
+    vpn_type="$(resolve_env_value VPN_TYPE wireguard)"
+    vpn_type="${vpn_type,,}"
+    wg_key="$(resolve_env_value WIREGUARD_PRIVATE_KEY "")"
+    ovpn_user="$(resolve_env_value VPN_USER "")"
+    ovpn_pass="$(resolve_env_value VPN_PASSWORD "")"
+    if [[ "$vpn_type" == "openvpn" ]]; then
+        [[ -n "$ovpn_user" && -n "$ovpn_pass" ]]
+        return $?
+    fi
+    # Uploaded WireGuard conf or derived gluetun.env supersedes empty .env key
+    if python3 - <<PY 2>/dev/null
+import sys
+sys.path.insert(0, "${SCRIPT_DIR}/scripts")
+import vpn_conf_lib as v
+from pathlib import Path
+root = v.configs_root("${SCRIPT_DIR}/vpn/configs")
+ok = v.has_wireguard_credentials(root, Path("${ENV_FILE}"))
+sys.exit(0 if ok else 1)
+PY
+    then
+        return 0
+    fi
+    [[ -n "$wg_key" ]]
+}
+
+write_provider_vpn_needs_credentials() {
+    python3 - <<'PY' || true
+import json, datetime
+payload = {
+  "ts": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+  "provider_up": False,
+  "gluetun_running": False,
+  "status": "needs_credentials",
+  "public_ip": None,
+  "interface": None,
+  "control_url": "http://127.0.0.1:8000",
+  "error": "Upload a WireGuard .conf via VPN & DNS (or set WIREGUARD_PRIVATE_KEY / VPN_USER in .env)",
+  "note": "Provider VPN egress (e.g. Proton via Gluetun). Not Tor anonymity.",
+  "egress_mode": "host",
+}
+open("/tmp/lifeforge-provider-vpn.json", "w", encoding="utf-8").write(json.dumps(payload))
+print(json.dumps(payload))
+PY
+}
+
+provider_vpn_status() {
+    if ! provider_vpn_credentials_ok && ! docker inspect -f '{{.State.Running}}' gluetun 2>/dev/null | grep -qi true; then
+        write_provider_vpn_needs_credentials
+        return 0
+    fi
+    bash "${SCRIPT_DIR}/scripts/provider-vpn-status.sh"
+}
+
+start_provider_vpn() {
+    info "Starting provider VPN (Gluetun profile: provider-vpn)"
+    info "Egress mode: host-wide (network_mode: host) — Tailscale exit-node NAT + host default follow the tunnel."
+    info "Path: Device → Tailscale → LifeForge → provider VPN → Internet (not Tor anonymity)."
+
+    provider_vpn_sync_gluetun_env
+
+    if ! provider_vpn_credentials_ok; then
+        warn "Provider VPN credentials missing"
+        warn "Preferred: upload WireGuard .conf on landing VPN & DNS (stored under vpn/configs/pool/)."
+        warn "Fallback: set WIREGUARD_PRIVATE_KEY in .env (+ optional VPN_SERVER_COUNTRIES)."
+        warn "OpenVPN: set VPN_TYPE=openvpn and VPN_USER / VPN_PASSWORD (Proton OpenVPN/IKEv2)."
+        warn "See env.example and vpn/README.md"
+        write_provider_vpn_needs_credentials
+        return 1
+    fi
+
+    local compose_cmd
+    compose_cmd="$(get_docker_compose_cmd)"
+    # Clear a stopped Gluetun's stacked kill-switch before boot. Doing this
+    # after `up` races firewall setup; the post-start fix below only re-pins.
+    if ! docker inspect -f '{{.State.Running}}' gluetun 2>/dev/null | grep -qi true; then
+        if [[ -x "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" ]]; then
+            bash "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" || warn "pre-start Tailscale fix reported issues"
+        fi
+    fi
+    # gluetun + vpn_rotator (health failover). Rotator is light; same profile.
+    $compose_cmd --profile provider-vpn up -d gluetun vpn_rotator || {
+        error "Failed to start gluetun"
+        provider_vpn_status || true
+        return 1
+    }
+
+    info "Waiting for Gluetun control API..."
+    local _i
+    for _i in 1 2 3 4 5 6 7 8 9 10; do
+        if curl -fsS --max-time 2 http://127.0.0.1:8000/v1/publicip/ip >/dev/null 2>&1; then
+            break
+        fi
+        sleep 2
+    done
+    provider_vpn_status || true
+
+    if curl -fsS --max-time 3 http://127.0.0.1:8000/v1/publicip/ip >/dev/null 2>&1; then
+        success "Provider VPN connected (Gluetun). Host/exit-node egress uses the tunnel + kill-switch."
+    else
+        warn "Gluetun started but not connected yet — check: docker logs gluetun"
+        warn "Dashboard shows starting_or_auth_failed until the tunnel is up."
+    fi
+    # Critical: Gluetun host-mode otherwise blackholes Tailscale CGNAT / exit-node return path.
+    if [[ -x "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" ]]; then
+        bash "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" || warn "fix-gluetun-tailscale reported issues — exit-node clients may be offline"
+    fi
+    info "Next: ./$SCRIPT_NAME enable-exit-node  (approve once in Tailscale admin)"
+    info "Tailscale DNS: admin Nameservers → this host Tailscale IP (Pi-hole), Override local DNS"
+    info "Verify: ./$SCRIPT_NAME verify-vpn-egress"
+    info "Playbook: docs/playbooks/lifeforge-exit-node.md"
+}
+
+stop_provider_vpn() {
+    info "Stopping provider VPN (gluetun + vpn_rotator)"
+    local compose_cmd
+    compose_cmd="$(get_docker_compose_cmd)"
+    $compose_cmd --profile provider-vpn stop vpn_rotator gluetun 2>/dev/null || true
+    docker stop vpn_rotator gluetun 2>/dev/null || true
+    $compose_cmd --profile provider-vpn rm -f vpn_rotator gluetun 2>/dev/null || true
+    docker rm -f vpn_rotator gluetun 2>/dev/null || true
+    # Host-mode kill-switch can leave INPUT/OUTPUT policy DROP. Clear policies, but do NOT
+    # iptables -F INPUT/OUTPUT — that wipes Tailscale ts-input hooks and drops the control-plane map
+    # (node shows "offline"; exit clients see a dead peer). Re-hook Tailscale chains after.
+    docker run --rm --privileged --network=host --entrypoint /bin/sh qmcgaw/gluetun:v3.40.0 -c '
+      iptables -P OUTPUT ACCEPT
+      iptables -P INPUT ACCEPT
+      iptables -P FORWARD ACCEPT
+      ip6tables -P OUTPUT ACCEPT 2>/dev/null || true
+      ip6tables -P INPUT ACCEPT 2>/dev/null || true
+      ip6tables -P FORWARD ACCEPT 2>/dev/null || true
+      # Drop Gluetun LAN/VPN accept duplicates; leave Docker/Tailscale rules intact
+      true
+    ' >/dev/null 2>&1 || warn "Could not reset iptables policies after Gluetun stop (check host egress)."
+    # Ensure Tailscale filter hooks exist (idempotent). Do not flush ts-* chains.
+    docker run --rm --privileged --network=host --entrypoint /bin/sh qmcgaw/gluetun:v3.40.0 -c '
+      if iptables -L ts-input -n >/dev/null 2>&1; then
+        iptables -C INPUT -j ts-input 2>/dev/null || iptables -I INPUT 1 -j ts-input
+      fi
+      if iptables -L ts-forward -n >/dev/null 2>&1; then
+        iptables -C FORWARD -j ts-forward 2>/dev/null || iptables -I FORWARD 1 -j ts-forward
+      fi
+      if iptables -t nat -L ts-postrouting -n >/dev/null 2>&1; then
+        iptables -t nat -C POSTROUTING -j ts-postrouting 2>/dev/null || iptables -t nat -I POSTROUTING 1 -j ts-postrouting
+      fi
+      if ip6tables -L ts-input -n >/dev/null 2>&1; then
+        ip6tables -C INPUT -j ts-input 2>/dev/null || ip6tables -I INPUT 1 -j ts-input
+      fi
+      if ip6tables -L ts-forward -n >/dev/null 2>&1; then
+        while ip6tables -D FORWARD -j ts-forward 2>/dev/null; do :; done
+        ip6tables -I FORWARD 1 -j ts-forward
+      fi
+      if ip6tables -t nat -L ts-postrouting -n >/dev/null 2>&1; then
+        ip6tables -t nat -C POSTROUTING -j ts-postrouting 2>/dev/null || ip6tables -t nat -I POSTROUTING 1 -j ts-postrouting
+      fi
+    ' >/dev/null 2>&1 || true
+    if [[ -x "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" ]]; then
+        bash "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" || warn "fix-gluetun-tailscale after VPN stop reported issues"
+    fi
+    provider_vpn_status || true
+    success "Provider VPN stopped. Host egress returns to ISP route (no Gluetun kill-switch)."
+}
+
+verify_vpn_egress() {
+    info "Verifying provider VPN / egress IP"
+    provider_vpn_status || true
+    local gluetun_ip host_ip
+    gluetun_ip="$(curl -fsS --max-time 5 http://127.0.0.1:8000/v1/publicip/ip 2>/dev/null \
+        | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("public_ip") or d.get("ip") or "")' 2>/dev/null || true)"
+    host_ip="$(curl -fsS --max-time 8 https://ifconfig.me 2>/dev/null || curl -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)"
+    echo "  Gluetun public IP: ${gluetun_ip:-unavailable}"
+    echo "  Host curl egress:  ${host_ip:-unavailable}"
+    if [[ -n "$gluetun_ip" && -n "$host_ip" && "$gluetun_ip" == "$host_ip" ]]; then
+        success "Host egress matches provider VPN IP (exit-node clients share this egress)."
+        return 0
+    fi
+    if [[ -z "$gluetun_ip" ]]; then
+        warn "Provider VPN not connected. Add credentials and run: ./$SCRIPT_NAME start-provider-vpn"
+        return 1
+    fi
+    warn "Host egress IP differs from Gluetun — see playbook (host-network / firewall)."
+    return 1
+}
+
+enable_exit_node() {
+    info "Enabling LifeForge as Tailscale exit node (advertise 0.0.0.0/0 and ::/0)"
+    info "Pair with provider VPN: Device → Tailscale → LifeForge → Gluetun → Internet (not Tor)."
+
+    if [[ "$(id -u)" -eq 0 ]]; then
+        mkdir -p /etc/sysctl.d
+        echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/99-lifeforge-forward.conf
+        sysctl -w net.ipv4.ip_forward=1 >/dev/null || true
+        if command -v tailscale >/dev/null 2>&1; then
+            tailscale set --advertise-exit-node
+        else
+            error "tailscale CLI not found on host"
+            return 1
+        fi
+    else
+        warn "No root shell — using privileged Docker to configure host Tailscale/sysctl"
+        if ! command -v docker >/dev/null 2>&1; then
+            error "Need root or docker to enable exit node. Run: sudo ./$SCRIPT_NAME enable-exit-node"
+            return 1
+        fi
+        docker run --rm --privileged --network=host \
+            -v /usr/bin/tailscale:/usr/bin/tailscale:ro \
+            -v /var/run/tailscale:/var/run/tailscale \
+            -v /etc/sysctl.d:/host-sysctl.d \
+            alpine:3.20 sh -c '
+                echo "net.ipv4.ip_forward = 1" > /host-sysctl.d/99-lifeforge-forward.conf
+                sysctl -w net.ipv4.ip_forward=1 >/dev/null || true
+                tailscale set --advertise-exit-node
+            ' || {
+                error "Failed to advertise exit node"
+                return 1
+            }
+    fi
+
+    if command -v tailscale >/dev/null 2>&1; then
+        tailscale status --json > /tmp/lifeforge-tailscale-status.json 2>/dev/null || true
+        tailscale debug prefs > /tmp/lifeforge-tailscale-prefs.json 2>/dev/null || true
+        local ts_ip
+        ts_ip="$(get_tailscale_ip || true)"
+        success "Exit node advertised. Tailscale IP: ${ts_ip:-unknown}"
+    fi
+    warn "Manual step: approve exit node / routes in Tailscale admin console (Machines → approve 0.0.0.0/0)."
+    if ! provider_vpn_credentials_ok; then
+        warn "Provider VPN not configured — exit traffic uses ISP IP until ./$SCRIPT_NAME start-provider-vpn."
+    else
+        info "Ensure Gluetun is up: ./$SCRIPT_NAME start-provider-vpn && ./$SCRIPT_NAME verify-vpn-egress"
+    fi
+    if [[ -x "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" ]] && docker inspect -f '{{.State.Running}}' gluetun 2>/dev/null | grep -qi true; then
+        bash "${SCRIPT_DIR}/scripts/fix-gluetun-tailscale.sh" || true
+    fi
+    local ts_dns
+    ts_dns="$(get_tailscale_ip || true)"
+    info "Clients: Tailscale → Use exit node → this host."
+    info "DNS (required for lf.lan): Tailscale admin → DNS → Nameservers = ${ts_dns:-100.x} (Pi-hole), enable Override DNS."
+    info "Playbook: docs/playbooks/lifeforge-exit-node.md"
+}
+
 show_help() {
     show_info
     echo "LifeForge control script. ./tu-vm.sh is a compatibility wrapper that forwards here."
@@ -1065,7 +1625,7 @@ show_help() {
     echo -e "${WHITE}Basic Commands:${NC}"
     echo "  start                    Start in portable mode (default, low resource)"
     echo "  start --portable         Start portable mode (Tier 1 only, low resource)"
-    echo "  start --server           Start server mode (all services; auto-skips Ollama on non-GPU)"
+    echo "  start --server           Start server mode (Ollama profile-gated/CPU-only; see TU_VM_SERVER_START_OLLAMA)"
     echo "  start --tier1            Alias for --portable"
     echo "  start --all              Alias for --server"
     echo -e "${WHITE}Runtime Modes:${NC}"
@@ -1082,6 +1642,9 @@ show_help() {
     echo -e "${WHITE}On-demand Service Control:${NC}"
     echo "  start-service <service>  Start a single service (Tier 2 recommended)"
     echo "  stop-service <service>   Stop a single service (Tier 2 recommended)"
+    echo "  start-personal-assistant Start Pocket ID SSO + Personal OS + n8n + landing shell"
+    echo "  workshop-up              Start isolated workshop sandbox (no host docker.sock)"
+    echo "  workshop-down            Stop workshop sandbox"
     echo ""
     echo -e "${WHITE}Access Control:${NC}"
     echo "  secure                   Enable secure access (recommended)"
@@ -1097,7 +1660,12 @@ show_help() {
     echo "  backup [name]            Create backup with optional name"
     echo "  restore <file>           Restore from backup file"
     echo "  cleanup                  Clean up old backups and logs"
-    echo "  sync-dns                 Sync Pi-hole DNS for *.tu.lan"
+    echo "  enable-exit-node         Advertise this host as Tailscale exit node"
+    echo "  start-provider-vpn       Start Gluetun provider VPN (Proton/WireGuard; profile provider-vpn)"
+    echo "  stop-provider-vpn        Stop Gluetun provider VPN"
+    echo "  provider-vpn-status      Refresh provider VPN status JSON for dashboard"
+    echo "  verify-vpn-egress        Compare Gluetun public IP vs host curl egress"
+    echo "  sync-dns                 Sync Pi-hole DNS for *.lf.lan (+ alias CNAMEs)"
     echo "  setup-minio             Setup MinIO buckets for existing installation"
     echo "  dns-clients             Show client/router DNS setup instructions"
     echo ""
@@ -1145,10 +1713,15 @@ show_help() {
     echo "  ./$SCRIPT_NAME quickstart --server      # Beginner setup with full stack"
     echo "  ./$SCRIPT_NAME start                    # Start in portable mode (default)"
     echo "  ./$SCRIPT_NAME start --portable         # Start in portable mode"
-    echo "  ./$SCRIPT_NAME start --server           # Start server mode (GPU-aware Ollama start)"
+    echo "  ./$SCRIPT_NAME start --server           # Start server mode (Ollama off unless policy says on)"
     echo "  ./$SCRIPT_NAME start --all              # Alias for server mode"
-    echo "  ./$SCRIPT_NAME start-service ollama     # Start Tier 2 Ollama"
+    echo "  ./$SCRIPT_NAME start-service ollama     # Start Tier 2 Ollama (CPU-only, tiny tasks)"
     echo "  ./$SCRIPT_NAME stop-service ollama      # Stop Tier 2 Ollama"
+    echo "  ./$SCRIPT_NAME start-service vikunja    # Personal OS tasks (profile personal-os)"
+    echo "  ./$SCRIPT_NAME start-service ntfy       # Personal OS notifications (profile personal-os)"
+    echo "  # or: docker compose --profile personal-os up -d vikunja ntfy"
+    echo "  ./$SCRIPT_NAME start-personal-assistant # SSO + tasks + n8n + assistant landing"
+    echo "  ./$SCRIPT_NAME workshop-up              # Safe-space coding sandbox (HITL builds)"
     echo "  ./$SCRIPT_NAME status                   # Check service status"
     echo "  ./$SCRIPT_NAME access                   # Show access URLs"
     echo "  ./$SCRIPT_NAME secure                   # Enable secure access"
@@ -1300,8 +1873,38 @@ start_single_service() {
     else
         check_dns_resolver_guard false
     fi
-    info "Starting service: $svc"
+    if [[ "$svc" == "ollama" ]]; then
+        info "Starting service: ollama (CPU-only, profile-gated; tiny local fallback)"
+    elif [[ "$svc" == "vikunja" || "$svc" == "ntfy" ]]; then
+        info "Starting service: $svc (personal-os profile)"
+        if [[ "$svc" == "vikunja" ]]; then
+            ensure_vikunja_database || warn "Could not ensure Vikunja Postgres DB (create manually if needed)"
+        fi
+    elif [[ "$svc" == "pocket_id" ]]; then
+        info "Starting service: pocket_id (personal-assistant profile)"
+        ensure_pocket_id_encryption_key
+    else
+        info "Starting service: $svc"
+    fi
+    # Naming the service enables its Compose profile (e.g. ollama -> profiles: [ollama],
+    # vikunja/ntfy -> profiles: [personal-os], pocket_id -> personal-assistant)
     $compose_cmd up -d "$svc"
+}
+
+# Create shared-Postgres database for Vikunja (idempotent).
+ensure_vikunja_database() {
+    local db_name user
+    db_name="$(resolve_env_value VIKUNJA_DB_NAME vikunja)"
+    user="$(resolve_env_value POSTGRES_USER ai_admin)"
+    if ! docker ps --format '{{.Names}}' | grep -qx postgres; then
+        warn "postgres not running; skip Vikunja DB ensure"
+        return 1
+    fi
+    if docker exec postgres psql -U "$user" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='${db_name}'" 2>/dev/null | grep -q 1; then
+        return 0
+    fi
+    docker exec postgres psql -U "$user" -d postgres -c "CREATE DATABASE ${db_name};" >/dev/null 2>&1 || true
+    docker exec postgres psql -U "$user" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='${db_name}'" 2>/dev/null | grep -q 1
 }
 
 stop_single_service() {
@@ -1315,11 +1918,73 @@ stop_single_service() {
     $compose_cmd stop "$svc"
 }
 
+# Ensure Pocket ID encryption key exists in .env (does not print the value).
+ensure_pocket_id_encryption_key() {
+    local key
+    if [[ ! -f "$ENV_FILE" ]]; then
+        error ".env missing. Copy env.example and run ./$SCRIPT_NAME generate-secrets"
+    fi
+    key="$(resolve_env_value POCKET_ID_ENCRYPTION_KEY "")"
+    if [[ -z "$key" || "$key" == "CHANGE_ME_POCKET_ID_ENCRYPTION_KEY" ]]; then
+        key="$(openssl rand -base64 32 | tr -d '\n')"
+        if grep -qE '^POCKET_ID_ENCRYPTION_KEY=' "$ENV_FILE"; then
+            sed -i "s|^POCKET_ID_ENCRYPTION_KEY=.*|POCKET_ID_ENCRYPTION_KEY=${key}|" "$ENV_FILE"
+        else
+            printf '\nPOCKET_ID_ENCRYPTION_KEY=%s\n' "$key" >> "$ENV_FILE"
+        fi
+        info "Generated POCKET_ID_ENCRYPTION_KEY in .env"
+    fi
+    if ! grep -qE '^POCKET_ID_APP_URL=' "$ENV_FILE"; then
+        echo "POCKET_ID_APP_URL=https://auth.lf.lan" >> "$ENV_FILE"
+    fi
+    if ! grep -qE '^WEBUI_URL=' "$ENV_FILE"; then
+        echo "WEBUI_URL=https://oweb.lf.lan" >> "$ENV_FILE"
+    fi
+}
+
+# Personal assistant v1: Pocket ID + Personal OS + n8n (+ nginx reload). SSO client wiring is manual once.
+start_personal_assistant() {
+    local compose_cmd
+    compose_cmd=$(get_docker_compose_cmd)
+    ensure_pocket_id_encryption_key
+    ensure_vikunja_database || warn "Could not ensure Vikunja Postgres DB"
+    sync_pihole_dns_records || warn "Pi-hole DNS sync skipped/failed"
+    info "Starting personal-assistant (Pocket ID) + personal-os + n8n…"
+    $compose_cmd --profile personal-assistant --profile personal-os up -d pocket_id vikunja ntfy n8n n8n_mcp helper_index
+    # Recreate open-webui so WEBUI_URL / optional OIDC env are visible (keeps ENABLE_OAUTH_SIGNUP=false until client exists)
+    $compose_cmd up -d --force-recreate open-webui nginx helper_index >/dev/null 2>&1 || \
+      $compose_cmd up -d open-webui nginx helper_index
+    docker exec nginx nginx -t >/dev/null 2>&1 && docker exec nginx nginx -s reload >/dev/null 2>&1 || true
+    echo ""
+    echo -e "${WHITE}Personal assistant — next steps (≈15 min):${NC}"
+    echo "  1) Open https://auth.lf.lan/setup  → create your account + passkey"
+    echo "  2) Pocket ID → OIDC Clients → Open WebUI"
+    echo "       callback: https://oweb.lf.lan/oauth/oidc/callback"
+    echo "  3) Put client id/secret into .env (OAUTH_* / OPENID_PROVIDER_URL), set ENABLE_OAUTH_SIGNUP=true"
+    echo "  4) docker compose up -d --force-recreate open-webui"
+    echo "  5) Optional Vikunja SSO: create client → ./scripts/render-vikunja-openid.sh → VIKUNJA_OIDC_ENABLED=true"
+    echo "  6) Landing shell: https://lf.lan  (chat iframe + artifacts)"
+    echo "  7) Workshop (HITL): ./$SCRIPT_NAME workshop-up"
+    echo "  Docs: docs/playbooks/personal-assistant.md"
+}
+
+workshop_up() {
+    info "Starting workshop sandbox (isolated network, no docker.sock)…"
+    (cd "$SCRIPT_DIR/workshop" && docker compose up -d --build)
+    info "Workshop up. Workspace volume: workshop_data. Propose Dockerfiles under /workspace/proposals; apply is HITL (no auto-build)."
+}
+
+workshop_down() {
+    info "Stopping workshop sandbox…"
+    (cd "$SCRIPT_DIR/workshop" && docker compose down)
+}
+
 # Decide whether Ollama should start automatically in server mode.
+# Ollama is Compose profile-gated (profiles: [ollama]) and CPU-only (no GPU/NVIDIA devices).
 # TU_VM_SERVER_START_OLLAMA values:
 # - true/1/yes/on: always start Ollama
-# - false/0/no/off: never start Ollama automatically
-# - auto (default): start only when a GPU is detected
+# - false/0/no/off: never start Ollama automatically (recommended)
+# - auto (default): start only when a GPU is detected (still CPU-only; no device bind)
 should_start_ollama_in_server() {
     local pref
     pref="$(resolve_env_value TU_VM_SERVER_START_OLLAMA auto)"
@@ -1394,24 +2059,26 @@ start_services() {
     local compose_cmd=$(get_docker_compose_cmd)
 
     if [[ "$mode" == "server" ]]; then
-        # Start full stack, but avoid auto-starting Ollama on non-GPU hosts.
+        # Start full stack. Ollama is profile-gated and omitted from default config --services.
         local -a server_services
         mapfile -t server_services < <($compose_cmd config --services)
-        if ! should_start_ollama_in_server; then
-            local -a filtered_services=()
-            local s
-            for s in "${server_services[@]}"; do
-                [[ "$s" == "ollama" ]] && continue
-                filtered_services+=("$s")
-            done
-            server_services=("${filtered_services[@]}")
-            info "No GPU detected (or TU_VM_SERVER_START_OLLAMA=false): starting server mode without Ollama."
-            info "You can still start it manually: ./$SCRIPT_NAME start-service ollama"
+        if should_start_ollama_in_server; then
+            # Explicit name enables the ollama Compose profile (still CPU-only).
+            server_services+=("ollama")
+            info "Server mode: including Ollama (CPU-only; TU_VM_SERVER_START_OLLAMA enables auto-start)."
+        else
+            info "Server mode without Ollama (profile-gated; TU_VM_SERVER_START_OLLAMA=false or auto/no-GPU)."
+            info "You can still start it manually (CPU-only): ./$SCRIPT_NAME start-service ollama"
         fi
         $compose_cmd up -d "${server_services[@]}"
+        # Keep container created for dashboard start/stop when not auto-started.
+        if ! should_start_ollama_in_server; then
+            $compose_cmd up -d --no-start ollama >/dev/null 2>&1 || true
+        fi
     else
         # Start only Tier 1 services, and ensure Tier 2 containers exist but remain stopped
         $compose_cmd up -d "${TIER1_SERVICES[@]}"
+        # Naming ollama enables its profile for --no-start create without running it
         $compose_cmd up -d --no-start "${TIER2_SERVICES[@]}" >/dev/null 2>&1 || true
     fi
 
@@ -1448,7 +2115,7 @@ setup_minio_buckets() {
     info "Setting up MinIO buckets for first-time installation..."
     
     # Check if MinIO is running
-    if ! docker ps --format "{{.Names}}" | grep -q "^ai_minio$"; then
+    if ! docker ps --format "{{.Names}}" | grep -q "^minio$"; then
         warn "MinIO container is not running, skipping bucket setup"
         return 0
     fi
@@ -1482,6 +2149,8 @@ setup_minio_buckets() {
         "thumbnails"
         "metadata"
         "processed-documents"
+        "kb-public"
+        "kb-private"
     )
     
     # Create buckets
@@ -1503,6 +2172,10 @@ setup_minio_buckets() {
     run_minio_mc "$minio_pass" cp /dev/null "local/n8n-workflows/inputs/.gitkeep" >/dev/null 2>&1 || true
     run_minio_mc "$minio_pass" cp /dev/null "local/n8n-workflows/outputs/.gitkeep" >/dev/null 2>&1 || true
     run_minio_mc "$minio_pass" cp /dev/null "local/shared-documents/company/.gitkeep" >/dev/null 2>&1 || true
+    # Shared general-knowledge corpus (MCP Gateway kb_* tools + Tika watch + oweb/n8n sync)
+    run_minio_mc "$minio_pass" cp /dev/null "local/kb-public/general-knowledge/.gitkeep" >/dev/null 2>&1 || true
+    run_minio_mc "$minio_pass" cp /dev/null "local/kb-public/.index/.gitkeep" >/dev/null 2>&1 || true
+    run_minio_mc "$minio_pass" cp /dev/null "local/kb-private/general-knowledge/.gitkeep" >/dev/null 2>&1 || true
     
     info "✅ MinIO buckets setup complete"
 }
@@ -1510,7 +2183,7 @@ setup_minio_buckets() {
 # Ensure rclone is installed and mount MinIO buckets to host for transparent S3 storage
 mount_minio_storage() {
     # Only meaningful when MinIO is running (Tier 1)
-    if ! docker ps --format "{{.Names}}" | grep -q "^ai_minio$"; then
+    if ! docker ps --format "{{.Names}}" | grep -q "^minio$"; then
         info "MinIO is not running; skipping rclone mount setup."
         return 0
     fi
@@ -1558,7 +2231,7 @@ EOF
     
     # Create mount points
     local base_mount="/mnt/minio"
-    sudo mkdir -p "$base_mount/tika-pipe" "$base_mount/n8n" "$base_mount/shared"
+    sudo mkdir -p "$base_mount/tika-pipe" "$base_mount/n8n" "$base_mount/shared" "$base_mount/kb-public" "$base_mount/kb-private"
     
     # Mount helper (idempotent)
     mount_minio_bucket() {
@@ -1584,6 +2257,8 @@ EOF
     mount_minio_bucket "tika-pipe" "$base_mount/tika-pipe"
     mount_minio_bucket "n8n-workflows" "$base_mount/n8n"
     mount_minio_bucket "shared-documents" "$base_mount/shared"
+    mount_minio_bucket "kb-public" "$base_mount/kb-public"
+    mount_minio_bucket "kb-private" "$base_mount/kb-private"
     
     info "MinIO mounts ready under $base_mount (if buckets exist)."
 }
@@ -1592,27 +2267,11 @@ EOF
 ensure_sync_cron_job() {
     info "Ensuring cron job for MinIO sync is installed..."
 
-    # Resolve MinIO password at install time (dynamic)
-    local resolved_pass="${MINIO_ROOT_PASSWORD:-}"
-    if [[ -z "$resolved_pass" && -f "$ENV_FILE" ]]; then
-        # shellcheck disable=SC1090
-        . "$ENV_FILE" 2>/dev/null || true
-        resolved_pass="${MINIO_ROOT_PASSWORD:-}"
-    fi
-    if [[ -z "$resolved_pass" ]] && docker ps --format '{{.Names}}' | grep -q '^ai_minio$'; then
-        resolved_pass=$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' ai_minio | awk -F= '$1=="MINIO_ROOT_PASSWORD"{print $2; exit}')
-    fi
-    if [[ -z "$resolved_pass" ]]; then
-        warn "Could not resolve MinIO password for cron install; falling back to literal variable reference."
-    fi
-
-    # Build cron line (every 2 minutes) with dynamic MINIO_SYNC_PASSWORD
-    local cron_line
-    if [[ -n "$resolved_pass" ]]; then
-        cron_line="*/2 * * * * MINIO_SYNC_PASSWORD=$resolved_pass $SCRIPT_DIR/scripts/sync-openwebui-minio.sh >> /var/log/sync-openwebui-minio.log 2>&1"
-    else
-        cron_line="*/2 * * * * MINIO_SYNC_PASSWORD=\${MINIO_ROOT_PASSWORD:-minio123456} $SCRIPT_DIR/scripts/sync-openwebui-minio.sh >> /var/log/sync-openwebui-minio.log 2>&1"
-    fi
+    # No secret in the crontab: sync-openwebui-minio.sh reads MINIO_ROOT_PASSWORD
+    # from $ENV_FILE itself (falls back to the minio container env).
+    # Log under the repo (a non-root crontab cannot write /var/log).
+    mkdir -p "$SCRIPT_DIR/logs"
+    local cron_line="*/2 * * * * mkdir -p $SCRIPT_DIR/logs && $SCRIPT_DIR/scripts/sync-openwebui-minio.sh >> $SCRIPT_DIR/logs/sync-openwebui-minio.log 2>&1"
 
     # Replace any existing sync lines and install idempotently
     local current_cron
@@ -1635,6 +2294,18 @@ ensure_daily_checkup_cron_job() {
     info "Daily checkup cron job installed/updated: $cron_line"
 }
 
+# Daily Open WebUI chat retention: delete chats unused for CHAT_RETENTION_DAYS (default 30).
+ensure_chat_prune_cron_job() {
+    info "Ensuring daily Open WebUI chat prune cron job is installed..."
+    mkdir -p "$SCRIPT_DIR/logs"
+    local cron_line="15 4 * * * $SCRIPT_DIR/scripts/prune-openwebui-chats.sh >> $SCRIPT_DIR/logs/prune-openwebui-chats.log 2>&1"
+    local current_cron
+    current_cron=$(crontab -l 2>/dev/null || true)
+    current_cron=$(echo "$current_cron" | sed '/prune-openwebui-chats\.sh/d')
+    (echo "$current_cron"; echo "$cron_line") | crontab -
+    info "Chat prune cron job installed/updated: $cron_line"
+}
+
 # Weekly full-stack update (Sunday 03:30 Europe/Zurich by default).
 ensure_weekly_update_cron_job() {
     info "Ensuring weekly stack update cron job is installed..."
@@ -1643,10 +2314,30 @@ ensure_weekly_update_cron_job() {
     local log_file="$SCRIPT_DIR/logs/weekly-update.log"
     mkdir -p "$SCRIPT_DIR/logs"
     chmod +x "$SCRIPT_DIR/scripts/weekly-stack-update.sh" 2>/dev/null || true
-    local cron_line="$schedule TZ=$tz $SCRIPT_DIR/scripts/weekly-stack-update.sh >> $log_file 2>&1"
+    # Debian/Ubuntu cron ignores CRON_TZ, so the default schedule fires hourly on
+    # :30 and a guard runs the job only when it is Sunday 03:xx in $tz (DST-safe,
+    # independent of the host timezone). '%' must be escaped in crontab.
+    # A custom TU_VM_WEEKLY_UPDATE_CRON is used verbatim (host time).
+    # mkdir before redirect so a missing logs/ dir cannot abort the job.
+    local cron_line
+    if [[ -n "${TU_VM_WEEKLY_UPDATE_CRON:-}" ]]; then
+        cron_line="$schedule mkdir -p $SCRIPT_DIR/logs && $SCRIPT_DIR/scripts/weekly-stack-update.sh >> $log_file 2>&1"
+    else
+        cron_line="30 * * * * [ \"\$(TZ=$tz date +\\%u\\%H)\" = 703 ] && mkdir -p $SCRIPT_DIR/logs && $SCRIPT_DIR/scripts/weekly-stack-update.sh >> $log_file 2>&1"
+    fi
     local current_cron
     current_cron=$(crontab -l 2>/dev/null || true)
-    current_cron=$(echo "$current_cron" | sed '/weekly-stack-update\.sh/d')
+    # Drop old weekly lines plus only the CRON_TZ= line lifeforge.sh itself wrote
+    # directly above them; other CRON_TZ/TZ lines belong to the user.
+    current_cron=$(echo "$current_cron" | awk '
+        { l[NR]=$0 }
+        END {
+            for (i = 1; i <= NR; i++) {
+                if (l[i] ~ /weekly-stack-update\.sh/) continue
+                if (l[i] ~ /^CRON_TZ=/ && l[i+1] ~ /weekly-stack-update\.sh/) continue
+                print l[i]
+            }
+        }')
     (echo "$current_cron"; echo "$cron_line") | crontab -
     info "Weekly update cron job installed/updated: $cron_line"
 }
@@ -1655,12 +2346,16 @@ ensure_weekly_update_cron_job() {
 install_cron_jobs() {
     ensure_sync_cron_job
     ensure_daily_checkup_cron_job
+    ensure_chat_prune_cron_job
     ensure_weekly_update_cron_job
+    # Best-effort: persist log rotation when install-cron is run as root.
+    ensure_docker_log_rotation --no-restart || true
     info "Cron jobs installed. Weekly update log: $SCRIPT_DIR/logs/weekly-update.log"
     if [[ $EUID -ne 0 ]] && ! sudo -n true 2>/dev/null; then
         warn "Weekly update needs root. If cron runs as $(whoami), install:"
         warn "  sudo cp $SCRIPT_DIR/scripts/tu-vm-update.sudoers.example /etc/sudoers.d/tu-vm-update"
         warn "  (edit username/path), then: sudo visudo -cf /etc/sudoers.d/tu-vm-update"
+        warn "Docker log rotation also needs root to write /etc/docker/daemon.json"
     fi
 }
 
@@ -1907,6 +2602,9 @@ update_system() {
     info "Creating backup before update..."
     local backup_name="pre_update_$(date +%Y%m%d_%H%M%S)"
     create_backup "$backup_name"
+
+    # Persist log rotation before DNS daemon.json merges/restarts below.
+    ensure_docker_log_rotation --no-restart || true
     
     # Update OS packages
     info "Updating system packages..."
@@ -2070,7 +2768,7 @@ PY
         done
     fi
 
-    if printf "%s\n" "${running_services[@]}" | grep -qx "n8n" && docker inspect ai_n8n --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
+    if printf "%s\n" "${running_services[@]}" | grep -qx "n8n" && docker inspect n8n --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
         info "Refreshing n8n node type definitions after update..."
         if [[ -x "$SCRIPT_DIR/scripts/extract-n8n-node-types.sh" ]]; then
             "$SCRIPT_DIR/scripts/extract-n8n-node-types.sh" >/dev/null 2>&1 || warn "Node type extraction failed; continuing."
@@ -2129,15 +2827,16 @@ PY
     fi
     
     # ============================================================================
-    # PHASE 8: Cleanup (at the end, after everything is verified)
+    # PHASE 8: Cleanup (always reclaim image/builder space after updates)
+    # Health warnings must not skip prune — that previously let /var fill with
+    # superseded image generations.
     # ============================================================================
     
-    if [[ "$update_healthy" == true ]]; then
-        info "Performing post-update Docker cleanup..."
-        perform_docker_cleanup
-    else
-        warn "Skipping post-update Docker cleanup because service health checks reported warnings."
+    info "Performing post-update Docker cleanup..."
+    if [[ "$update_healthy" != true ]]; then
+        warn "Service health checks reported warnings; still running Docker cleanup to reclaim disk."
     fi
+    perform_docker_cleanup
     
     # ============================================================================
     # PHASE 9: Summary
@@ -2311,11 +3010,11 @@ verify_data_retention() {
     fi
     
     # Check if services can access their data
-    if ! docker exec ai_postgres psql -U ai_admin -d ai_platform -c "SELECT 1;" >/dev/null 2>&1; then
+    if ! docker exec postgres psql -U ai_admin -d ai_platform -c "SELECT 1;" >/dev/null 2>&1; then
         issues+=("PostgreSQL database not accessible")
     fi
     
-    if ! docker exec ai_redis redis-cli ping >/dev/null 2>&1; then
+    if ! docker exec redis redis-cli ping >/dev/null 2>&1; then
         issues+=("Redis not accessible")
     fi
     
@@ -2430,17 +3129,15 @@ handle_pihole_dns_replacement() {
                 sleep 2
             fi
             
-            # Create resolv.conf with public DNS servers directly
-            info "Creating DNS configuration with public servers..."
+            # Temporary host DNS via DNS4EU (EU) while Pi-hole may be down for update.
+            # No Google / Cloudflare / Quad9.
+            info "Creating DNS configuration with DNS4EU (86.54.11.13)..."
             cat > /etc/resolv.conf << EOF
-# Temporary DNS configuration during update
-nameserver 1.1.1.1
-nameserver 1.0.0.1
-nameserver 9.9.9.9
-nameserver 8.8.8.8
+# Temporary DNS configuration during update (DNS4EU Protective + Ad Blocking)
+nameserver 86.54.11.13
 EOF
 
-            # Ensure Docker daemon uses public DNS during pulls
+            # Ensure Docker daemon uses DNS4EU during pulls (not US public resolvers)
             configure_docker_dns set
             
             # Verify DNS connectivity
@@ -2449,26 +3146,12 @@ EOF
                 success "System DNS is working correctly"
             else
                 warn "DNS connectivity verification failed"
-                info "Attempting to fix DNS configuration..."
-                # Try alternative DNS servers
-                cat > /etc/resolv.conf << EOF
-# Alternative DNS configuration
-nameserver 8.8.8.8
-nameserver 8.8.4.4
-nameserver 1.1.1.1
-nameserver 1.0.0.1
-EOF
-                sleep 3
-                if verify_dns_connectivity; then
-                    success "DNS fixed with alternative servers"
-                else
-                    error "DNS connectivity verification failed. Cannot proceed with update."
-                    error "Please check your network connection and try again."
-                    exit 1
-                fi
+                error "DNS connectivity verification failed. Cannot proceed with update."
+                error "Please check your network connection and try again."
+                exit 1
             fi
             
-            info "✅ System DNS active via systemd-resolved; Docker DNS overridden for update"
+            info "✅ System DNS active via DNS4EU; Docker DNS overridden for update"
             ;;
         "start")
             info "🌐 Restoring Pi-hole DNS configuration..."
@@ -2512,13 +3195,18 @@ EOF
                 port_attempt=$((port_attempt + 1))
             done
             
+            # Start Pi-hole now (callers run this before the main compose up),
+            # otherwise the wait below just times out on a stopped container.
+            info "Starting Pi-hole..."
+            (cd "$SCRIPT_DIR" && $(get_docker_compose_cmd) up -d pihole) || warn "Failed to start Pi-hole"
+
             # Wait for Pi-hole container to be running
             info "Waiting for Pi-hole container to be ready..."
             local max_attempts=30
             local attempt=0
             
             while [ $attempt -lt $max_attempts ]; do
-                if docker ps | grep -q "ai_pihole.*Up"; then
+                if docker ps | grep -q "pihole.*Up"; then
                     info "Pi-hole container is running"
                     break
                 fi
@@ -2526,12 +3214,13 @@ EOF
                 attempt=$((attempt + 1))
             done
             
-            # Restore Pi-hole DNS configuration
+            # Restore Pi-hole DNS configuration. DNS4EU (same upstream Pi-hole uses)
+            # is the fallback so the host keeps resolving if Pi-hole fails to start.
+            # No US public fallbacks.
             cat > /etc/resolv.conf << EOF
-# Pi-hole DNS configuration
+# Pi-hole DNS configuration (DNS4EU fallback if Pi-hole is down)
 nameserver 127.0.0.1
-nameserver 1.1.1.1
-nameserver 1.0.0.1
+nameserver 86.54.11.13
 EOF
             
             # Make resolv.conf immutable again
@@ -2543,7 +3232,7 @@ EOF
             max_attempts=30
             
             while [ $attempt -lt $max_attempts ]; do
-                if docker exec ai_pihole pihole status >/dev/null 2>&1; then
+                if docker exec pihole pihole status >/dev/null 2>&1; then
                     success "Pi-hole DNS service is ready"
                     
                     # Final DNS connectivity test
@@ -2567,34 +3256,117 @@ EOF
     esac
 }
 
-# Configure Docker daemon DNS temporarily during updates
+# Merge keys into /etc/docker/daemon.json without wiping unrelated settings
+# (e.g. log rotation). Uses python3 for safe JSON merge.
+merge_docker_daemon_json() {
+    local python_op="$1"
+    local docker_daemon_conf="/etc/docker/daemon.json"
+    mkdir -p /etc/docker
+    python3 - "$docker_daemon_conf" <<PY
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+try:
+    data = json.loads(path.read_text()) if path.exists() else {}
+    if not isinstance(data, dict):
+        data = {}
+except Exception:
+    data = {}
+$python_op
+path.write_text(json.dumps(data, indent=2) + "\n")
+PY
+}
+
+# Ensure container log rotation is configured in the Docker daemon.
+# Applies to new containers after a Docker restart; existing containers keep
+# their prior log config until recreated.
+# Usage: ensure_docker_log_rotation [--no-restart]
+ensure_docker_log_rotation() {
+    local no_restart=false
+    [[ "${1:-}" == "--no-restart" ]] && no_restart=true
+
+    local docker_daemon_conf="/etc/docker/daemon.json"
+    local desired_max_size="50m"
+    local desired_max_file="3"
+    local needs_write=true
+
+    if [[ -f "$docker_daemon_conf" ]]; then
+        if python3 - "$docker_daemon_conf" "$desired_max_size" "$desired_max_file" <<'PY'
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+try:
+    data = json.loads(path.read_text())
+except Exception:
+    sys.exit(1)
+opts = data.get("log-opts") or {}
+ok = (
+    data.get("log-driver", "json-file") == "json-file"
+    and opts.get("max-size") == sys.argv[2]
+    and str(opts.get("max-file")) == sys.argv[3]
+)
+sys.exit(0 if ok else 1)
+PY
+        then
+            needs_write=false
+        fi
+    fi
+
+    if [[ "$needs_write" != true ]]; then
+        info "Docker log rotation already configured (max-size=$desired_max_size, max-file=$desired_max_file)."
+        return 0
+    fi
+
+    info "Configuring Docker daemon log rotation (max-size=$desired_max_size, max-file=$desired_max_file)..."
+    if ! merge_docker_daemon_json "
+data['log-driver'] = 'json-file'
+opts = data.get('log-opts') if isinstance(data.get('log-opts'), dict) else {}
+opts['max-size'] = '$desired_max_size'
+opts['max-file'] = '$desired_max_file'
+data['log-opts'] = opts
+"; then
+        warn "Could not write $docker_daemon_conf (need root). Configure log rotation manually."
+        return 1
+    fi
+
+    if [[ "$no_restart" == true ]]; then
+        info "Log rotation written to $docker_daemon_conf (Docker restart deferred)."
+        return 0
+    fi
+
+    # Restart is required for daemon.json to take effect for new containers.
+    if [[ $EUID -ne 0 ]]; then
+        warn "Docker log rotation written (or attempted); restart Docker as root for it to take effect:"
+        warn "  sudo systemctl restart docker"
+        return 0
+    fi
+
+    info "Restarting Docker to apply log rotation (containers will be briefly interrupted)..."
+    if command -v systemctl >/dev/null 2>&1; then
+        systemctl restart docker 2>/dev/null || warn "Docker restart failed; log rotation is on disk but not active yet."
+    else
+        service docker restart 2>/dev/null || warn "Docker restart failed; log rotation is on disk but not active yet."
+    fi
+}
+
+# Configure Docker daemon DNS temporarily during updates (merge, do not wipe log-opts).
+# Prefer compose-level dns -> Pi-hole for stack services. During updates (Pi-hole may be
+# down), use DNS4EU only — never Google / Cloudflare / Quad9.
 configure_docker_dns() {
     local action="$1"
-    local docker_daemon_conf="/etc/docker/daemon.json"
-    local docker_daemon_conf_backup="/etc/docker/daemon.json.tu-backup"
 
     case "$action" in
         set)
-            info "Configuring Docker daemon to use public DNS during update..."
-            if [ -f "$docker_daemon_conf" ] && [ ! -f "$docker_daemon_conf_backup" ]; then
-                cp "$docker_daemon_conf" "$docker_daemon_conf_backup" 2>/dev/null || true
-            fi
-            mkdir -p /etc/docker
-            cat > "$docker_daemon_conf" << EOF
-{
-    "dns": ["1.1.1.1", "1.0.0.1", "9.9.9.9", "8.8.8.8"]
-}
-EOF
+            info "Configuring Docker daemon to use DNS4EU (86.54.11.13) during update..."
+            merge_docker_daemon_json "
+data['dns'] = ['86.54.11.13']
+" || warn "Failed to merge Docker DNS settings into daemon.json"
             ;;
         restore)
-            info "Restoring Docker daemon DNS configuration..."
-            if [ -f "$docker_daemon_conf_backup" ]; then
-                mv -f "$docker_daemon_conf_backup" "$docker_daemon_conf" 2>/dev/null || true
-            else
-                if [ -f "$docker_daemon_conf" ] && grep -q '"dns"' "$docker_daemon_conf" 2>/dev/null; then
-                    echo "{}" > "$docker_daemon_conf"
-                fi
-            fi
+            info "Restoring Docker daemon DNS configuration (compose dns -> Pi-hole)..."
+            merge_docker_daemon_json "
+data.pop('dns', None)
+" || warn "Failed to restore Docker DNS settings in daemon.json"
             ;;
         *)
             warn "Unknown docker DNS action: $action"
@@ -2691,33 +3463,33 @@ create_backup() {
         # Service-specific data backups
         info "Backing up service-specific configurations..."
         
-        # MinIO buckets list (via mc container; MinIO server image often lacks mc)
-        if docker ps --format "{{.Names}}" | grep -q "^ai_minio$"; then
+        # MinIO buckets list (mc from the MinIO server image)
+        if docker ps --format "{{.Names}}" | grep -q "^minio$"; then
             info "Backing up MinIO buckets list..."
-            docker run --rm --network "$(get_compose_network_name)" minio/mc \
-                sh -c "mc alias set local http://ai_minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local" \
+            docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
+                -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local" \
                 > "$backup_path/minio-buckets.txt" 2>/dev/null || warn "MinIO buckets list failed"
         fi
         
         # Pi-hole configuration
-        if docker exec ai_pihole pihole -v >/dev/null 2>&1; then
+        if docker exec pihole pihole -v >/dev/null 2>&1; then
             info "Backing up Pi-hole configuration..."
-            docker exec ai_pihole pihole -a -t > "$backup_path/pihole-config.txt" 2>/dev/null || warn "Pi-hole config backup failed"
-            docker exec ai_pihole pihole -g > "$backup_path/pihole-gravity.txt" 2>/dev/null || warn "Pi-hole gravity backup failed"
+            docker exec pihole pihole -a -t > "$backup_path/pihole-config.txt" 2>/dev/null || warn "Pi-hole config backup failed"
+            docker exec pihole pihole -g > "$backup_path/pihole-gravity.txt" 2>/dev/null || warn "Pi-hole gravity backup failed"
         fi
         
         # Open WebUI configuration (if accessible)
         # Use backend health endpoint (not /api/health which is served by the frontend SPA)
-        if docker exec ai_openwebui curl -s -f http://localhost:8080/health/db >/dev/null 2>&1; then
+        if docker exec openwebui curl -s -f http://localhost:8080/health/db >/dev/null 2>&1; then
             info "Backing up Open WebUI configuration..."
-            docker exec ai_openwebui curl -s http://localhost:8080/api/config > "$backup_path/openwebui-config.json" 2>/dev/null || warn "Open WebUI config backup failed"
+            docker exec openwebui curl -s http://localhost:8080/api/config > "$backup_path/openwebui-config.json" 2>/dev/null || warn "Open WebUI config backup failed"
         fi
         
         # n8n workflows export (if accessible)
-        if docker exec ai_n8n curl -s -f http://localhost:5678/healthz >/dev/null 2>&1; then
+        if docker exec n8n curl -s -f http://localhost:5678/healthz >/dev/null 2>&1; then
             info "Backing up n8n workflows..."
             # Note: n8n workflows are stored in the n8n_data volume, but we can also export them via API if needed
-            docker exec ai_n8n find /home/node/.n8n -name "*.json" -exec cat {} \; > "$backup_path/n8n-workflows.json" 2>/dev/null || warn "n8n workflows backup failed"
+            docker exec n8n find /home/node/.n8n -name "*.json" -exec cat {} \; > "$backup_path/n8n-workflows.json" 2>/dev/null || warn "n8n workflows backup failed"
         fi
     fi
     
@@ -2852,7 +3624,9 @@ cleanup() {
     info "Cleanup completed!"
 }
 
-# Comprehensive Docker cleanup during update
+# Comprehensive Docker cleanup during update.
+# Always reclaims dangling images + builder cache. Never prunes volumes
+# (named data volumes can look "unused" if containers were removed).
 perform_docker_cleanup() {
     info "Performing comprehensive Docker cleanup..."
     
@@ -2860,33 +3634,37 @@ perform_docker_cleanup() {
     info "Current Docker disk usage:"
     docker system df
     
-    # Safety guard: avoid aggressive cleanup when no containers are running.
-    # This prevents accidentally deleting all images after a failed update/startup.
+    # Always safe: dangling layers and build cache (no volume deletion).
+    info "Removing dangling images..."
+    docker image prune -f || warn "Dangling image prune failed"
+    
+    info "Removing build cache..."
+    docker builder prune -f || warn "Builder prune failed"
+
+    # Safety guard: avoid unused-image prune when nothing is running.
+    # That prevents deleting the whole image set after a failed update/startup.
     local running_count
     running_count=$(docker ps -q | wc -l | tr -d ' ')
     if [[ "${running_count:-0}" -eq 0 ]]; then
-        warn "No running containers detected; skipping aggressive Docker cleanup."
+        warn "No running containers detected; skipping unused-image prune."
+        info "Docker cleanup completed. New disk usage:"
+        docker system df
         return 0
     fi
 
-    # Remove stopped containers
-    info "Removing stopped containers..."
-    docker container prune -f
+    # Do NOT prune stopped containers: on-demand Tier-2 services are kept as
+    # created-but-stopped containers so the dashboard can start them, and those
+    # containers are also what keeps their images from being pruned below.
+
+    # Remove images not referenced by any container (running or stopped).
+    info "Removing unused images (keeping images still referenced by containers)..."
+    docker image prune -a -f || warn "Unused image prune failed"
     
-    # Remove dangling/unused layers only (do not remove all unreferenced images).
-    info "Removing dangling images..."
-    docker image prune -f
-    
-    # Remove unused volumes (be careful not to remove data volumes)
-    info "Removing unused volumes (preserving data volumes)..."
-    docker volume prune -f
+    # Never volume-prune here — data volumes must survive failed/partial updates.
+    info "Skipping volume prune to preserve data volumes."
     
     # Keep networks intact to avoid removing project networks during transient states.
     info "Skipping network prune to preserve project networking."
-    
-    # Remove build cache
-    info "Removing build cache..."
-    docker builder prune -a -f
     
     # Show cleanup results
     info "Docker cleanup completed. New disk usage:"
@@ -2984,9 +3762,9 @@ show_dns_status() {
     
     # Show Pi-hole container status
     echo -e "${GREEN}🐳 Pi-hole Container Status:${NC}"
-    if docker ps | grep -q "ai_pihole"; then
+    if docker ps | grep -q "pihole"; then
         echo "  ✅ Pi-hole container is running"
-        if docker exec ai_pihole pihole status >/dev/null 2>&1; then
+        if docker exec pihole pihole status >/dev/null 2>&1; then
             echo "  ✅ Pi-hole service is ready"
         else
             echo "  ⚠️  Pi-hole service is not ready yet"
@@ -3038,6 +3816,14 @@ generate_secrets() {
     local encryption_key=$(openssl rand -hex 32)
     local control_token=$(openssl rand -hex 32)
     local mcp_gateway_token=$(openssl rand -hex 32)
+    local open_terminal_key=$(openssl rand -hex 32)
+    local litellm_master_key="sk-$(openssl rand -hex 32)"
+    local litellm_salt_key="sk-$(openssl rand -hex 32)"
+    local vikunja_jwt=$(openssl rand -hex 32)
+    local ntfy_pass=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
+    local ntfy_token=$(openssl rand -hex 24)
+    local pocket_id_key
+    pocket_id_key="$(openssl rand -base64 32 | tr -d '\n')"
     
     # Helper: set or update a key in .env if it is missing or equals an insecure default
     set_env_var_if_default() {
@@ -3061,6 +3847,13 @@ generate_secrets() {
     sed -i "s/CHANGE_ME_AUTH_SECRET/$auth_secret/g" "$ENV_FILE"
     sed -i "s/CHANGE_ME_CONTROL_TOKEN/$control_token/g" "$ENV_FILE"
     sed -i "s/CHANGE_ME_MCP_TOKEN/$mcp_gateway_token/g" "$ENV_FILE"
+    sed -i "s/CHANGE_ME_OPEN_TERMINAL_KEY/$open_terminal_key/g" "$ENV_FILE"
+    sed -i "s/CHANGE_ME_LITELLM_MASTER/$litellm_master_key/g" "$ENV_FILE"
+    sed -i "s/CHANGE_ME_LITELLM_SALT/$litellm_salt_key/g" "$ENV_FILE"
+    sed -i "s/CHANGE_ME_VIKUNJA_JWT/$vikunja_jwt/g" "$ENV_FILE"
+    sed -i "s/CHANGE_ME_NTFY_PASSWORD/$ntfy_pass/g" "$ENV_FILE"
+    sed -i "s/CHANGE_ME_NTFY_TOKEN/$ntfy_token/g" "$ENV_FILE"
+    sed -i "s|CHANGE_ME_POCKET_ID_ENCRYPTION_KEY|$pocket_id_key|g" "$ENV_FILE"
 
     # MinIO root password (first occurrence if using template)
     sed -i "0,/CHANGE_ME_SECURE_PASSWORD/s//$minio_pass/" "$ENV_FILE"
@@ -3077,7 +3870,16 @@ generate_secrets() {
     set_env_var_if_default "PIHOLE_PASSWORD" "SwissPiHole2024!" "$pihole_pass"
     set_env_var_if_default "CONTROL_TOKEN" "" "$control_token"
     set_env_var_if_default "MCP_GATEWAY_TOKEN" "" "$mcp_gateway_token"
+    set_env_var_if_default "OPEN_TERMINAL_API_KEY" "" "$open_terminal_key"
+    set_env_var_if_default "LITELLM_MASTER_KEY" "" "$litellm_master_key"
+    # Salt encrypts provider creds stored in the LiteLLM DB: never rotate after first use.
+    set_env_var_if_default "LITELLM_SALT_KEY" "" "$litellm_salt_key"
     set_env_var_if_default "AFFINE_DB_PASSWORD" "affine_change_me" "$affine_db_pass"
+    set_env_var_if_default "VIKUNJA_JWT_SECRET" "" "$vikunja_jwt"
+    set_env_var_if_default "NTFY_PASSWORD" "" "$ntfy_pass"
+    set_env_var_if_default "NTFY_TOKEN" "" "$ntfy_token"
+    set_env_var_if_default "POCKET_ID_ENCRYPTION_KEY" "" "$pocket_id_key"
+    set_env_var_if_default "POCKET_ID_ENCRYPTION_KEY" "CHANGE_ME_POCKET_ID_ENCRYPTION_KEY" "$pocket_id_key"
     
     # Set proper permissions
     chmod 600 "$ENV_FILE"
@@ -3111,13 +3913,13 @@ generate_secrets() {
     echo "  Password: $pihole_pass"
     echo ""
     echo -e "${YELLOW}Database Access:${NC}"
-    echo "  Host: ai_postgres:5432"
+    echo "  Host: postgres:5432"
     echo "  Database: ai_platform"
     echo "  Username: ai_admin"
     echo "  Password: $postgres_pass"
     echo ""
     echo -e "${YELLOW}Redis Access:${NC}"
-    echo "  Host: ai_redis:6379"
+    echo "  Host: redis:6379"
     echo "  Password: $redis_pass"
     echo ""
     echo -e "${RED}⚠️  IMPORTANT SECURITY NOTES:${NC}"
@@ -3187,7 +3989,7 @@ check_pdf_processing_status() {
     
     # Check Tika service
     echo -e "${GREEN}🔍 Apache Tika Service:${NC}"
-    if docker ps | grep -q "ai_tika.*Up"; then
+    if docker ps | grep -q "tika.*Up"; then
         echo "  ✅ Tika container is running"
         if curl -s -f "http://localhost:9998/tika" >/dev/null 2>&1; then
             echo "  ✅ Tika API is responding"
@@ -3201,7 +4003,7 @@ check_pdf_processing_status() {
     
     # Check MinIO service
     echo -e "${GREEN}🗄️ MinIO Object Storage:${NC}"
-    if docker ps | grep -q "ai_minio.*Up"; then
+    if docker ps | grep -q "minio.*Up"; then
         echo "  ✅ MinIO container is running"
         if curl -s -f "http://localhost:9000/minio/health/live" >/dev/null 2>&1; then
             echo "  ✅ MinIO API is responding"
@@ -3226,13 +4028,13 @@ check_pdf_processing_status() {
     
     # Check tika-pipe bucket
     echo -e "${GREEN}📁 Tika-Pipe Bucket:${NC}"
-    if docker ps --format "{{.Names}}" | grep -q "^ai_minio$"; then
-        if docker run --rm --network "$(get_compose_network_name)" minio/mc \
-            sh -c "mc alias set local http://ai_minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ >/dev/null" \
+    if docker ps --format "{{.Names}}" | grep -q "^minio$"; then
+        if docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
+            -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ >/dev/null" \
             >/dev/null 2>&1; then
             local file_count
-            file_count=$(docker run --rm --network "$(get_compose_network_name)" minio/mc \
-                sh -c "mc alias set local http://ai_minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ | wc -l" \
+            file_count=$(docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
+                -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ | wc -l" \
             ) || file_count="0"
             echo "  ✅ Bucket exists with $file_count files"
         else
@@ -3287,20 +4089,20 @@ EOF
     
     # Upload to MinIO
     info "Uploading test PDF to tika-pipe bucket..."
-    if ! docker ps --format "{{.Names}}" | grep -q "^ai_minio$"; then
+    if ! docker ps --format "{{.Names}}" | grep -q "^minio$"; then
         warn "MinIO is not running; start it first (dashboard or: docker compose up -d minio) then retry."
         return 1
     fi
     local key="test-$(date +%s).pdf"
-    if docker run --rm --network "$(get_compose_network_name)" -v "$test_pdf":/test.pdf:ro minio/mc \
-        sh -c "mc alias set local http://ai_minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc mb --ignore-existing local/tika-pipe >/dev/null && mc cp /test.pdf local/tika-pipe/'$key' >/dev/null"; then
+    if docker run --rm --network "$(get_compose_network_name)" -v "$test_pdf":/test.pdf:ro --entrypoint sh "$(minio_mc_image)" \
+        -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc mb --ignore-existing local/tika-pipe >/dev/null && mc cp /test.pdf local/tika-pipe/'$key' >/dev/null"; then
         info "✅ Test PDF uploaded successfully as $key"
         info "⏳ Waiting for Tika processing (30 seconds)..."
         sleep 30
         
         # Check for processed file
-        if docker run --rm --network "$(get_compose_network_name)" minio/mc \
-            sh -c "mc alias set local http://ai_minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ | grep -q '\.txt'"; then
+        if docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
+            -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ | grep -q '\.txt'"; then
             info "✅ PDF processing likely successful - .txt output detected"
         else
             warn "⚠️  No .txt output detected yet - processing may still be running or failed"
@@ -3330,11 +4132,11 @@ show_pdf_logs() {
     case "$service" in
         tika)
             info "Showing Tika service logs..."
-            docker logs ai_tika --tail=50 -f
+            docker logs tika --tail=50 -f
             ;;
         minio)
             info "Showing MinIO service logs..."
-            docker logs ai_minio --tail=50 -f
+            docker logs minio --tail=50 -f
             ;;
         processor)
             info "Showing Tika-MinIO processor logs..."
@@ -3357,7 +4159,7 @@ reset_pdf_pipeline() {
     
     # Clear tika-pipe bucket
     info "Clearing tika-pipe bucket..."
-    if docker ps --format "{{.Names}}" | grep -q "^ai_minio$"; then
+    if docker ps --format "{{.Names}}" | grep -q "^minio$"; then
         local minio_pass="${MINIO_ROOT_PASSWORD:-}"
         if [[ -z "$minio_pass" && -f "$ENV_FILE" ]]; then
             # shellcheck disable=SC1090
@@ -3365,8 +4167,8 @@ reset_pdf_pipeline() {
             minio_pass="${MINIO_ROOT_PASSWORD:-}"
         fi
         minio_pass="${minio_pass:-minio123456}"
-        docker run --rm --network "$(get_compose_network_name)" minio/mc \
-            sh -c "mc alias set local http://ai_minio:9000 admin '$minio_pass' >/dev/null && mc rm --recursive --force local/tika-pipe/ >/dev/null 2>&1 || true" \
+        docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
+            -c "mc alias set local http://minio:9000 admin '$minio_pass' >/dev/null && mc rm --recursive --force local/tika-pipe/ >/dev/null 2>&1 || true" \
             >/dev/null 2>&1 || true
     else
         warn "MinIO is not running; bucket cleanup skipped"
@@ -3447,12 +4249,12 @@ is_container_stuck() {
 recover_openwebui_container() {
     info "Attempting Open WebUI stuck-container recovery..."
 
-    if ! docker inspect ai_openwebui >/dev/null 2>&1; then
-        error "Container ai_openwebui not found."
+    if ! docker inspect openwebui >/dev/null 2>&1; then
+        error "Container openwebui not found."
     fi
 
     local pid compose_cmd
-    pid="$(docker inspect -f '{{.State.Pid}}' ai_openwebui 2>/dev/null || echo "0")"
+    pid="$(docker inspect -f '{{.State.Pid}}' openwebui 2>/dev/null || echo "0")"
     compose_cmd="$(get_docker_compose_cmd)"
 
     if [[ "$pid" =~ ^[0-9]+$ ]] && [[ "$pid" -gt 0 ]]; then
@@ -3474,16 +4276,16 @@ recover_openwebui_container() {
     $compose_cmd rm -f open-webui >/dev/null 2>&1 || true
     $compose_cmd up -d --force-recreate open-webui >/dev/null 2>&1 || true
 
-    # If compose created a replacement container but the old one is still named ai_openwebui,
+    # If compose created a replacement container but the old one is still named openwebui,
     # swap names so the healthy replacement becomes canonical.
-    if is_container_stuck "ai_openwebui"; then
+    if is_container_stuck "openwebui"; then
         local replacement
         replacement="$(docker ps -a --format '{{.Names}}' | awk '/_ai_openwebui$/ {print; exit}')"
         if [[ -n "$replacement" ]]; then
             local stuck_name="ai_openwebui_stuck_$(date +%s)"
-            docker rename ai_openwebui "$stuck_name" >/dev/null 2>&1 || true
-            docker rename "$replacement" ai_openwebui >/dev/null 2>&1 || true
-            docker start ai_openwebui >/dev/null 2>&1 || true
+            docker rename openwebui "$stuck_name" >/dev/null 2>&1 || true
+            docker rename "$replacement" openwebui >/dev/null 2>&1 || true
+            docker start openwebui >/dev/null 2>&1 || true
         fi
     fi
 
@@ -3577,17 +4379,17 @@ check_openwebui_audio_config() {
     pg_pass="$(resolve_env_value POSTGRES_PASSWORD ai_password_2024)"
     redis_pass="$(resolve_env_value REDIS_PASSWORD redis_password_2024)"
 
-    if ! docker inspect ai_postgres >/dev/null 2>&1; then
-        warn "PostgreSQL container not found (ai_postgres)."
+    if ! docker inspect postgres >/dev/null 2>&1; then
+        warn "PostgreSQL container not found (postgres)."
         return 1
     fi
-    if ! docker inspect ai_redis >/dev/null 2>&1; then
-        warn "Redis container not found (ai_redis)."
+    if ! docker inspect redis >/dev/null 2>&1; then
+        warn "Redis container not found (redis)."
         return 1
     fi
 
     local db_row
-    db_row="$(docker exec -e PGPASSWORD="$pg_pass" ai_postgres psql -U "$pg_user" -d "$pg_db" -At -F '|' -c "SELECT coalesce(data #>> '{audio,stt,engine}',''), coalesce(data #>> '{audio,stt,model}',''), coalesce(data #>> '{audio,stt,openai,api_base_url}',''), coalesce((data #> '{audio,stt,supported_content_types}')::text,'') FROM config WHERE id=1;" 2>/dev/null || true)"
+    db_row="$(docker exec -e PGPASSWORD="$pg_pass" postgres psql -U "$pg_user" -d "$pg_db" -At -F '|' -c "SELECT coalesce(data #>> '{audio,stt,engine}',''), coalesce(data #>> '{audio,stt,model}',''), coalesce(data #>> '{audio,stt,openai,api_base_url}',''), coalesce((data #> '{audio,stt,supported_content_types}')::text,'') FROM config WHERE id=1;" 2>/dev/null || true)"
 
     if [[ -z "$db_row" ]]; then
         warn "Could not read Open WebUI config row from PostgreSQL."
@@ -3598,7 +4400,7 @@ check_openwebui_audio_config() {
     IFS='|' read -r db_engine db_model db_base_url db_types <<< "$db_row"
 
     local redis_values redis_engine redis_model redis_base_url redis_types
-    mapfile -t redis_values < <(docker exec -e REDISCLI_AUTH="$redis_pass" ai_redis redis-cli --raw MGET open-webui:config:STT_ENGINE open-webui:config:STT_MODEL open-webui:config:STT_OPENAI_API_BASE_URL open-webui:config:STT_SUPPORTED_CONTENT_TYPES 2>/dev/null || true)
+    mapfile -t redis_values < <(docker exec -e REDISCLI_AUTH="$redis_pass" redis redis-cli --raw MGET open-webui:config:STT_ENGINE open-webui:config:STT_MODEL open-webui:config:STT_OPENAI_API_BASE_URL open-webui:config:STT_SUPPORTED_CONTENT_TYPES 2>/dev/null || true)
 
     redis_engine="${redis_values[0]:-}"
     redis_model="$(normalize_json_string_value "${redis_values[1]:-}")"
@@ -3660,7 +4462,7 @@ fix_openwebui_audio_config() {
     pg_pass="$(resolve_env_value POSTGRES_PASSWORD ai_password_2024)"
     redis_pass="$(resolve_env_value REDIS_PASSWORD redis_password_2024)"
 
-    docker exec -e PGPASSWORD="$pg_pass" ai_postgres psql -U "$pg_user" -d "$pg_db" -c "UPDATE config
+    docker exec -e PGPASSWORD="$pg_pass" postgres psql -U "$pg_user" -d "$pg_db" -c "UPDATE config
 SET data = jsonb_set(
             jsonb_set(
                 jsonb_set(data::jsonb, '{audio,stt,engine}', '\"openai\"', true),
@@ -3670,12 +4472,12 @@ SET data = jsonb_set(
           )::json
 WHERE id = 1;" >/dev/null
 
-    docker exec -e REDISCLI_AUTH="$redis_pass" ai_redis redis-cli --raw SET open-webui:config:STT_ENGINE "\"openai\"" >/dev/null
-    docker exec -e REDISCLI_AUTH="$redis_pass" ai_redis redis-cli --raw SET open-webui:config:STT_MODEL "\"${desired_model}\"" >/dev/null
-    docker exec -e REDISCLI_AUTH="$redis_pass" ai_redis redis-cli --raw SET open-webui:config:STT_SUPPORTED_CONTENT_TYPES "${desired_types}" >/dev/null
+    docker exec -e REDISCLI_AUTH="$redis_pass" redis redis-cli --raw SET open-webui:config:STT_ENGINE "\"openai\"" >/dev/null
+    docker exec -e REDISCLI_AUTH="$redis_pass" redis redis-cli --raw SET open-webui:config:STT_MODEL "\"${desired_model}\"" >/dev/null
+    docker exec -e REDISCLI_AUTH="$redis_pass" redis redis-cli --raw SET open-webui:config:STT_SUPPORTED_CONTENT_TYPES "${desired_types}" >/dev/null
 
     info "Restarting Open WebUI to apply repaired config..."
-    docker restart ai_openwebui >/dev/null
+    docker restart openwebui >/dev/null
     sleep 6
 
     check_openwebui_audio_config
@@ -3699,7 +4501,7 @@ check_health() {
     done
 
     if printf '%s\n' "${failed_services[@]}" | grep -qx "open-webui"; then
-        if is_container_stuck "ai_openwebui"; then
+        if is_container_stuck "openwebui"; then
             warn "Detected stuck Open WebUI container (Docker BaseFS/exec failure pattern)."
             warn "Run: ./$SCRIPT_NAME recover-openwebui"
         fi
@@ -3951,6 +4753,21 @@ main() {
                 sync-dns)
                     sync_pihole_dns_records
                     ;;
+                enable-exit-node)
+                    enable_exit_node
+                    ;;
+                start-provider-vpn)
+                    start_provider_vpn
+                    ;;
+                stop-provider-vpn)
+                    stop_provider_vpn
+                    ;;
+                provider-vpn-status)
+                    provider_vpn_status
+                    ;;
+                verify-vpn-egress)
+                    verify_vpn_egress
+                    ;;
                 health)
                     check_health
                     ;;
@@ -4011,6 +4828,15 @@ main() {
                     ;;
                 stop-service)
                     stop_single_service "${2:-}"
+                    ;;
+                start-personal-assistant)
+                    start_personal_assistant
+                    ;;
+                workshop-up)
+                    workshop_up
+                    ;;
+                workshop-down)
+                    workshop_down
                     ;;
                 setup-minio)
                     setup_minio_buckets

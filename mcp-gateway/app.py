@@ -26,12 +26,43 @@ from mcp.client.stdio import stdio_client
 from pydantic import BaseModel, Field
 
 
-logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+class _JsonLogFormatter(logging.Formatter):
+    """Stdout JSON logs: ts, level, service, msg (+ optional request_id / extras). Never log secrets."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload: dict[str, Any] = {
+            "ts": datetime.now(timezone.utc).isoformat(),
+            "level": record.levelname,
+            "service": "mcp-gateway",
+            "msg": record.getMessage(),
+        }
+        for key in ("request_id", "correlation_id", "tool", "outcome", "latency_ms"):
+            if hasattr(record, key):
+                payload[key] = getattr(record, key)
+        if record.exc_info:
+            payload["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(payload, ensure_ascii=True, default=str)
+
+
+_log_handler = logging.StreamHandler()
+_log_handler.setFormatter(_JsonLogFormatter())
+logging.root.handlers.clear()
+logging.root.addHandler(_log_handler)
+logging.root.setLevel(os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger("mcp-gateway")
 
 app = FastAPI(title="MCP Gateway", version="2.0.0")
 http_bearer = HTTPBearer(auto_error=False)
 api_key_header = APIKeyHeader(name="X-MCP-GATEWAY-TOKEN", auto_error=False)
+
+from personal_os import (  # noqa: E402
+    invoke_notify_tool,
+    invoke_tasks_tool,
+    notify_tool_schemas,
+    ntfy_client,
+    tasks_tool_schemas,
+    vikunja_client,
+)
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -99,6 +130,14 @@ def _n8n_mcp_enabled() -> bool:
 
 def _kb_enabled() -> bool:
     return _env_bool("KB_MCP_ENABLED", True) and "kb" in _allowed_servers()
+
+
+def _tasks_enabled() -> bool:
+    return _env_bool("TASKS_MCP_ENABLED", True) and "tasks" in _allowed_servers()
+
+
+def _notify_enabled() -> bool:
+    return _env_bool("NOTIFY_MCP_ENABLED", True) and "notify" in _allowed_servers()
 
 
 class InvokePayload(BaseModel):
@@ -240,7 +279,7 @@ class AffineMcpConnection:
             raw_args = os.getenv("MCP_AFFINE_ARGS", "affine-mcp-server")
             args = shlex.split(raw_args)
             env = os.environ.copy()
-            env["AFFINE_BASE_URL"] = os.getenv("AFFINE_BASE_URL", "http://ai_affine:3010")
+            env["AFFINE_BASE_URL"] = os.getenv("AFFINE_BASE_URL", "http://affine:3010")
             affine_token = os.getenv("AFFINE_API_TOKEN", "").strip()
             affine_cookie = os.getenv("AFFINE_COOKIE", "").strip()
             affine_email = os.getenv("AFFINE_EMAIL", "").strip()
@@ -285,7 +324,7 @@ class AffineMcpConnection:
 
 class N8nApi:
     def __init__(self) -> None:
-        self.base_url = os.getenv("N8N_INTERNAL_URL", "http://ai_n8n:5678").rstrip("/")
+        self.base_url = os.getenv("N8N_INTERNAL_URL", "http://n8n:5678").rstrip("/")
         self.timeout = float(os.getenv("N8N_API_TIMEOUT_SECONDS", "20"))
         self.api_key = os.getenv("N8N_API_KEY", "").strip()
         self.require_api_key = _env_bool("N8N_REQUIRE_API_KEY", True)
@@ -441,7 +480,7 @@ class KnowledgeBaseApi:
 
 class N8nMcpApi:
     def __init__(self) -> None:
-        self.base_url = os.getenv("N8N_MCP_SERVER_URL", "http://ai_n8n_mcp:3000/mcp").rstrip("/")
+        self.base_url = os.getenv("N8N_MCP_SERVER_URL", "http://n8n_mcp:3000/mcp").rstrip("/")
         self.auth_token = os.getenv("N8N_MCP_SERVER_TOKEN", "").strip()
         self.timeout = float(os.getenv("N8N_MCP_SERVER_TIMEOUT_SECONDS", "45"))
 
@@ -886,7 +925,7 @@ circuit_breaker = CircuitBreaker()
 proof_store = JsonStore("MCP_PROOF_STORE_PATH", "/var/lib/mcp-gateway/proof-store.json")
 dedupe_store = JsonStore("MCP_DEDUPE_STORE_PATH", "/var/lib/mcp-gateway/dedupe-store.json")
 dlq_store = JsonStore("MCP_DLQ_STORE_PATH", "/var/lib/mcp-gateway/dlq-store.json")
-langgraph_supervisor_url = os.getenv("LANGGRAPH_SUPERVISOR_URL", "http://ai_langgraph_supervisor:9010").rstrip("/")
+langgraph_supervisor_url = os.getenv("LANGGRAPH_SUPERVISOR_URL", "http://langgraph_supervisor:9010").rstrip("/")
 # Empty LANGGRAPH_SUPERVISOR_TOKEN in the environment must fall back to MCP_GATEWAY_TOKEN (getenv default only applies when unset).
 _lg_sup_raw = os.getenv("LANGGRAPH_SUPERVISOR_TOKEN") or ""
 langgraph_supervisor_token = (_lg_sup_raw.strip() if _lg_sup_raw.strip() else os.getenv("MCP_GATEWAY_TOKEN", "")).strip()
@@ -970,11 +1009,24 @@ def _is_write_tool(tool: str) -> bool:
         "n8n_delete_execution",
         "kb_put_object",
         "kb_index_document",
+        "tasks_create",
+        "tasks_complete",
+        "tasks_delete",
+        "notify_publish",
     }
 
 
-def _is_supervisor_delegated_tool(tool: str) -> bool:
-    return tool.startswith("n8n_") and _is_write_tool(tool)
+def _is_supervisor_delegated_tool(tool: str, arguments: dict[str, Any] | None = None) -> bool:
+    if tool.startswith("n8n_") and _is_write_tool(tool):
+        return True
+    if tool == "tasks_delete":
+        return True
+    if tool == "notify_publish":
+        args = arguments or {}
+        topic = str(args.get("topic") or "").strip()
+        default_topic = (os.getenv("NTFY_DEFAULT_TOPIC") or "tu-personal").strip()
+        return bool(topic) and topic != default_topic
+    return False
 
 
 def _is_kb_tool(tool: str) -> bool:
@@ -1092,6 +1144,12 @@ async def _verify_write_result(
         return {
             "verified": bool(result.get("verified", True)),
             "reason": str(result.get("verificationReason", "KB_WRITE_CONFIRMED")),
+        }
+
+    if tool.startswith("tasks_") or tool.startswith("notify_"):
+        return {
+            "verified": bool(result.get("verified", True)),
+            "reason": str(result.get("verificationReason", "PERSONAL_OS_WRITE_CONFIRMED")),
         }
 
     workflow_id = str(result.get("workflow_id", "")).strip() or str(arguments.get("id", "")).strip()
@@ -2090,6 +2148,8 @@ async def health() -> dict[str, Any]:
         "n8n_enabled": _n8n_enabled(),
         "n8n_mcp_enabled": _n8n_mcp_enabled(),
         "kb_enabled": _kb_enabled(),
+        "tasks_enabled": _tasks_enabled(),
+        "notify_enabled": _notify_enabled(),
         "write_approval_required": _write_approval_required(),
         "allowed_servers": sorted(_allowed_servers()),
         "langgraph_supervisor_enabled": _env_bool("LANGGRAPH_SUPERVISOR_ENABLED", True),
@@ -2117,19 +2177,27 @@ async def list_tools(
 ) -> dict[str, Any]:
     _check_auth(_auth_header_from_credentials(authorization, credentials, x_mcp_gateway_token))
     tools: list[dict[str, Any]] = []
+    errors: list[str] = []
     if _affine_enabled():
         try:
             tools.extend(await affine_conn.list_tools())
         except Exception as exc:
             logger.exception("Failed listing AFFiNE tools")
-            return JSONResponse(status_code=503, content={"tools": [], "error": str(exc)})
+            errors.append(f"affine: {exc}")
     if _n8n_enabled():
         tools.extend(_n8n_tool_schemas())
     if _n8n_mcp_enabled():
         tools.extend(_n8n_mcp_tool_schemas())
     if _kb_enabled():
         tools.extend(_kb_tool_schemas())
-    return {"tools": tools}
+    if _tasks_enabled():
+        tools.extend(tasks_tool_schemas())
+    if _notify_enabled():
+        tools.extend(notify_tool_schemas())
+    payload: dict[str, Any] = {"tools": tools}
+    if errors:
+        payload["warnings"] = errors
+    return payload
 
 
 @app.get("/openapi-tools.json", include_in_schema=False)
@@ -2143,6 +2211,10 @@ async def openapi_tools_spec() -> JSONResponse:
         all_tools.extend(_n8n_mcp_tool_schemas())
     if _kb_enabled():
         all_tools.extend(_kb_tool_schemas())
+    if _tasks_enabled():
+        all_tools.extend(tasks_tool_schemas())
+    if _notify_enabled():
+        all_tools.extend(notify_tool_schemas())
     for tdef in all_tools:
         name = tdef["name"]
         tool_desc = tdef.get("description", name)
@@ -2214,7 +2286,7 @@ async def invoke(
 
     if (
         _env_bool("LANGGRAPH_SUPERVISOR_ENABLED", True)
-        and _is_supervisor_delegated_tool(tool)
+        and _is_supervisor_delegated_tool(tool, arguments)
         and not is_supervised_call
     ):
         try:
@@ -2268,6 +2340,14 @@ async def invoke(
             if tool not in _kb_tool_names():
                 raise HTTPException(status_code=400, detail=f"Unknown kb tool '{tool}'")
             result = await _invoke_kb_tool(tool, arguments, rid, public_request=public_kb_read)
+        elif tool.startswith("tasks_"):
+            if not _tasks_enabled():
+                raise HTTPException(status_code=503, detail="tasks tools are disabled")
+            result = await invoke_tasks_tool(tool, arguments, rid)
+        elif tool.startswith("notify_"):
+            if not _notify_enabled():
+                raise HTTPException(status_code=503, detail="notify tools are disabled")
+            result = await invoke_notify_tool(tool, arguments, rid)
         else:
             if not _affine_enabled():
                 raise HTTPException(status_code=503, detail="AFFiNE MCP is disabled")
@@ -2357,13 +2437,42 @@ async def invoke(
 
 @app.middleware("http")
 async def audit_middleware(request: Request, call_next):
-    request_id = request.headers.get("x-request-id", str(uuid.uuid4()))
+    request_id = request.headers.get("x-request-id") or request.headers.get("x-correlation-id") or str(uuid.uuid4())
     started = time.time()
-    logger.info("REQ id=%s %s %s", request_id, request.method, request.url.path)
+    logger.info(
+        json.dumps(
+            {
+                "ts": _now_iso(),
+                "level": "INFO",
+                "service": "mcp-gateway",
+                "msg": "request_start",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+            },
+            ensure_ascii=True,
+        )
+    )
     response = await call_next(request)
     elapsed_ms = int((time.time() - started) * 1000)
     response.headers["x-request-id"] = request_id
-    logger.info("RES id=%s %s %s status=%s elapsed_ms=%s", request_id, request.method, request.url.path, response.status_code, elapsed_ms)
+    logger.info(
+        json.dumps(
+            {
+                "ts": _now_iso(),
+                "level": "INFO",
+                "service": "mcp-gateway",
+                "msg": "request_end",
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "outcome": "ok" if response.status_code < 400 else "error",
+                "latency_ms": elapsed_ms,
+            },
+            ensure_ascii=True,
+        )
+    )
     return response
 
 

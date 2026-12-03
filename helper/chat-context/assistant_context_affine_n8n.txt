@@ -183,6 +183,15 @@ MCP concept docs:
 ============================================================
 Use these rules whenever knowledge storage/retrieval is requested.
 
+Canonical shared corpus:
+- Bucket: kb-public (public / general knowledge)
+- Prefix: general-knowledge/   (put new shared docs here)
+- Private twin: kb-private/general-knowledge/ (auth writes only)
+- MCP index prefix: .index/ (written by kb_index_document)
+- Host mirror (if rclone mounts enabled): /mnt/minio/kb-public/
+- MCP filesystem mirror (after sync): /shared/general-knowledge/
+- Open WebUI uploads mirror (after sync): uploads/general-knowledge/
+
 Available KB tools:
 - kb_list_objects (public read)
 - kb_get_object (public read)
@@ -193,10 +202,11 @@ Available KB tools:
 
 Execution policy:
 - For "find/read knowledge", use read tools first (no auth needed for public bucket).
+- Prefer prefix general-knowledge/ for shared corpus listing (kb_list_objects with prefix).
 - For "store/update knowledge", require explicit confirm=true before write tools.
 - After kb_put_object, run kb_index_document for discoverability unless user says otherwise.
 - Prefer small, focused documents over huge monolithic blobs.
-- Keep filenames stable and predictable (example: public/<topic>-<date>.txt).
+- Keep filenames stable and predictable (example: general-knowledge/<topic>-<date>.md).
 
 Required reporting after each KB call:
 - requestId

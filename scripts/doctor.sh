@@ -66,7 +66,7 @@ nginx_line = ""
 if docker_daemon:
     try:
         nginx_line = subprocess.check_output(
-            "docker exec ai_nginx nginx -t 2>&1 | tail -1",
+            "docker exec nginx nginx -t 2>&1 | tail -1",
             shell=True,
             stderr=subprocess.DEVNULL,
             text=True,
@@ -119,10 +119,10 @@ else
 fi
 
 sect "Nginx config test"
-if [[ "$docker_ok" -eq 1 ]] && docker ps --format '{{.Names}}' | grep -qx ai_nginx; then
-  docker exec ai_nginx nginx -t 2>&1 || true
+if [[ "$docker_ok" -eq 1 ]] && docker ps --format '{{.Names}}' | grep -qx nginx; then
+  docker exec nginx nginx -t 2>&1 || true
 else
-  echo "(skipped — ai_nginx not running)"
+  echo "(skipped — nginx not running)"
 fi
 
 sect "Disk / memory"

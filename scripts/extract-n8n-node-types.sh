@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
 OUTPUT_FILE="${1:-$PROJECT_DIR/mcp-gateway/n8n_node_types.json}"
-N8N_CONTAINER="${N8N_CONTAINER:-ai_n8n}"
+N8N_CONTAINER="${N8N_CONTAINER:-n8n}"
 
 echo "[extract-n8n-node-types] Extracting node definitions from $N8N_CONTAINER ..."
 

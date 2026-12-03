@@ -28,6 +28,8 @@ SERVICE_KEYS = (
     "n8n",
     "affine",
     "pihole",
+    "vikunja",
+    "ntfy",
 )
 
 
@@ -89,6 +91,36 @@ def main() -> None:
                 _fail(f"load_avg missing {x}")
             if type(la[x]) not in (int, float):
                 _fail(f"load_avg.{x} must be numeric")
+
+    if "knowledge" in data:
+        kb = data["knowledge"]
+        if not isinstance(kb, dict):
+            _fail("knowledge must be an object")
+        # Error fallback in helper only guarantees ok + path.
+        if type(kb.get("ok")) is not bool:
+            _fail("knowledge.ok must be bool")
+        if not isinstance(kb.get("path"), str) or not kb["path"]:
+            _fail("knowledge.path must be a non-empty string")
+        for x in ("doc_count", "object_count"):
+            if x in kb and kb[x] is not None and type(kb[x]) is not int:
+                _fail(f"knowledge.{x} must be int or null")
+        if "minio_up" in kb and kb["minio_up"] is not None and type(kb["minio_up"]) is not bool:
+            _fail("knowledge.minio_up must be bool or null")
+
+    for flag in ("vikunja", "ntfy"):
+        if flag in data and type(data[flag]) is not bool:
+            _fail(f"{flag} must be bool when present")
+
+    if "personal" in data:
+        p = data["personal"]
+        if not isinstance(p, dict):
+            _fail("personal must be an object")
+        if "ok" in p and type(p["ok"]) is not bool:
+            _fail("personal.ok must be bool")
+        if "due_count" in p and type(p["due_count"]) is not int:
+            _fail("personal.due_count must be int")
+        if "topic" in p and (not isinstance(p["topic"], str) or not p["topic"]):
+            _fail("personal.topic must be a non-empty string")
 
     print("[status-contract] OK:", FIXTURE.relative_to(ROOT))
 

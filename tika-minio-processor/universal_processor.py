@@ -105,8 +105,8 @@ class UniversalMinIOProcessor:
                  retry_delay: int = 5):
         
         # Resolve configuration from function args or environment variables
-        self.tika_url = tika_url or os.getenv("TIKA_URL", "http://ai_tika:9998")
-        minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "ai_minio:9000")
+        self.tika_url = tika_url or os.getenv("TIKA_URL", "http://tika:9998")
+        minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "minio:9000")
         minio_access_key = minio_access_key or os.getenv("MINIO_ACCESS_KEY", "admin")
         minio_secret_key = minio_secret_key or os.getenv("MINIO_SECRET_KEY", "minio123456")
         self.uploads_bucket = uploads_bucket or os.getenv("UPLOADS_BUCKET", "tika-pipe")
@@ -152,7 +152,7 @@ class UniversalMinIOProcessor:
                 logger.debug(f"Resolved MinIO endpoint via .local: {host} -> {resolved_ip}:{port}")
             except (socket.gaierror, OSError):
                 # Method 3: Use known Docker network IP (from docker-compose.yml)
-                if host == 'ai_minio':
+                if host == 'minio':
                     resolved_ip = '172.20.0.21'  # Static IP from docker-compose
                     logger.info(f"Using static IP for MinIO: {resolved_ip}:{port}")
                 else:
@@ -558,58 +558,102 @@ class UniversalMinIOProcessor:
             logger.warning(f"⚠️ Unknown processing method for {filename}")
             return None
     
-    def store_processed_content(self, content: str, original_object_key: str, 
-                                metadata: Dict = None, processing_info: Dict = None) -> bool:
-        """Store processed content in MinIO"""
+    @staticmethod
+    def output_key_for(object_key: str) -> str:
+        """Sibling extract path: same prefix/basename with .txt extension."""
+        p = Path(object_key)
+        parent = str(p.parent).strip('.')
+        return f"{p.stem}.txt" if parent == '' else f"{parent}/{p.stem}.txt"
+
+    @staticmethod
+    def _ascii_meta_value(value: str, max_len: int = 200) -> str:
+        """URL-encode and hard-cap a single S3 user-metadata value."""
+        encoded = quote(str(value or ''), safe='')
+        if len(encoded) > max_len:
+            return encoded[:max_len]
+        return encoded
+
+    @classmethod
+    def _metadata_byte_size(cls, metadata: Dict[str, str]) -> int:
+        return sum(len(str(k)) + len(str(v)) for k, v in metadata.items())
+
+    def store_processed_content(self, content: str, original_object_key: str,
+                                metadata: Dict = None, processing_info: Dict = None,
+                                source_etag: Optional[str] = None) -> bool:
+        """Store processed content in MinIO with S3-safe (small) user metadata.
+
+        MinIO/S3 rejects PutObject when total user metadata exceeds ~2 KiB
+        (MetadataTooLarge). Never embed full Tika metadata in headers.
+        """
         try:
             timestamp = int(time.time())
-            
-            # Derive output key
-            p = Path(original_object_key)
-            stem = p.stem
-            parent = str(p.parent).strip('.')
-            object_key = f"{stem}.txt" if parent == '' else f"{parent}/{stem}.txt"
-            
-            # Prepare metadata
+            object_key = self.output_key_for(original_object_key)
             original_filename = Path(original_object_key).name
+
+            # Minimal headers only — ContentType is a PutObject arg, not Metadata.
             s3_metadata = {
-                'Content-Type': 'text/plain',
                 'processed-by': 'universal-processor',
-                'original-filename': quote(original_filename, safe=''),
+                'original-filename': self._ascii_meta_value(original_filename, 180),
                 'processing-timestamp': str(timestamp),
-                'processing-date': datetime.now().isoformat()
             }
-            
+            if source_etag:
+                # Strip quotes; keep short for idempotent re-skip.
+                s3_metadata['source-etag'] = self._ascii_meta_value(
+                    str(source_etag).strip('"'), 64
+                )
             if processing_info:
-                s3_metadata['processing-method'] = processing_info.get('processing_method', 'unknown')
+                method = str(processing_info.get('processing_method', 'unknown'))[:40]
+                s3_metadata['processing-method'] = method
                 if processing_info.get('ocr_used'):
                     s3_metadata['ocr-used'] = 'true'
-                if processing_info.get('content_type'):
-                    s3_metadata['original-content-type'] = quote(processing_info['content_type'], safe='')
-            
-            if metadata:
-                # Store metadata as JSON (ensure ASCII-only)
-                try:
-                    # S3 user metadata is size-limited; keep it small to avoid failed uploads.
-                    metadata_json = json.dumps(metadata, ensure_ascii=True)
-                    max_len = 1500  # conservative to stay under header limits after quoting
-                    if len(metadata_json) > max_len:
-                        metadata_json = metadata_json[:max_len] + "...(truncated)"
-                    s3_metadata['extracted-metadata'] = quote(metadata_json, safe='')
-                except (TypeError, ValueError, json.JSONEncodeError) as e:
-                    logger.warning(f"⚠️ Could not serialize metadata: {e}")
-            
-            # Upload to MinIO
-            self.s3_client.put_object(
+
+            # Soft budget before send; drop optional keys if somehow oversized.
+            max_meta_bytes = 1800
+            while self._metadata_byte_size(s3_metadata) > max_meta_bytes and len(s3_metadata) > 2:
+                for drop_key in ('ocr-used', 'processing-method', 'original-filename'):
+                    if drop_key in s3_metadata:
+                        s3_metadata.pop(drop_key)
+                        break
+                else:
+                    break
+
+            put_kwargs = dict(
                 Bucket=self.processed_bucket,
                 Key=object_key,
                 Body=content.encode('utf-8'),
-                Metadata=s3_metadata
+                ContentType='text/plain; charset=utf-8',
+                Metadata=s3_metadata,
             )
-            
-            logger.info(f"✅ Stored processed content: {object_key} ({len(content)} chars)")
+
+            try:
+                self.s3_client.put_object(**put_kwargs)
+            except ClientError as e:
+                error_code = e.response.get('Error', {}).get('Code', 'Unknown')
+                if error_code != 'MetadataTooLarge':
+                    raise
+                # Last-resort: absolute-minimal metadata so extract still lands.
+                logger.warning(
+                    "⚠️ MetadataTooLarge for %s; retrying with minimal metadata only",
+                    object_key,
+                )
+                put_kwargs['Metadata'] = {
+                    'processed-by': 'universal-processor',
+                    'processing-timestamp': str(timestamp),
+                }
+                if source_etag:
+                    put_kwargs['Metadata']['source-etag'] = self._ascii_meta_value(
+                        str(source_etag).strip('"'), 64
+                    )
+                self.s3_client.put_object(**put_kwargs)
+
+            logger.info(
+                "✅ Stored processed content: %s (%s chars, meta=%sB)",
+                object_key,
+                len(content),
+                self._metadata_byte_size(put_kwargs['Metadata']),
+            )
             return True
-            
+
         except ClientError as e:
             error_code = e.response.get('Error', {}).get('Code', 'Unknown')
             logger.error(f"❌ Failed to store processed content (S3 error {error_code}): {e}")
@@ -617,32 +661,64 @@ class UniversalMinIOProcessor:
         except Exception as e:
             logger.error(f"❌ Failed to store processed content: {e}")
             return False
-    
+
+    def already_processed(self, object_key: str, source_etag: Optional[str] = None) -> Tuple[bool, str]:
+        """Return (skip?, reason) if sibling .txt exists and optionally matches source etag."""
+        output_key = self.output_key_for(object_key)
+        try:
+            head = self.s3_client.head_object(Bucket=self.processed_bucket, Key=output_key)
+        except ClientError as e:
+            code = e.response.get('Error', {}).get('Code', '')
+            if code in ('404', 'NoSuchKey', 'NotFound'):
+                return False, 'no_extract'
+            # Some gateways use 404 HTTP status without NoSuchKey.
+            if e.response.get('ResponseMetadata', {}).get('HTTPStatusCode') == 404:
+                return False, 'no_extract'
+            logger.warning("⚠️ Error checking extract %s: %s", output_key, e)
+            return False, 'check_error'
+        except Exception as e:
+            logger.warning("⚠️ Error checking if file already processed: %s", e)
+            return False, 'check_error'
+
+        meta = {k.lower(): v for k, v in (head.get('Metadata') or {}).items()}
+        stored_etag = (meta.get('source-etag') or '').strip('"')
+        if source_etag and stored_etag:
+            src = str(source_etag).strip('"')
+            if stored_etag == src:
+                return True, f'sibling_etag_match:{output_key}'
+            # Content changed — reprocess.
+            return False, f'sibling_etag_mismatch:{output_key}'
+        # Extract exists; treat as done (legacy extracts without source-etag).
+        return True, f'sibling_exists:{output_key}'
+
     def process_file_from_minio(self, object_key: str) -> bool:
         """Process a file from MinIO uploads bucket"""
         try:
-            # Skip if processed output already exists
-            p = Path(object_key)
-            parent = str(p.parent).strip('.')
-            output_key = f"{p.stem}.txt" if parent == '' else f"{parent}/{p.stem}.txt"
-            
-            try:
-                self.s3_client.head_object(Bucket=self.processed_bucket, Key=output_key)
-                logger.info(f"⏭️  Skipping, already processed: {output_key}")
-                return True
-            except ClientError:
-                # File doesn't exist, proceed with processing
-                pass
-            except Exception as e:
-                logger.warning(f"⚠️ Error checking if file already processed: {e}")
-                # Continue processing anyway
-            
             filename = Path(object_key).name
-            
+            source_etag = None
+            try:
+                src_head = self.s3_client.head_object(Bucket=self.uploads_bucket, Key=object_key)
+                source_etag = src_head.get('ETag')
+            except ClientError as e:
+                error_code = e.response.get('Error', {}).get('Code', 'Unknown')
+                error_msg = f"Failed to head source object (S3 error {error_code}): {e}"
+                logger.error("❌ %s", error_msg)
+                self._update_status(processing=False, current_file=None, progress=0,
+                                  status='idle', error=error_msg)
+                return False
+
+            skip, reason = self.already_processed(object_key, source_etag=source_etag)
+            if skip:
+                logger.info("⏭️  Skip process reason=%s key=%s", reason, object_key)
+                self._update_status(processing=False, current_file=None, progress=0,
+                                  status='idle', error=None)
+                return True
+            logger.info("🔄 Process reason=%s key=%s", reason, object_key)
+
             # Update status: file detected, downloading
-            self._update_status(processing=True, current_file=filename, progress=5, 
-                              status='downloading from MinIO')
-            
+            self._update_status(processing=True, current_file=filename, progress=5,
+                              status='downloading from MinIO', error=None)
+
             # Download file from uploads bucket
             try:
                 response = self.s3_client.get_object(
@@ -650,6 +726,7 @@ class UniversalMinIOProcessor:
                     Key=object_key
                 )
                 file_content = response['Body'].read()
+                source_etag = source_etag or response.get('ETag')
             except ClientError as e:
                 error_code = e.response.get('Error', {}).get('Code', 'Unknown')
                 error_msg = f"Failed to download file from MinIO (S3 error {error_code}): {str(e)}"
@@ -663,46 +740,47 @@ class UniversalMinIOProcessor:
                 self._update_status(processing=False, current_file=None, progress=0,
                                   status='idle', error=error_msg)
                 return False
-            
+
             # Process file
             result = self.process_file(file_content, filename)
-            
+
             if not result or result['status'] != 'success':
                 logger.error(f"❌ Processing failed for {filename}")
-                self._update_status(processing=False, current_file=None, progress=0, 
+                self._update_status(processing=False, current_file=None, progress=0,
                                   status='idle', error=f"Processing failed: {filename}")
                 return False
-            
+
             # Update status: storing result
-            self._update_status(processing=True, current_file=filename, progress=95, 
-                              status='storing processed content')
-            
-            # Store processed content
+            self._update_status(processing=True, current_file=filename, progress=95,
+                              status='storing processed content', error=None)
+
+            # Store processed content (no bulky Tika metadata in S3 headers)
             success = self.store_processed_content(
                 content=result['text'],
                 original_object_key=object_key,
-                metadata=result.get('metadata', {}),
-                processing_info=result
+                metadata=None,
+                processing_info=result,
+                source_etag=source_etag,
             )
-            
+
             if success:
                 logger.info(f"✅ Successfully processed: {filename}")
                 logger.info(f"📄 Text length: {len(result['text'])} characters")
                 logger.info(f"🔧 Method: {result.get('processing_method', 'unknown')}")
-                
-                # Update status: complete
-                self._update_status(processing=False, current_file=None, progress=100, 
-                                  status='completed')
+
+                # Update status: complete (clear sticky error so UI stops alerting)
+                self._update_status(processing=False, current_file=None, progress=100,
+                                  status='completed', error=None)
                 return True
             else:
                 logger.error(f"❌ Failed to store processed content")
-                self._update_status(processing=False, current_file=None, progress=0, 
+                self._update_status(processing=False, current_file=None, progress=0,
                                   status='idle', error=f"Failed to store: {filename}")
                 return False
-                
+
         except Exception as e:
             logger.error(f"❌ Error processing file from MinIO: {e}")
-            self._update_status(processing=False, current_file=None, progress=0, 
+            self._update_status(processing=False, current_file=None, progress=0,
                               status='idle', error=str(e))
             return False
     

@@ -39,7 +39,6 @@ required_files=(
   "docker-compose.yml"
   "env.example"
   "lifeforge.sh"
-  "tu-vm.sh"
   "nginx/conf.d/default.conf"
 )
 for f in "${required_files[@]}"; do
@@ -66,8 +65,6 @@ compose_cmd config --quiet || die "docker compose config failed"
 
 echo "[check-config] bash -n lifeforge.sh"
 bash -n lifeforge.sh || die "lifeforge.sh syntax error"
-echo "[check-config] bash -n tu-vm.sh"
-bash -n tu-vm.sh || die "tu-vm.sh syntax error"
 
 while IFS= read -r script_file; do
   bash -n "$script_file" || die "syntax error in $script_file"

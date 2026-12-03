@@ -24,11 +24,14 @@ compose_cmd() {
 
 echo "[smoke] Phase A — compose + shell syntax"
 compose_cmd config --quiet
+compose_cmd --profile personal-os config --quiet
 bash -n lifeforge.sh
-bash -n tu-vm.sh
+bash -n personal-os/ntfy-entrypoint.sh
 while IFS= read -r script_file; do
   bash -n "$script_file"
 done < <(find scripts -maxdepth 1 -name '*.sh' -type f 2>/dev/null | sort)
+python3 -m py_compile mcp-gateway/app.py mcp-gateway/personal_os.py helper/uploader.py langgraph-supervisor/app.py
+python3 scripts/validate_status_full_contract.py
 
 echo "[smoke] Phase B — check-config (non-strict)"
 "$ROOT_DIR/scripts/check-config.sh"
@@ -49,6 +52,17 @@ if [[ "$LIVE" -eq 1 ]]; then
     exit 1
   fi
   echo "[smoke] /status/full -> 200"
+  code_today="$(curl -fsSk -o /dev/null -w '%{http_code}' -H "Host: tu.lan" "https://127.0.0.1/status/today" || echo 000)"
+  if [[ "$code_today" != "200" ]]; then
+    echo "[smoke] ERROR: /status/today -> $code_today"
+    exit 1
+  fi
+  echo "[smoke] /status/today -> 200"
+  # Personal OS vhosts (may be 502 if profile not started — warn only)
+  for host in tasks.tu.lan ntfy.tu.lan; do
+    c="$(curl -sk -o /dev/null -w '%{http_code}' -H "Host: $host" "https://127.0.0.1/" || echo 000)"
+    echo "[smoke] $host -> $c"
+  done
 fi
 
 echo "[smoke] OK"

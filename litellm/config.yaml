@@ -1,0 +1,19 @@
+# LiteLLM proxy: one LLM gateway for Open WebUI, n8n, MCP gateway / agents.
+# Clients use http://litellm:4000/v1 (OpenAI-compatible) with a LiteLLM virtual key
+# (one key per consumer -> per-consumer spend, budgets and rate limits).
+# Provider keys live only here (via .env), never in the consumers.
+
+model_list:
+  # Pass through every OpenAI model (gpt-*, o*, embeddings) with the shared key.
+  - model_name: "*"
+    litellm_params:
+      model: "openai/*"
+      api_key: os.environ/OPENAI_API_KEY
+
+litellm_settings:
+  drop_params: true   # silently drop params a provider doesn't support
+  telemetry: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

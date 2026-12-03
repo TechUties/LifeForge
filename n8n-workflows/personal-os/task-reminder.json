@@ -1,0 +1,71 @@
+{
+  "name": "Personal OS — Task Reminder",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 60 }]
+        }
+      },
+      "id": "Schedule_Hourly",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.VIKUNJA_INTERNAL_URL || 'http://vikunja:3456'}}/api/v1/tasks/all",
+        "options": { "timeout": 15000 }
+      },
+      "id": "Http_Tasks",
+      "name": "Fetch Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const tasks = Array.isArray($json) ? $json : [];\nconst now = Date.now();\nconst overdue = tasks.filter(t => {\n  if (!t || t.done) return false;\n  const d = t.due_date || t.dueDate;\n  if (!d) return false;\n  return new Date(d).getTime() <= now;\n}).slice(0, 5);\nif (!overdue.length) return [];\nreturn overdue.map(t => ({ json: { title: t.title, id: t.id, due: t.due_date || t.dueDate } }));"
+      },
+      "id": "Code_Filter",
+      "name": "Overdue Only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{($env.NTFY_INTERNAL_URL || 'http://ntfy:80') + '/' + ($env.NTFY_DEFAULT_TOPIC || 'tu-personal')}}",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "text/plain",
+        "body": "=Reminder: {{$json.title}}",
+        "options": {
+          "timeout": 10000,
+          "headerParameters": {
+            "parameters": [
+              { "name": "Title", "value": "Task due" },
+              { "name": "Priority", "value": "4" },
+              { "name": "Tags", "value": "alarm_clock" }
+            ]
+          }
+        }
+      },
+      "id": "Http_Ntfy",
+      "name": "Push Reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 300]
+    }
+  ],
+  "connections": {
+    "Every hour": { "main": [[{ "node": "Fetch Tasks", "type": "main", "index": 0 }]] },
+    "Fetch Tasks": { "main": [[{ "node": "Overdue Only", "type": "main", "index": 0 }]] },
+    "Overdue Only": { "main": [[{ "node": "Push Reminder", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "tags": [{ "name": "personal-os" }]
+}

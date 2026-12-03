@@ -1,0 +1,42 @@
+# LifeForge workshop (safe space) — separate project, no host docker.sock.
+# Start: ./lifeforge.sh workshop-up
+# Stop:  ./lifeforge.sh workshop-down
+#
+# Isolation:
+# - Own bridge network (not ai_network)
+# - No published ports
+# - No docker.sock / privileged
+# - CPU/memory caps
+# Agent may propose Dockerfiles under /workspace/proposals; apply is HITL via CLI.
+
+name: lifeforge-workshop
+
+services:
+  workshop_sandbox:
+    build: .
+    container_name: workshop_sandbox
+    restart: unless-stopped
+    working_dir: /workspace
+    volumes:
+      - workshop_data:/workspace
+    networks:
+      - workshop_net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+    # Intentional: no dns override to Pi-hole here — workshop is isolated from stack DNS.
+    # Outbound pulls/builds are operator-driven from the host CLI, not from this container.
+
+volumes:
+  workshop_data:
+
+networks:
+  workshop_net:
+    driver: bridge
+    internal: true

@@ -7,7 +7,9 @@
     "langgraph_supervisor": "https://oweb.tu.lan/api/langgraph/",
     "n8n": "https://n8n.tu.lan",
     "affine": "https://affine.tu.lan",
-    "pihole": "https://pihole.tu.lan"
+    "pihole": "https://pihole.tu.lan",
+    "vikunja": "https://tasks.tu.lan",
+    "ntfy": "https://ntfy.tu.lan"
   },
   "postgres": true,
   "redis": true,
@@ -15,8 +17,23 @@
   "ollama": false,
   "tika": false,
   "minio": false,
+  "vikunja": false,
+  "ntfy": false,
+  "personal": {
+    "ok": false,
+    "due_count": 0,
+    "notify_ok": false,
+    "topic": "tu-personal"
+  },
   "memory_mb": { "total": 8192, "used": 4096, "free": 4096 },
   "disk_mb": { "total": 100000, "used": 50000, "free": 50000 },
   "cpu_cores": 4,
-  "load_avg": { "1m": 0.1, "5m": 0.2, "15m": 0.15 }
+  "load_avg": { "1m": 0.1, "5m": 0.2, "15m": 0.15 },
+  "knowledge": {
+    "ok": true,
+    "path": "kb-public/general-knowledge/",
+    "doc_count": 3,
+    "object_count": 6,
+    "minio_up": true
+  }
 }

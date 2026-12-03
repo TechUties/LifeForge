@@ -38,6 +38,26 @@ n8n_data/
 pihole_data/
 pihole_dnsmasq/
 wireguard_config/
+# Provider VPN secrets (Proton WireGuard / custom configs) — never commit
+vpn/**
+!vpn/.gitkeep
+!vpn/README.md
+!vpn/configs/
+!vpn/configs/.gitkeep
+!vpn/configs/README.md
+!vpn/configs/pool/
+!vpn/configs/pool/.gitkeep
+!vpn/configs/active/
+!vpn/configs/active/.gitkeep
+# Still ignore real confs, state, and derived Gluetun env
+vpn/configs/pool/**
+!vpn/configs/pool/.gitkeep
+vpn/configs/active/**
+!vpn/configs/active/.gitkeep
+vpn/configs/state.json
+vpn/configs/gluetun.env
+vpn/configs/*.env
+vpn/configs/*.conf
 
 ##############################
 # Backups and archives
@@ -119,6 +139,7 @@ venv.bak/
 nginx/ssl/
 nginx/logs/**
 nginx/dynamic/**
+!nginx/dynamic/published-apps.conf
 nginx/conf.d/*.backup.*
 nginx/conf.d/*.backup
 
