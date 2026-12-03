@@ -1,0 +1,42 @@
+# LifeForge Personal OS — connector catalog v0 (declarative)
+# Enable connectors via env + playbooks under docs/playbooks/.
+version: "0"
+connectors:
+  - id: vikunja
+    kind: tasks
+    status: bundled
+    profile: personal-os
+    public_url: https://tasks.tu.lan/
+    mcp_tools: [tasks_list, tasks_create, tasks_complete, tasks_due, tasks_delete]
+    env: [VIKUNJA_USERNAME, VIKUNJA_PASSWORD, VIKUNJA_TOKEN, VIKUNJA_JWT_SECRET]
+    playbook: docs/playbooks/personal-os.md
+
+  - id: ntfy
+    kind: notify
+    status: bundled
+    profile: personal-os
+    public_url: https://ntfy.tu.lan/
+    default_topic: tu-personal
+    mcp_tools: [notify_publish, notify_status]
+    env: [NTFY_TOKEN, NTFY_PASSWORD, NTFY_DEFAULT_TOPIC]
+    playbook: docs/playbooks/personal-os.md
+
+  - id: craft-mcp
+    kind: notes
+    status: planned
+    description: Optional Craft notes MCP — enable when a Craft API token is available.
+    mcp_allowlist_hint: craft
+    playbook: docs/playbooks/craft-mcp.md
+
+  - id: telegram-to-task
+    kind: ingress
+    status: stub
+    description: Telegram (or generic webhook) → Vikunja task via n8n.
+    seed_workflow: n8n-workflows/personal-os/ingress-webhook-to-task.json
+    playbook: docs/playbooks/telegram-or-mail-to-task.md
+
+  - id: mail-to-task
+    kind: ingress
+    status: planned
+    description: IMAP/mail trigger → Vikunja task (configure credentials in n8n).
+    playbook: docs/playbooks/telegram-or-mail-to-task.md

@@ -35,3 +35,32 @@ Quick anchors for links from the landing dashboard:
 1. Ensure tier 1 is up and optional Tier-2 MCP images are built if you use them.
 2. `./lifeforge.sh chain-smoke` exercises Open WebUI → MCP → n8n where configured.
 3. `./scripts/helper-contract-check.sh` when `helper_index` is running validates helper JSON and unauthenticated control **401** behavior.
+
+<a id="playbook-personal-os"></a>
+
+## Personal OS (tasks + notify)
+
+1. See [personal-os.md](./personal-os.md) — start profile `personal-os`, register Vikunja, subscribe ntfy on your phone.
+2. Connector catalog: `docs/connectors/catalog.v0.yaml`.
+3. Optional ingress: [telegram-or-mail-to-task.md](./telegram-or-mail-to-task.md); Craft notes MCP: [craft-mcp.md](./craft-mcp.md).
+
+<a id="playbook-personal-assistant"></a>
+
+## Personal assistant (SSO + landing shell)
+
+1. See [personal-assistant.md](./personal-assistant.md) — `./lifeforge.sh start-personal-assistant`, Pocket ID at `auth.lf.lan`, wire OWeb (and optional Vikunja) OIDC, landing chat + artifacts.
+2. Workshop sandbox: `./lifeforge.sh workshop-up` (HITL builds; no host docker.sock).
+
+<a id="playbook-exit-node"></a>
+
+## Tailscale exit node + provider VPN (VPN + DNS)
+
+1. See [lifeforge-exit-node.md](./lifeforge-exit-node.md) — Gluetun/Proton credentials in `.env`, `./lifeforge.sh start-provider-vpn`, advertise exit node, approve in admin console, Pi-hole DNS.
+2. Path: Device → Tailscale → LifeForge → provider VPN → Internet (host-wide Gluetun). Encrypted + provider egress IP + filtered DNS — not Tor anonymity.
+
+<a id="playbook-exit-node"></a>
+
+## Tailscale exit node + provider VPN
+
+1. [lifeforge-exit-node.md](./lifeforge-exit-node.md) — Gluetun/Proton + Tailscale exit node + Pi-hole DNS + kill-switch.
+2. `.env`: `VPN_*` / `WIREGUARD_*` (never commit). Then `./lifeforge.sh start-provider-vpn` and `./lifeforge.sh enable-exit-node`.

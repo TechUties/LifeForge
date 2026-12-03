@@ -90,28 +90,30 @@ nebulity.techuties.com/b2r8zn6/
 
 | Service | Container | Port (internal) | Purpose |
 |---------|-----------|-----------------|---------|
-| [PostgreSQL](https://www.postgresql.org/) | `ai_postgres` | 5432 | Primary database for Open WebUI, n8n, and platform data |
-| [Redis](https://redis.io/) | `ai_redis` | 6379 | Cache layer for Open WebUI sessions and config |
-| [Qdrant](https://qdrant.tech/documentation/) | `ai_qdrant` | 6333 | Vector database for RAG embeddings |
-| [Open WebUI](https://docs.openwebui.com/) | `ai_openwebui` | 8080 | AI chat interface with RAG, model profiles, tool integration |
-| [Apache Tika](https://tika.apache.org/) | `ai_tika` | 9998 | Document processing with OCR support (Open WebUI content extraction) |
-| [MinIO](https://min.io/docs/minio/linux/index.html) | `ai_minio` | 9000, 9001 | S3-compatible object storage (uploads + document pipeline) |
+| [PostgreSQL](https://www.postgresql.org/) | `postgres` | 5432 | Primary database for Open WebUI, n8n, and platform data |
+| [Redis](https://redis.io/) | `redis` | 6379 | Cache layer for Open WebUI sessions and config |
+| [Qdrant](https://qdrant.tech/documentation/) | `qdrant` | 6333 | Vector database for RAG embeddings |
+| [Open WebUI](https://docs.openwebui.com/) | `openwebui` | 8080 | AI chat interface with RAG, model profiles, tool integration |
+| [Apache Tika](https://tika.apache.org/) | `tika` | 9998 | Document processing with OCR support (Open WebUI content extraction) |
+| [MinIO](https://min.io/docs/minio/linux/index.html) | `minio` | 9000, 9001 | S3-compatible object storage (uploads + document pipeline) |
 | Tika-MinIO Processor | `tika_minio_processor` | — | Automated document extraction pipeline |
-| [Nginx](https://nginx.org/) | `ai_nginx` | 80, 443 | Reverse proxy, TLS termination, rate limiting |
-| [Pi-hole](https://pi-hole.net/) | `ai_pihole` | 53, 80 | DNS ad-blocking and network security |
-| Helper API | `ai_helper_index` | 9001 | Landing page, dashboard status, service controls (Flask; proxied only via Nginx) |
+| [Nginx](https://nginx.org/) | `nginx` | 80, 443 | Reverse proxy, TLS termination, rate limiting |
+| [Pi-hole](https://pi-hole.net/) | `pihole` | 53, 80 | DNS ad-blocking and network security |
+| Helper API | `helper_index` | 9001 | Landing page, dashboard status, service controls (Flask; proxied only via Nginx) |
+| [LiteLLM](https://docs.litellm.ai/) | `litellm` | 4000 | Central OpenAI-compatible LLM gateway: one provider key, per-consumer virtual keys, spend tracking |
+| [MCP Gateway](#mcp-gateway) | `mcp_gateway` | 9002 | Tool layer (`kb_*`, n8n, AFFiNE) for Open WebUI, n8n and agents |
+| [LangGraph Supervisor](#langgraph-supervisor) | `langgraph_supervisor` | 9010 | Execution verification required by the MCP gateway |
 
 ### Tier 2: On-Demand (Start via Dashboard)
 
 | Service | Container | Port (internal) | Purpose |
 |---------|-----------|-----------------|---------|
-| [Ollama](https://ollama.com/) | `ai_ollama` | 11434 | Local LLM inference engine |
-| [n8n](https://docs.n8n.io/) | `ai_n8n` | 5678 | Workflow automation with PostgreSQL backend |
-| [AFFiNE](https://affine.pro/) | `ai_affine` | 3010 | Collaborative knowledge workspace |
-| [MCP Gateway](#mcp-gateway) | `ai_mcp_gateway` | 9002 | Tool router for LLM-to-service communication |
-| [n8n-mcp](https://github.com/czlonkowski/n8n-mcp) | `ai_n8n_mcp` | 3000 | Enriched n8n node/template intelligence sidecar (internal only) |
-| [LangGraph Supervisor](#langgraph-supervisor) | `ai_langgraph_supervisor` | 9010 | Write operation verification and audit |
-| [Browserless Chromium](https://github.com/browserless/browserless) | `ai_browserless` | 3000 | Optional headless browser for Open WebUI web search when using Playwright |
+| [Ollama](https://ollama.com/) | `ollama` | 11434 | Local LLM inference engine |
+| [Open Terminal](https://github.com/open-webui/open-terminal) | `open_terminal` | 8000 | Sandboxed shell / code execution for Open WebUI (API-key protected) |
+| [n8n](https://docs.n8n.io/) | `n8n` | 5678 | Workflow automation with PostgreSQL backend |
+| [AFFiNE](https://affine.pro/) | `affine` | 3010 | Collaborative knowledge workspace |
+| [n8n-mcp](https://github.com/czlonkowski/n8n-mcp) | `n8n_mcp` | 3000 | Enriched n8n node/template intelligence sidecar (internal only) |
+| [Browserless Chromium](https://github.com/browserless/browserless) | `browserless` | 3000 | Optional headless browser for Open WebUI web search when using Playwright |
 | MCP tool images (`mcp-tools/*`) | `mcp_playwright`, `mcp_filesystem`, `mcp_fetch`, `mcp_memory` | (varies) | Optional [Model Context Protocol](https://modelcontextprotocol.io/) stdio servers for local tooling; start from the dashboard when needed |
 
 ### Service Dependencies
@@ -172,8 +174,8 @@ The MCP Gateway (`mcp-gateway/`) is a FastAPI application that acts as a secure 
 |----------|----------|---------|
 | `MCP_GATEWAY_TOKEN` | Yes | Bearer token for all API requests |
 | `N8N_API_KEY` | Yes | n8n API authentication |
-| `N8N_INTERNAL_URL` | Yes | n8n container URL (default: `http://ai_n8n:5678`) |
-| `N8N_MCP_SERVER_URL` | No | Internal n8n-mcp endpoint (default: `http://ai_n8n_mcp:3000/mcp`) |
+| `N8N_INTERNAL_URL` | Yes | n8n container URL (default: `http://n8n:5678`) |
+| `N8N_MCP_SERVER_URL` | No | Internal n8n-mcp endpoint (default: `http://n8n_mcp:3000/mcp`) |
 | `N8N_MCP_SERVER_TOKEN` | No | Bearer token for n8n-mcp HTTP mode |
 | `MCP_PROOF_SIGNING_KEY` | Yes | HMAC key for proof-of-execution signatures |
 | `KB_MINIO_ACCESS_KEY` | If KB enabled | MinIO access for knowledge base |
@@ -218,9 +220,8 @@ These are the checks that span **Open WebUI → Nginx → MCP Gateway → LangGr
 - Docker volume and network prefix `tu-vm_*` when the Compose project name is `tu-vm`
 - Environment variables `TU_VM_*`
 - Log and status files `tu-vm.log` and `/tmp/tu-vm-*`
-- Default DNS suffix `tu.lan` in this revision (`DOMAIN` in `env.example`)
+- DNS suffix `tu.lan` stays as an alias of `lf.lan` (`DOMAIN` / `DOMAIN_ALIASES` in `env.example`)
 - `./tu-vm.sh` forwards to `./lifeforge.sh`
-
 
 ### Smoke test (edge path)
 
@@ -256,8 +257,7 @@ The **Workflow Operator** is an Open WebUI model profile that enables LLMs to au
 .
 ├── docker-compose.yml          # Service orchestration (all services)
 ├── env.example                 # Environment template (copy to .env)
-├── lifeforge.sh                # Main control script
-├── tu-vm.sh                    # Compatibility wrapper (forwards to lifeforge.sh)
+├── lifeforge.sh                 # Main control script (+ tu-vm.sh compat wrapper)
 ├── README.md                   # This documentation
 │
 ├── mcp-gateway/                # MCP Gateway service
@@ -381,9 +381,9 @@ sudo reboot
 git clone https://github.com/TechUties/LifeForge.git
 cd LifeForge
 ./lifeforge.sh quickstart
+```
 
 A fresh clone directory is named `LifeForge`, so Docker Compose uses that directory as the project name. This host's checkout stays `/home/srv/tu-vm`, and existing volumes stay `tu-vm_*`. Do not rename those volumes.
-```
 
 This one command automatically:
 - Creates `.env` from `env.example` (if missing)
@@ -520,7 +520,16 @@ Docker images for critical services are pinned to SHA256 digests in `docker-comp
 
 ## Document Processing
 
-### Apache Tika Pipeline (Default)
+### Shared general knowledge (canonical)
+
+Put shared docs in MinIO **`kb-public/general-knowledge/`** (private: `kb-private/general-knowledge/`).
+
+- **Tika processor** watches `kb-public` (also `tika-pipe`, `n8n-workflows`) and writes sibling `.txt` extracts.
+- **MCP Gateway** `kb_*` tools read/search `kb-public` (and authenticated `kb-private`).
+- **`scripts/sync-openwebui-minio.sh`** mirrors `general-knowledge/` into Open WebUI uploads and `mcp_shared` for RAG attach / MCP filesystem (`/shared/general-knowledge/`).
+- **Open WebUI RAG** still uses Qdrant + local sentence-transformers embeddings (Ollama not required for ingest). Attach a Knowledge collection in the UI (existing example: “Workflow Operator Context”) or enable MCP tools for live MinIO search.
+
+### Apache Tika Pipeline (chat uploads)
 
 Upload files to MinIO bucket `tika-pipe` and they are automatically processed:
 
@@ -530,7 +539,7 @@ Upload files to MinIO bucket `tika-pipe` and they are automatically processed:
 
 ### Open WebUI Integration
 
-Files uploaded to Open WebUI are synced to MinIO via `scripts/sync-openwebui-minio.sh`, processed by Tika, and the `.txt` output is synced back.
+Files uploaded to Open WebUI are synced to MinIO via `scripts/sync-openwebui-minio.sh`, processed by Tika, and the `.txt` output is synced back. The same script keeps `kb-public/general-knowledge/` mirrored for chats and agents.
 
 **Web search and Playwright:** The stock Open WebUI image does not ship Playwright browser binaries. Default stack uses `WEB_LOADER_ENGINE=safe_web` (HTTP fetch). For JavaScript-heavy pages, start the optional Tier 2 service **`browserless`** (`./lifeforge.sh start-service browserless`), set `BROWSERLESS_TOKEN` and `PLAYWRIGHT_WS_URL=ws://browserless:3000/chromium/playwright?token=...` plus `WEB_LOADER_ENGINE=playwright` in `.env`, recreate `open-webui`, and align **Admin → Settings → Web search** (saved settings override env until changed). You can instead use a hosted Browserless URL (`wss://…/chromium/playwright?token=…`) without running the local service.
 
@@ -559,7 +568,7 @@ All secrets are managed through `.env` (gitignored). Running `./lifeforge.sh set
 |------|--------|
 | `N8N_API_KEY` | Create in n8n UI, paste into `.env` |
 | `AFFINE_API_TOKEN` | Create in AFFiNE UI, paste into `.env` |
-| `CONTROL_TOKEN` | Auto-generated, paste into dashboard for service control |
+| `CONTROL_TOKEN` | Auto-generated; paste into dashboard for control + allowlist self-enroll. First IP (if you cannot open the dashboard): `./lifeforge.sh whitelist-add <ip>` |
 | MinIO root password | Auto-generated, but change if exposed to network |
 | Pi-hole password | Auto-generated, access via `https://pihole.tu.lan` |
 
@@ -634,9 +643,9 @@ docker compose config   # Validate compose file
 
 ### MCP Gateway Issues
 ```bash
-docker logs ai_mcp_gateway --tail 50
+docker logs mcp_gateway --tail 50
 # Check node types loaded:
-docker exec ai_mcp_gateway curl -s http://localhost:9002/health
+docker exec mcp_gateway curl -s http://localhost:9002/health
 # Reload node types after n8n update:
 ./scripts/extract-n8n-node-types.sh
 ```
@@ -644,10 +653,10 @@ docker exec ai_mcp_gateway curl -s http://localhost:9002/health
 ### Workflow Operator Not Working
 ```bash
 # Check model exists in Open WebUI database:
-docker exec ai_postgres psql -U ai_admin -d ai_platform -c "SELECT id, base_model_id FROM model WHERE id = 'workflow-operator';"
+docker exec postgres psql -U ai_admin -d ai_platform -c "SELECT id, base_model_id FROM model WHERE id = 'workflow-operator';"
 
 # Check tool connectivity:
-docker exec ai_mcp_gateway curl -s http://localhost:9002/openapi-tools.json | python3 -c "import json,sys; print(len(json.loads(sys.stdin.read())['paths']), 'tools')"
+docker exec mcp_gateway curl -s http://localhost:9002/openapi-tools.json | python3 -c "import json,sys; print(len(json.loads(sys.stdin.read())['paths']), 'tools')"
 ```
 
 ### Open WebUI STT Error
@@ -666,7 +675,7 @@ docker exec ai_mcp_gateway curl -s http://localhost:9002/openapi-tools.json | py
 ### RAG Embeddings Not Working
 ```bash
 # Verify RAG config hasn't drifted back to Ollama:
-docker exec ai_postgres psql -U ai_admin -d ai_platform -c "SELECT key, value FROM config WHERE key = 'rag';" | head -5
+docker exec postgres psql -U ai_admin -d ai_platform -c "SELECT key, value FROM config WHERE key = 'rag';" | head -5
 ```
 
 ## Production Notes
