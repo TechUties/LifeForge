@@ -4,7 +4,7 @@
 
 # LifeForge
 
-LifeForge, by TechUties, is a personal assistant you run yourself: it can hold a conversation, keep a memory, and reach you.
+LifeForge, by TechUties, is a personal system you run yourself. Lar, its assistant, can hold a conversation, keep a memory, and reach you.
 
 Built by TechUties and its contributors, LifeForge turns a single machine into a professional-grade AI automation stack: private LLM chat, autonomous n8n workflow engineering, document intelligence, and secure service orchestration - all under your control.
 
