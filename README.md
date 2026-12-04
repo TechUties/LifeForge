@@ -1,4 +1,10 @@
-# LifeForge by TechUties - Private AI Automation Platform
+<p align="center">
+  <img src="assets/lifeforge-mark.png" width="128" height="128" alt="LifeForge" />
+</p>
+
+# LifeForge
+
+LifeForge, by TechUties, is a personal assistant you run yourself: it can hold a conversation, keep a memory, and reach you.
 
 Built by TechUties and its contributors, LifeForge turns a single machine into a professional-grade AI automation stack: private LLM chat, autonomous n8n workflow engineering, document intelligence, and secure service orchestration - all under your control.
 
