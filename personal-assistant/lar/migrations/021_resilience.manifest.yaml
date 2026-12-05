@@ -1,0 +1,22 @@
+id: "021_resilience"
+version: 1
+domain: ops
+kind: sql
+depends_on:
+  - "001_bus"
+  - "006_sched"
+  - "007_trust"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.scheduler_checkpoints WHERE ns IS NULL"
+    - "SELECT id FROM lar.handoff_notes WHERE ns IS NULL"
+invariants:
+  - "scheduler_checkpoints_ns_rls"
+  - "handoff_notes_ns_rls"
+emits: true

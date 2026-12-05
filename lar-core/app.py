@@ -122,9 +122,20 @@ def create_app(
             thread.start()
             app.state.relay = thread
         scheduler_task = _scheduler_task(app)
+        if os.environ.get("LAR_SCHEDULER_DISABLE") != "1":
+            from ritual import boot
+
+            boot()
         try:
             yield
         finally:
+            if os.environ.get("LAR_SCHEDULER_DISABLE") != "1":
+                from ritual import shutdown
+
+                try:
+                    shutdown(reason="SIGTERM")
+                except Exception:
+                    pass
             await _stop_scheduler(app, scheduler_task)
 
     app = FastAPI(lifespan=lifespan)

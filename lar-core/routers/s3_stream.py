@@ -115,6 +115,11 @@ def list_cards(request: Request, state: str | None = None) -> dict[str, Any]:
 @router.post("/lar/v1/turns")
 def post_turn(body: TurnBody, request: Request) -> dict[str, Any]:
     principal = _principal(request)
+    from ritual import hold_turn
+
+    held = hold_turn(str(principal["ns"]), body.text)
+    if held is not None:
+        return held
     ns = str(principal["ns"])
     payload = principal.get("payload") or {}
     token = {"iss": payload.get("iss"), "sub": payload.get("sub"), "jti": payload.get("jti")}

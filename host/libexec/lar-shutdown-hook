@@ -1,0 +1,30 @@
+#!/bin/bash
+# L-S12.1 parked install. Copy this file to /usr/local/libexec/lar/lar-shutdown-hook
+# and enable lar-shutdown.service by hand. This slice does not install or enable it.
+# A real host shutdown is L-S12.1, not a completion blocker.
+set -euo pipefail
+
+URL="${LAR_CORE_SHUTDOWN_URL:-http://172.20.0.40:8000/lar/v1/ops/shutdown}"
+TOKEN_FILE="${LAR_SHUTDOWN_IDENTITY_FILE:-/run/secrets/lar_shutdown_identity}"
+NS="${LAR_SHUTDOWN_NS:-}"
+
+if [[ -z "${LAR_SHUTDOWN_IDENTITY:-}" && -r "$TOKEN_FILE" ]]; then
+  LAR_SHUTDOWN_IDENTITY="$(tr -d '\n' < "$TOKEN_FILE")"
+fi
+
+if [[ -z "${LAR_SHUTDOWN_IDENTITY:-}" || -z "$NS" ]]; then
+  echo "lar-shutdown-hook: identity not configured; the in-container SIGTERM ritual still runs" >&2
+  exit 0
+fi
+
+if ! command -v curl >/dev/null 2>&1; then
+  echo "lar-shutdown-hook: curl is missing" >&2
+  exit 1
+fi
+
+curl -fsS -m 80 -X POST "$URL" \
+  -H "X-Lar-Identity: ${LAR_SHUTDOWN_IDENTITY}" \
+  -H "Content-Type: application/json" \
+  -H "X-Lar-NS: ${NS}" \
+  -d '{"reason":"host_shutdown"}' \
+  >/dev/null

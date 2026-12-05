@@ -160,6 +160,10 @@ class Scheduler:
             await pause(self.tick_s)
 
     def tick(self, now: datetime | None = None) -> list[dict[str, Any]]:
+        from ritual import leases_open
+
+        if not leases_open():
+            return []
         moment = _aware(now or self.now())
         fired = []
         for trigger in self.triggers:
