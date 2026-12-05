@@ -1,0 +1,22 @@
+id: "017_sources"
+version: 1
+domain: registry
+kind: sql
+depends_on:
+  - "001_bus"
+  - "001a_secrets"
+  - "016_classification"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.source_onboarding WHERE ns IS NULL"
+invariants:
+  - "source_onboarding_ns_rls"
+  - "clearance_ceiling"
+  - "credential_only_when_stored"
+emits: true

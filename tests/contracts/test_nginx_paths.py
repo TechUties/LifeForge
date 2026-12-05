@@ -11,6 +11,7 @@ _DECORATOR = re.compile(r"@(?:app|router)\.(?:get|post|put|delete|patch)\(\s*[\"
 # Wave-0 stub: only routers for slices merged on this branch may exist; others stay absent.
 MOUNTED_SECTION_ROUTERS = {
     "s11_namespaces.py": ROOT / "lar-core/namespaces.py",
+    "s11_onboard.py": ROOT / "lar-core/routers/s11_onboard.py",
     "s3_stream.py": ROOT / "lar-core/routers/s3_stream.py",
     "s4_memory.py": ROOT / "lar-core/routers/s4_memory.py",
 }
