@@ -300,7 +300,7 @@ services:
     container_name: tika
     restart: unless-stopped
     environment:
-      - JAVA_TOOL_OPTIONS=-Xms512m -Xmx1536m  # More headroom for large OCR-heavy files
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m  # Heap fits §10.3c 384M cgroup (EGR.1 s8.yml)
     # Newer apache/tika images parse --config as JSON; legacy tika-config/tika-config.xml
     # is kept in-repo but not mounted until converted. Defaults are fine for RAG ingest.
     networks:
