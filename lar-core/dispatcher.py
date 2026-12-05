@@ -264,6 +264,16 @@ def join_branches(
     return {"done": done, "cancelled": cancelled}
 
 
+def _start_pool(ns: str, run_id: str, branches: list[dict[str, Any]], deadline_s: float) -> dict[str, Any]:
+    """Parallel sub-agents ask the shedding policy. A shed pool is held, not cancelled."""
+    from loadshed import allowed, hold
+
+    if branches and not allowed("parallel_subagents"):
+        hold(ns, "parallel_subagents", run_id)
+        return {"done": [], "cancelled": [], "held": True}
+    return join_branches(branches, deadline_s=deadline_s)
+
+
 def dispatch_turn(
     ns: str,
     act: dict[str, Any] | None,
@@ -339,16 +349,21 @@ def dispatch_turn(
         caller = llm if llm is not None else _llm
         quick_used = None
         if route["quick"] == "lar-fast" and route["clearance"] == "cloud_ok":
-            quick_used = "lar-fast"
-            caller(ns, "turn-quick", "lar-fast", None, spans)
-            _mark_streaming(board, ns, run["run_id"])
+            from loadshed import allowed, hold
+
+            if allowed("speculative_quick_lane"):
+                quick_used = "lar-fast"
+                caller(ns, "turn-quick", "lar-fast", None, spans)
+                _mark_streaming(board, ns, run["run_id"])
+            else:
+                hold(ns, "speculative_quick_lane", run["run_id"])
         elif route["quick"] is not None:
             quick_used = None
         before_main = _now(clock)
         caller(ns, "turn", route["route"], None, spans)
         if (_now(clock) - before_main).total_seconds() >= PROGRESS_EVERY_S:
             _mark_streaming(board, ns, run["run_id"])
-        joined = join_branches(branches or [], deadline_s=deadline_s)
+        joined = _start_pool(ns, run["run_id"], branches or [], deadline_s)
         for branch in joined["cancelled"]:
             _cancel_branch(board, ns, run, branch, publish=publish, clock=clock)
         for branch in joined["done"]:

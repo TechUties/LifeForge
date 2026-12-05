@@ -83,6 +83,36 @@ async def _stop_health(app: FastAPI, task: asyncio.Task[None] | None) -> None:
         return
 
 
+def _loadshed_task(app: FastAPI) -> asyncio.Task[None] | None:
+    """Same switch as the scheduler. Tests leave the 15 s evaluator off."""
+    if os.environ.get("LAR_SCHEDULER_DISABLE") == "1":
+        return None
+    running = getattr(app.state, "loadshed_task", None)
+    if running is not None and not running.done():
+        return running
+    from loadshed import current
+
+    shed = current()
+    task = asyncio.create_task(shed.serve(), name="lar-loadshed")
+    app.state.loadshed = shed
+    app.state.loadshed_task = task
+    return task
+
+
+async def _stop_loadshed(app: FastAPI, task: asyncio.Task[None] | None) -> None:
+    if task is None:
+        return
+    shed = getattr(app.state, "loadshed", None)
+    if shed is not None:
+        shed.stop()
+    if not task.done():
+        task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        return
+
+
 def _scheduler_task(app: FastAPI) -> asyncio.Task[None] | None:
     """One loop per app. Stage modules are callables and are not a start path.
 
@@ -137,6 +167,9 @@ def create_app(
     from ritual import reset
 
     reset()
+    from loadshed import reset as reset_loadshed
+
+    reset_loadshed()
     loaded = registry or load_stages()
     install(loaded)
     identity = verifier or _build_verifier(bindings, redis, conn_factory)
@@ -156,6 +189,7 @@ def create_app(
             app.state.relay = thread
         scheduler_task = _scheduler_task(app)
         health_task = _health_task(app)
+        loadshed_task = _loadshed_task(app)
         if os.environ.get("LAR_SCHEDULER_DISABLE") != "1":
             from ritual import boot
 
@@ -175,6 +209,7 @@ def create_app(
                     pass
             await _stop_scheduler(app, scheduler_task)
             await _stop_health(app, health_task)
+            await _stop_loadshed(app, loadshed_task)
 
     app = FastAPI(lifespan=lifespan)
     app.state.registry = loaded

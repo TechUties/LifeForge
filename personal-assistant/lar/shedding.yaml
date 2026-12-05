@@ -1,0 +1,16 @@
+# Owner-edited by pull request. Lar may propose a change; it never applies one.
+# When CPU, memory, or budget run dry, the owner already chose what gives way.
+# Gates and the conversation stay up: dropping a gate under load is worse than being slow.
+version: 1
+triggers:                       # any trigger -> level up; hysteresis: drop a level only after 10 min below the lower bound
+  cpu:    {raise: 0.85, lower: 0.65, window_s: 60}     # host CPU from lar.health_samples (31)
+  ram:    {raise: 0.90, lower: 0.75, window_s: 60}
+  budget: {raise_pace: 1.5, lower_pace: 1.1}           # pacing ratio from item 38
+order:                          # shed top to bottom; each level includes the previous ones
+  - level: 1
+    shed: [deep_work_background_passes, self_critique_extra_rounds, shadow_evals, selfimprove_mining]
+  - level: 2
+    shed: [non_urgent_notifications, digest_generation, place_inference, rhythm_recompute]
+  - level: 3
+    shed: [parallel_subagents, prefetch, speculative_quick_lane]
+never_shed: [conversation_loop, human_gates, proposals, confirm_tokens, attention_queue, activity_log, bus_relay, floor_spool, canary_echo]
