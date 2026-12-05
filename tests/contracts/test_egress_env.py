@@ -2,7 +2,7 @@
 import yaml
 from pathlib import Path
 
-from conftest import compose_config
+from compose_support import compose_config
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRED = (

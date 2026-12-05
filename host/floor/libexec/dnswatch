@@ -142,11 +142,13 @@ def compose_paths(explicit: list[str] | None) -> list[Path]:
     return paths
 
 
-def parse_compose_file(path: Path) -> dict[str, list[str]]:
-    """Service name -> static IPv4/IPv6 addresses in one compose file."""
-    found: dict[str, list[str]] = {}
+def parse_compose_file(path: Path) -> dict[str, dict[str, list[str]]]:
+    """Service -> network -> static addresses in one compose file."""
+    found: dict[str, dict[str, list[str]]] = {}
     section = ""
     service = ""
+    network = ""
+    in_networks = False
     for raw in path.read_text(encoding="utf-8").splitlines():
         match = SERVICE_KEY_RE.match(raw)
         if not match:
@@ -157,35 +159,57 @@ def parse_compose_file(path: Path) -> dict[str, list[str]]:
         if indent == 0:
             section = key
             service = ""
+            network = ""
+            in_networks = False
             continue
         if section != "services":
             continue
         if indent == 2:
             service = key
-            found.setdefault(service, [])
+            network = ""
+            in_networks = False
+            found.setdefault(service, {})
             continue
-        if service and key == "ipv4_address" and value:
+        if not service:
+            continue
+        if indent <= 4:
+            in_networks = key == "networks"
+            network = ""
+            continue
+        if in_networks and indent == 6:
+            network = key
+            continue
+        if in_networks and network and key == "ipv4_address" and value:
             ip = norm_ip(value)
-            if ip and ip not in found[service]:
-                found[service].append(ip)
+            if not ip:
+                continue
+            bucket = found[service].setdefault(network, [])
+            if ip not in bucket:
+                bucket.append(ip)
     return found
 
 
 def load_map(paths: list[Path]) -> dict[str, str]:
-    """IP -> service. Later compose files add addresses; they do not drop earlier ones."""
-    by_service: dict[str, list[str]] = {}
+    """IP -> service.
+
+    Addresses on other networks stay, so nginx keeps both ai_network and
+    lar_edge. A later file replaces the same service on the same network,
+    so lar_migrate's move to 172.20.0.44 does not keep 172.20.0.42.
+    """
+    by_service: dict[str, dict[str, list[str]]] = {}
     for path in paths:
         if not path.is_file():
             raise SystemExit(f"compose file missing: {path}")
-        for service, ips in parse_compose_file(path).items():
-            bucket = by_service.setdefault(service, [])
-            for ip in ips:
-                if ip not in bucket:
-                    bucket.append(ip)
+        for service, nets in parse_compose_file(path).items():
+            bucket = by_service.setdefault(service, {})
+            for network, ips in nets.items():
+                if ips:
+                    bucket[network] = list(ips)
     mapping: dict[str, str] = {}
-    for service, ips in by_service.items():
-        for ip in ips:
-            mapping[ip] = service
+    for service, nets in by_service.items():
+        for ips in nets.values():
+            for ip in ips:
+                mapping[ip] = service
     return mapping
 
 

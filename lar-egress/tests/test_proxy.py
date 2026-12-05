@@ -12,11 +12,34 @@ import pytest
 from jsonschema.validators import RefResolver
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "lar-egress"))
 
-from events import Audit, build_event, log_row  # noqa: E402
-from policy import Policy, blocked_address  # noqa: E402
-from proxy import handle_client, parse_request  # noqa: E402
+
+def _load_egress():
+    """Import lar-egress modules without replacing another suite's copies."""
+    egress = str(ROOT / "lar-egress")
+    names = ("policy", "events", "proxy")
+    saved = {name: sys.modules.get(name) for name in names}
+    sys.path.insert(0, egress)
+    for name in names:
+        sys.modules.pop(name, None)
+    try:
+        import events as egress_events
+        import policy as egress_policy
+        import proxy as egress_proxy
+
+        return egress_events, egress_policy, egress_proxy
+    finally:
+        for name in names:
+            sys.modules.pop(name, None)
+            if saved[name] is not None:
+                sys.modules[name] = saved[name]
+        sys.path.pop(0)
+
+
+_events, _policy, _proxy = _load_egress()
+Audit, build_event, log_row = _events.Audit, _events.build_event, _events.log_row
+Policy, blocked_address = _policy.Policy, _policy.blocked_address
+handle_client, parse_request = _proxy.handle_client, _proxy.parse_request
 
 POLICY = ROOT / "personal-assistant/lar/network_policy.yaml"
 

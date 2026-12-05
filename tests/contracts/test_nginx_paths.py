@@ -33,10 +33,24 @@ def test_section_routers_mount_and_edge_lar_prefixes_preserve_uri():
         for path in paths:
             assert path.startswith("/lar/v1/"), (name, path)
 
-    core = ROOT / "lar-core"
-    if str(core) not in sys.path:
-        sys.path.insert(0, str(core))
-    from app import create_app
+    core = str(ROOT / "lar-core")
+    if core not in sys.path:
+        sys.path.append(core)
+    current = sys.modules.get("app")
+    current_file = str(getattr(current, "__file__", "") or "")
+    if current is not None and current_file.startswith(core + "/"):
+        create_app = current.create_app
+    else:
+        sys.path.insert(0, core)
+        sys.modules.pop("app", None)
+        try:
+            import app as core_app
+
+            create_app = core_app.create_app
+        finally:
+            if current is not None:
+                sys.modules["app"] = current
+            sys.path.pop(0)
 
     app = create_app(start_relay=False)
     app_paths = set(app.openapi()["paths"])
