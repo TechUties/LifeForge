@@ -17,3 +17,6 @@
 /mcp-tools/fetch/ @techuties/tu-vm-maintainers
 /mcp-tools/playwright/ @techuties/tu-vm-maintainers
 # <<< lar:S8
+# >>> lar:S10
+/personal-assistant/lar/environments.yaml @techuties/tu-vm-maintainers
+# <<< lar:S10

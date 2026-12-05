@@ -22,6 +22,9 @@ rules:
     match: {actor.kind: scheduler, tool.provider_in: [claude_code]}
     decision: deny
   # >>> lar:S10
+  - id: env-passive-no-lan
+    match: {env_stance: passive, network: lan}
+    decision: deny
   # <<< lar:S10
   # >>> lar:S11
   # <<< lar:S11

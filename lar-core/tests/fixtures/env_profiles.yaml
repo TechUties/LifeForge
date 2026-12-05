@@ -1,0 +1,37 @@
+version: 1
+profiles:
+  home:
+    stance: normal
+    discovery: allowed
+    restricted_tag: null
+    clearance_override: null
+    signals:
+      ssid: ["home-net"]
+      dhcp: ["home.lan"]
+  work:
+    stance: passive
+    discovery: none
+    restricted_tag: null
+    clearance_override: {max_class_to_cloud: personal}
+    signals:
+      ssid: ["work-net"]
+      dhcp: ["corp.example"]
+  hospital:
+    stance: passive
+    discovery: none
+    restricted_tag: hospital
+    clearance_override: {max_class_to_cloud: public}
+    signals:
+      ssid: ["ward-net"]
+      dhcp: ["hospital.example"]
+  travel:
+    stance: passive
+    discovery: none
+    restricted_tag: travel
+    clearance_override: null
+    signals:
+      ssid: ["hotel-net"]
+      dhcp: ["travel.example"]
+default_unknown: passive
+signals_min_confidence: 0.7
+manual_override_ttl_h: 12
