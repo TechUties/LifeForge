@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Floor LED and serial fallback. No model, no bus, no freeze, no un-freeze.
+
+A USB GPIO or HID device is used only when its udev path is configured and
+present. Without that device the line goes to the serial console path.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+PATTERNS = {
+    "green": b"G",
+    "amber": b"A",
+    "blink": b"B",
+    "red": b"R",
+}
+
+
+def device_path() -> Path | None:
+    explicit = os.environ.get("LAR_FLOOR_LED_PATH", "")
+    if explicit:
+        return Path(explicit)
+    config = Path(os.environ.get("LAR_FLOOR_LED_CONFIG", "/etc/lar-floor/led.path"))
+    if not config.is_file():
+        return None
+    text = config.read_text(encoding="utf-8").strip().splitlines()
+    if not text or not text[0].startswith("/"):
+        return None
+    return Path(text[0])
+
+
+def write_device(pattern: str) -> None:
+    path = device_path()
+    if path is None or not path.exists():
+        return
+    try:
+        with path.open("ab", buffering=0) as handle:
+            handle.write(PATTERNS[pattern])
+    except OSError:
+        return
+
+
+def write_serial(line: str) -> None:
+    explicit = os.environ.get("LAR_FLOOR_SERIAL", "")
+    targets: list[Path] = []
+    if explicit:
+        targets.append(Path(explicit))
+    else:
+        targets.append(Path("/dev/ttyS0"))
+        log_dir = Path(os.environ.get("LAR_FLOOR_LOG_DIR", "/var/log/lar-floor"))
+        targets.append(log_dir / "serial.log")
+    for target in targets:
+        try:
+            if not explicit and target == Path("/dev/ttyS0") and not target.exists():
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+            return
+        except OSError:
+            continue
+
+
+def write_issue(line: str) -> None:
+    # The unit sets LAR_FLOOR_ISSUE. Unset means do not touch /etc.
+    explicit = os.environ.get("LAR_FLOOR_ISSUE", "")
+    if not explicit:
+        return
+    path = Path(explicit)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(line + "\n", encoding="utf-8")
+    except OSError:
+        return
+
+
+def wall(line: str) -> None:
+    if os.environ.get("LAR_FLOOR_WALL") != "1":
+        return
+    binary = shutil.which("wall")
+    if not binary:
+        return
+    try:
+        subprocess.run([binary], input=line.encode("utf-8"), timeout=2, check=False)
+    except (OSError, subprocess.TimeoutExpired):
+        return
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) < 2 or args[0] not in PATTERNS:
+        print("usage: led green|amber|blink|red message", file=sys.stderr)
+        return 2
+    if args[0] == "unfreeze" or (len(args) > 1 and args[1] == "unfreeze"):
+        print("un-freeze is refused", file=sys.stderr)
+        return 2
+    pattern, message = args[0], " ".join(args[1:])[:200]
+    line = f"lar-floor {pattern} {message}"
+    write_device(pattern)
+    write_serial(line)
+    write_issue(line)
+    wall(line)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

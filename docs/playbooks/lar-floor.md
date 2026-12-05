@@ -60,7 +60,7 @@ sudo systemctl enable --now lar-floor-lar0.service qdrant.service lar-qdrant.ser
 sudo systemctl enable --now lar-floor-digest.timer
 ```
 
-`lar-floor-freeze.service` stays disabled. Start it only from the console when you intend to freeze. Un-freeze is not this slice: `freeze.sh unfreeze` refuses. The full state machine is S9.2, and leaving `FROZEN` stays a human at the local console.
+`lar-floor-freeze.service` stays disabled. Start it only from the console when you intend to freeze. `freeze.sh unfreeze` still refuses. `lar-floor unfreeze` refuses SSH and a non-console session. On a local TTY it only records `RECOVERING` after the 6-word code and a reason. It does not open UFW, delete the `DOCKER-USER` drop, or start a container.
 
 ## Weekly update
 
@@ -175,7 +175,7 @@ evdev:input:b0003v<vendor>p<product>*
  LAR_RECOVERY_BUTTON=1
 ```
 
-Pass the button through from the hypervisor if you want it inside the VM. A GPIO LED is not this slice. The serial console is the signal when there is no LED.
+Pass the button through from the hypervisor if you want it inside the VM. The LED path is the S9.2 section below. Without a USB device, the serial console is the signal.
 
 `lar-recover-freeze.service` is `Before=docker.service` and does not depend on Docker. It was not enabled and not started.
 
@@ -222,10 +222,10 @@ The database path in the unit is the legacy volume `/var/lib/docker/volumes/tu-v
 /usr/local/libexec/lar-floor/dnswatch dns-allow example.com --client mcp_gateway
 ```
 
-That is the `lar-floor dns-allow` command. S9.2's `lar-floor` CLI is a later wave; until it exists, this is the console entry. It does not leave `FROZEN`.
+`lar-floor dns-allow <domain> --client <service>` is the console command. It runs this `dnswatch dns-allow` entry. It does not leave `FROZEN`.
 
 5. Optional DOCKER-USER rules are in `host/floor/firewall/dns-egress.rules.example`. The file exits before any rule. They allow DNS from `172.20.0.0/16` only to `172.20.0.16`, drop port 853, and drop the dated addresses in `host/floor/dnswatch/doh.txt`. Pi-hole's upstream `86.54.11.13` is accepted first. Gluetun is host-networked with `DNS_KEEP_NAMESERVER=on`, so the upstream leaves by the host route (the tunnel, when the profile is up). Do not apply the example from the floor.
-6. A connect with no Pi-hole answer for that client inside the TTL is `dnswatch backstop`. It writes one `source: auditd` alert (`dns_seen: false`, rule `lar_net`) and does not freeze. S9.2's auditwatch, when that slice lands, is what should exec this. Audit rules are not installed here.
+6. A connect with no Pi-hole answer for that client inside the TTL is `dnswatch backstop`. It writes one `source: auditd` alert (`dns_seen: false`, rule `lar_net`) and does not freeze. `auditwatch` execs that command for a Lar container cgroup. Audit rules are not installed here.
 
 ## Session leak watch (S9.5)
 
@@ -255,4 +255,46 @@ $remote_addr [$time_iso8601] "$request" $status ident=$http_x_lar_identity
 ```
 
 Shipping that nginx file to `/var/log/nginx/lar-ident.log` on the host is deferred. Until the file is present, sessionwatch only reads the spool. Do not turn query logging on to fill this gap.
+
+## Compromise detection (S9.2)
+
+`auditwatch`, `canaryd`, and `lar-floor` observe, alert, and freeze. They do not call a model and they do not publish on the Lar bus. `freeze.sh unfreeze` still refuses. A canary trip can freeze. It cannot un-freeze.
+
+The connect rule is `-F success=1` only. There is no `success=0` rule. `auditwatch` applies `lar_net` and `lar_exec` only when the pid's cgroup is a Lar container (`lar_core`, `lar_egress`, `agent_runner`, `mcp_gateway`, and the other Lar cgroups for execve tokens). A connect from one of `mcp_gateway`, `lar_core`, `agent_runner`, or `lar_egress` execs `dnswatch backstop`. A read of `/srv/lar/canary/DO_NOT_READ` freezes. Installing the rules is a human step: `-e 2` means a later edit needs a reboot.
+
+The canary token is `base32(HMAC_SHA256(k_floor, run_id|nonce))` truncated to 26 characters. `k_floor` stays on the host. `lar-core/canary.py` asks for it at run start, can place the inert marker, and echoes it at run end. If `canaryd` is down, route check continues with no token. No echo while `lar_core` stayed up freezes. A restart or OOM in the window alerts `canary_unconfirmed` and does not freeze.
+
+`lar-floor-witness-anchor.timer` runs at 03:15 Europe/Zurich. It signs `ns|seq|head_hash|ts` and appends `/var/lib/lar-floor/witness/anchors.jsonl`. No head files is a clean exit. A seq regression alerts `witness_head_regressed` and does not freeze. The alert source stays `auditd` with `evidence.rule_key` set to that code, because the frozen alert record has no witness source. A head more than 26 hours newer than its last anchor, or a failed signature, alerts `witness_anchor_stale`. The service `OnFailure=` unit writes that same alert.
+
+The heartbeat timer is present and does nothing until `/etc/lar-floor/heartbeat.url` exists. It curls only while the state file says `NORMAL`. `FROZEN` is silence, plus the console banner and the LED.
+
+### LED and serial console
+
+LifeForge is a VM. A GPIO LED or USB HID lamp works only if the hypervisor passes the USB device through. Point `LAR_FLOOR_LED_PATH`, or one absolute path in `/etc/lar-floor/led.path`, at that udev node. The driver writes one byte: `G` green, `A` amber, `B` blink, `R` red. If the node is absent, the same line is appended to the serial console (`/dev/ttyS0`, or `LAR_FLOOR_SERIAL`). The console banner is `/etc/issue.d/lar-floor.issue`, copied from `host/floor/issue.d/lar-floor.issue`. No passthrough is required for the banner or the serial line.
+
+### Human steps (deferred)
+
+Nothing in this change installed auditd, loaded rules, generated a canary key or an anchor key, wrote `/etc`, enabled a unit, or changed Pi-hole. Upstream stays `86.54.11.13`.
+
+1. Install `auditd` and `minisign` yourself. Copy `host/floor/audit/50-lar-floor.rules` to `/etc/audit/rules.d/50-lar-floor.rules` and load it. `-e 2` is immutable until reboot. Do not add a `success=0` connect rule.
+2. Create the `lar` group if it is missing. The socket `/run/lar-floor/canary.sock` is `root:lar` mode `0660` when that group exists. Members may `issue` and `echo` only.
+3. Generate the canary key at the console, mode `0400`, path `/etc/lar-floor/canary.key` (32 bytes or more). Generate the anchor key with `lar-floor anchor-keygen` on `/dev/tty1`–`/dev/tty6` or `/dev/ttyS*`. It writes `/etc/lar-floor/anchor.key` mode `0400` and `anchor.pub` mode `0644`. Copying those files into place is still your step if you generated them elsewhere.
+4. Copy the programs and units. They are `Before=docker.service` and do not `After=` or `Require=` `docker.service`:
+
+```bash
+sudo cp host/floor/libexec/auditwatch host/floor/libexec/canaryd host/floor/libexec/lar-floor \
+  host/floor/libexec/witness-anchor.sh host/floor/libexec/led host/floor/libexec/alert_append.py \
+  /usr/local/libexec/lar-floor/
+sudo cp host/floor/systemd/lar-floor-auditwatch.service host/floor/systemd/lar-floor-canaryd.service \
+  host/floor/systemd/lar-floor-heartbeat.service host/floor/systemd/lar-floor-heartbeat.timer \
+  host/floor/systemd/lar-floor-witness-anchor.service host/floor/systemd/lar-floor-witness-anchor.timer \
+  host/floor/systemd/lar-floor-witness-anchor-failed.service /etc/systemd/system/
+sudo mkdir -p /etc/issue.d
+sudo cp host/floor/issue.d/lar-floor.issue /etc/issue.d/lar-floor.issue
+```
+
+5. Mount `/run/lar-floor` into `lar_core` read-write for the socket only when you enable canaryd. This change did not edit `compose/lar/s9.yml`.
+6. Enable auditwatch, canaryd, and the witness timer only after the keys exist. Leave the heartbeat timer disabled until `/etc/lar-floor/heartbeat.url` contains one `http` or `https` URL. The floor curls that URL itself. It does not use Lar's proxy.
+7. `lar-floor allow` extends a baseline and is console-only. `lar-floor drill-record --note ...` appends `/var/log/lar-floor/drills.jsonl` and does not emit a Lar event.
+8. After a freeze, the 6-word code was printed once. At the local console, `lar-floor unfreeze --reason "..."` with that code on stdin records `RECOVERING`. `lar-floor verify` then runs the digest check, asks that the audit log be quiet for 10 minutes, and runs `canaryd --self-test`. Failure returns the state file to `FROZEN`. Success sets `NORMAL`. Neither command removes the firewall rules. You delete the `DOCKER-USER` drop and relax UFW yourself, after you mean to.
 

@@ -1,0 +1,18 @@
+[Unit]
+Description=Lar floor: canary issue/echo daemon
+Before=docker.service
+
+[Service]
+Type=simple
+Environment=LAR_FLOOR_ISSUE=/etc/issue.d/lar-floor.issue
+Environment=LAR_FLOOR_WALL=1
+ExecStart=/usr/bin/python3 /usr/local/libexec/lar-floor/canaryd --socket /run/lar-floor/canary.sock
+RuntimeDirectory=lar-floor
+Restart=always
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

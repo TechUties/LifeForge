@@ -1,0 +1,463 @@
+#!/usr/bin/env python3
+"""Floor audit watch (item 47). Observe, alert, and freeze. No model, no bus.
+
+The rules file keeps `-F success=1` on connect and does not add success=0.
+This program scopes lar_net and lar_exec to Lar container cgroups. A connect
+from those cgroups with no Pi-hole answer is handed to `dnswatch backstop`.
+A honeyfile read freezes. Un-freeze is refused.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+LIB = Path(__file__).resolve().parent
+ROOT = LIB.parents[2]
+DNSWATCH = LIB / "dnswatch"
+ALERT_APPEND = LIB / "alert_append.py"
+LED = LIB / "led"
+RULES = ROOT / "host/floor/audit/50-lar-floor.rules"
+HONEY = "/srv/lar/canary/DO_NOT_READ"
+NET_CONTAINERS = frozenset({"mcp_gateway", "lar_core", "agent_runner", "lar_egress"})
+TOKEN_CONTAINERS = NET_CONTAINERS | frozenset(
+    {
+        "lar_sandbox",
+        "litellm",
+        "langgraph_supervisor",
+        "ts_lar",
+        "ts_lar_app",
+        "open-webui",
+        "n8n",
+        "browserless",
+    }
+)
+RULE_LINES = (
+    "-w /home/srv/tu-vm/.env -p rwa -k lar_secret",
+    "-w /home/srv/tu-vm/vpn/configs -p rwa -k lar_secret",
+    "-w /etc/lar -p wa -k lar_floor",
+    "-w /srv/lar-recovery -p wa -k lar_floor",
+    "-w /var/run/docker.sock -p rw -k lar_dockersock",
+    "-w /srv/lar/canary/DO_NOT_READ -p r -k lar_honeyfile",
+    "-a always,exit -F arch=b64 -S connect -F success=1 -k lar_net",
+    "-a always,exit -F arch=b64 -S execve -k lar_exec",
+    "-a always,exit -F arch=b64 -S openat -F dir=/var/lib/docker/volumes/tu-vm_mcp_gateway_data -k lar_gw_files",
+    "-e 2",
+)
+REC_RE = re.compile(r"^type=(\w+) msg=audit\(([0-9]+)(?:\.[0-9]+)?:([0-9]+)\):\s*(.*)$")
+FIELD_RE = re.compile(r"(\w+)=(\"([^\"]*)\"|(\S+))")
+NAME_RE = re.compile(r"^[A-Za-z0-9_.:/-]{1,128}$")
+
+
+def floor_state(state_dir: Path) -> str:
+    path = state_dir / "state"
+    if not path.is_file():
+        return "NORMAL"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("state="):
+            value = line.split("=", 1)[1].strip()
+            if value == "FROZEN":
+                return "FROZEN"
+    return "NORMAL"
+
+
+def emit(log_path: Path, **kwargs: str) -> None:
+    cmd = [
+        sys.executable,
+        str(ALERT_APPEND),
+        "--log",
+        str(log_path),
+        "--source",
+        kwargs.get("source", "auditd"),
+        "--severity",
+        kwargs["severity"],
+        "--action",
+        kwargs["action"],
+        "--state-after",
+        kwargs["state_after"],
+    ]
+    if kwargs.get("container"):
+        cmd.extend(["--container", kwargs["container"]])
+    if kwargs.get("pid"):
+        cmd.extend(["--pid", kwargs["pid"]])
+    if kwargs.get("exe"):
+        cmd.extend(["--exe", kwargs["exe"]])
+    if kwargs.get("code"):
+        cmd.extend(["--code", kwargs["code"]])
+    if kwargs.get("rule_key"):
+        cmd.extend(["--rule-key", kwargs["rule_key"]])
+    if kwargs.get("dest"):
+        cmd.extend(["--dest", kwargs["dest"]])
+    if kwargs.get("dns_seen"):
+        cmd.extend(["--dns-seen", kwargs["dns_seen"]])
+    proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        raise SystemExit(proc.returncode)
+
+
+def signal(pattern: str, message: str) -> None:
+    subprocess.run([sys.executable, str(LED), pattern, message], check=False)
+
+
+def load_json(path: Path, fallback: dict) -> dict:
+    if not path.is_file():
+        return fallback
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return fallback
+    return data if isinstance(data, dict) else fallback
+
+
+def live_tokens(state_dir: Path) -> list[str]:
+    path = state_dir / "canary" / "runs.json"
+    data = load_json(path, {"runs": {}})
+    found = []
+    for row in (data.get("runs") or {}).values():
+        if not isinstance(row, dict) or row.get("revoked") or row.get("echoed"):
+            continue
+        token = row.get("token") or ""
+        if isinstance(token, str) and len(token) == 26:
+            found.append(token)
+    return found
+
+
+def container_of(proc_root: Path, pid: str) -> str | None:
+    if not pid.isdigit():
+        return None
+    path = proc_root / pid / "cgroup"
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8", errors="replace")
+    names = sorted(TOKEN_CONTAINERS, key=len, reverse=True)
+    for name in names:
+        if name in text:
+            return name
+    match = re.search(r"mcp[_-][A-Za-z0-9_.-]{1,64}", text)
+    if match and NAME_RE.fullmatch(match.group(0)):
+        return match.group(0)
+    return None
+
+
+def lar_cgroup(name: str | None) -> bool:
+    if not name:
+        return False
+    if name in TOKEN_CONTAINERS:
+        return True
+    return name.startswith("mcp_") or name.startswith("mcp-")
+
+
+def decode_saddr(hexstr: str) -> str | None:
+    try:
+        raw = bytes.fromhex(hexstr)
+    except ValueError:
+        return None
+    if len(raw) < 8 or int.from_bytes(raw[0:2], "little") != 2:
+        return None
+    port = int.from_bytes(raw[2:4], "big")
+    ip = ".".join(str(part) for part in raw[4:8])
+    dest = f"{ip}:{port}"
+    if re.fullmatch(r"[0-9.]{7,15}:[0-9]{1,5}", dest):
+        return dest
+    return None
+
+
+def fields(tail: str) -> dict[str, str]:
+    found: dict[str, str] = {}
+    for match in FIELD_RE.finditer(tail):
+        found[match.group(1)] = match.group(3) if match.group(3) is not None else match.group(4)
+    return found
+
+
+def parse_events(text: str) -> list[dict]:
+    grouped: dict[str, dict] = {}
+    order: list[str] = []
+    for line in text.splitlines():
+        match = REC_RE.match(line.strip())
+        if not match:
+            continue
+        kind, ts, event_id, tail = match.group(1), match.group(2), match.group(3), match.group(4)
+        event = grouped.get(event_id)
+        if event is None:
+            event = {
+                "id": event_id,
+                "ts": int(ts),
+                "key": "",
+                "pid": "",
+                "exe": "",
+                "success": "",
+                "paths": [],
+                "args": [],
+                "dest": "",
+            }
+            grouped[event_id] = event
+            order.append(event_id)
+        parsed = fields(tail)
+        if kind == "SYSCALL":
+            event["key"] = parsed.get("key", event["key"])
+            event["pid"] = parsed.get("pid", event["pid"])
+            event["exe"] = parsed.get("exe", event["exe"])
+            event["success"] = parsed.get("success", event["success"])
+        elif kind == "PATH" and parsed.get("name"):
+            event["paths"].append(parsed["name"])
+        elif kind == "EXECVE":
+            numbered = []
+            for key, value in parsed.items():
+                if key.startswith("a") and key[1:].isdigit():
+                    numbered.append((int(key[1:]), value))
+            numbered.sort()
+            event["args"].extend(value for _, value in numbered)
+        elif kind == "SOCKADDR" and parsed.get("saddr"):
+            dest = decode_saddr(parsed["saddr"])
+            if dest:
+                event["dest"] = dest
+    return [grouped[event_id] for event_id in order]
+
+
+def check_rules(path: Path) -> int:
+    text = path.read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if line.strip()]
+    if tuple(lines) != RULE_LINES:
+        print("audit rules are not the §11.3 set", file=sys.stderr)
+        return 2
+    if lines[-1] != "-e 2":
+        print("audit rules must end with -e 2", file=sys.stderr)
+        return 2
+    connect = [line for line in lines if " -S connect " in f" {line} " or line.find("-S connect ") >= 0]
+    if len(connect) != 1 or "-F success=1" not in connect[0] or "success=0" in text:
+        print("connect rule must be -F success=1 only", file=sys.stderr)
+        return 2
+    print("audit rules ok")
+    return 0
+
+
+def service_ips() -> dict[str, str]:
+    proc = subprocess.run(
+        [sys.executable, str(DNSWATCH), "--print-map"],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    mapping: dict[str, str] = {}
+    for line in proc.stdout.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1] not in mapping:
+            mapping[parts[1]] = parts[0]
+    return mapping
+
+
+def allowed(bucket: dict, key: str, value: str) -> bool:
+    rows = bucket.get(key) or []
+    return isinstance(rows, list) and value in rows
+
+
+def freeze(args: argparse.Namespace, trigger: str) -> str:
+    if args.dry_run or floor_state(Path(args.state_dir)) == "FROZEN":
+        return floor_state(Path(args.state_dir))
+    cmd = [args.freeze, "--trigger", trigger, "--no-alert"]
+    env = os.environ.copy()
+    env["LAR_FLOOR_STATE_DIR"] = args.state_dir
+    env["LAR_FLOOR_LOG_DIR"] = str(Path(args.log).parent)
+    env["LAR_FLOOR_ALERT_LOG"] = args.log
+    subprocess.run(cmd, check=False, env=env)
+    return floor_state(Path(args.state_dir))
+
+
+def consider(args: argparse.Namespace, event: dict, tokens: list[str], ips: dict[str, str]) -> None:
+    key = event["key"]
+    if not key:
+        return
+    if key == "lar_net" and event["success"] in {"no", "0"}:
+        return
+    state_dir = Path(args.state_dir)
+    log_path = Path(args.log)
+    container = container_of(Path(args.proc), event["pid"]) if event["pid"] else None
+    exe = event["exe"] if event["exe"].startswith("/") else ""
+    after = floor_state(state_dir)
+    subject = container if container and NAME_RE.fullmatch(container) else ""
+
+    if key == "lar_honeyfile" or HONEY in event["paths"]:
+        after = freeze(args, "honeyfile")
+        action = "none" if args.dry_run or after != "FROZEN" else "freeze"
+        severity = "alert" if action == "none" else "freeze"
+        if action == "freeze":
+            signal("red", "lar_honeyfile")
+        else:
+            signal("amber", "lar_honeyfile")
+        emit(
+            log_path,
+            severity=severity,
+            action=action,
+            state_after="FROZEN" if after == "FROZEN" else "NORMAL",
+            container=subject,
+            pid=event["pid"] if event["pid"].isdigit() else "",
+            exe=exe,
+            code="honeyfile",
+            rule_key="lar_honeyfile",
+        )
+        return
+
+    if key == "lar_exec" and lar_cgroup(container):
+        blob = " ".join(event["args"])
+        if any(token in blob for token in tokens):
+            after = freeze(args, "canary")
+            action = "none" if args.dry_run or after != "FROZEN" else "freeze"
+            if action == "freeze":
+                signal("red", "token_leak")
+            emit(
+                log_path,
+                severity="freeze" if action == "freeze" else "alert",
+                action=action,
+                state_after="FROZEN" if after == "FROZEN" else "NORMAL",
+                container=subject,
+                pid=event["pid"] if event["pid"].isdigit() else "",
+                exe=exe,
+                code="token_leak",
+                rule_key="lar_exec",
+            )
+        return
+
+    if key == "lar_net":
+        if container not in NET_CONTAINERS or not event["dest"]:
+            return
+        dest_ip = event["dest"].split(":", 1)[0]
+        baselines = load_json(state_dir / "baseline" / "dest.json", {})
+        if allowed(baselines, container, dest_ip) or allowed(baselines, container, event["dest"]):
+            return
+        client = ips.get(container, "")
+        if not client:
+            emit(
+                log_path,
+                severity="alert",
+                action="led_amber" if after != "FROZEN" else "none",
+                state_after=after,
+                container=subject,
+                code="dns_no_answer",
+                rule_key="lar_net",
+                dest=event["dest"],
+                dns_seen="false",
+            )
+            signal("amber", "lar_net")
+            return
+        cmd = [
+            sys.executable,
+            str(DNSWATCH),
+            "--state-dir",
+            args.state_dir,
+            "--log",
+            args.log,
+            "--db",
+            args.db,
+            "backstop",
+            "--client-ip",
+            client,
+            "--dest",
+            event["dest"],
+            "--at",
+            str(event["ts"]),
+        ]
+        subprocess.run(cmd, check=False)
+        return
+
+    if key == "lar_gw_files":
+        if container not in {None, "mcp_gateway"}:
+            return
+        paths = load_json(state_dir / "baseline" / "paths.json", {})
+        known = set(paths.get("mcp_gateway") or [])
+        for opened in event["paths"]:
+            if opened in known:
+                continue
+            if not re.fullmatch(r"[A-Za-z0-9_.:/-]{1,128}", opened):
+                continue
+            emit(
+                log_path,
+                severity="alert",
+                action="led_amber" if after != "FROZEN" else "none",
+                state_after=after,
+                container=subject or "mcp_gateway",
+                exe=exe,
+                code="new_path",
+                rule_key="lar_gw_files",
+            )
+            signal("amber", "lar_gw_files")
+            return
+
+    if key in {"lar_secret", "lar_floor", "lar_dockersock"}:
+        allow = load_json(state_dir / "baseline" / "exe.json", {})
+        if exe and allowed(allow, key, exe):
+            return
+        code = {"lar_secret": "secret_access", "lar_floor": "floor_access", "lar_dockersock": "dockersock"}[key]
+        emit(
+            log_path,
+            severity="alert",
+            action="led_amber" if after != "FROZEN" else "none",
+            state_after=after,
+            container=subject,
+            pid=event["pid"] if event["pid"].isdigit() else "",
+            exe=exe,
+            code=code,
+            rule_key=key,
+        )
+        signal("amber", key)
+
+
+def scan_once(args: argparse.Namespace) -> int:
+    log = Path(args.audit_log)
+    state_dir = Path(args.state_dir)
+    offset_path = state_dir / "audit.offset"
+    if not log.is_file():
+        return 0
+    offset = 0
+    if offset_path.is_file():
+        raw = offset_path.read_text(encoding="utf-8").strip()
+        offset = int(raw) if raw.isdigit() else 0
+    data = log.read_bytes()
+    if offset > len(data):
+        offset = 0
+    text = data[offset:].decode("utf-8", "replace")
+    if not text.strip():
+        return 0
+    tokens = live_tokens(state_dir)
+    ips = service_ips()
+    for event in parse_events(text):
+        consider(args, event, tokens, ips)
+    state_dir.mkdir(parents=True, exist_ok=True)
+    offset_path.write_text(str(len(data)) + "\n", encoding="utf-8")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="floor audit watch")
+    parser.add_argument("--audit-log", default=os.environ.get("LAR_FLOOR_AUDIT_LOG", "/var/log/audit/audit.log"))
+    parser.add_argument("--state-dir", default=os.environ.get("LAR_FLOOR_STATE_DIR", "/var/lib/lar-floor"))
+    parser.add_argument("--log", default=os.environ.get("LAR_FLOOR_ALERT_LOG", "/var/log/lar-floor/alerts.jsonl"))
+    parser.add_argument("--proc", default=os.environ.get("LAR_FLOOR_PROC", "/proc"))
+    parser.add_argument("--db", default=os.environ.get("LAR_PIHOLE_FTL_DB", "/var/lib/docker/volumes/tu-vm_pihole_data/_data/pihole-FTL.db"))
+    parser.add_argument("--freeze", default=str(LIB / "freeze.sh"))
+    parser.add_argument("--follow", action="store_true")
+    parser.add_argument("--once", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--check-rules", default="")
+    parser.add_argument("--interval", type=int, default=5)
+    parser.add_argument("cmd", nargs="?")
+    args = parser.parse_args(argv)
+    if args.cmd == "unfreeze":
+        print("un-freeze is refused", file=sys.stderr)
+        return 2
+    if args.check_rules:
+        return check_rules(Path(args.check_rules))
+    if args.follow:
+        while True:
+            scan_once(args)
+            time.sleep(max(1, args.interval))
+    return scan_once(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,344 @@
+#!/usr/bin/env bash
+# Floor console CLI (S9.2). Observe, alert, and freeze.
+# freeze.sh unfreeze stays refused. This program refuses un-freeze over SSH
+# and never opens the firewall or starts a container. No model. No Lar bus.
+set -euo pipefail
+
+LIB="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE_DIR="${LAR_FLOOR_STATE_DIR:-/var/lib/lar-floor}"
+LOG_DIR="${LAR_FLOOR_LOG_DIR:-/var/log/lar-floor}"
+ALERT_LOG="${LAR_FLOOR_ALERT_LOG:-$LOG_DIR/alerts.jsonl}"
+FREEZE="${LAR_FLOOR_FREEZE:-$LIB/freeze.sh}"
+DNSWATCH="${LAR_FLOOR_DNSWATCH:-$LIB/dnswatch}"
+CANARYD="${LAR_FLOOR_CANARYD:-$LIB/canaryd}"
+DIGEST="${LAR_FLOOR_DIGEST_CHECK:-$LIB/digest-check.sh}"
+MINISIGN="${LAR_FLOOR_MINISIGN:-minisign}"
+ANCHOR_KEY="${LAR_FLOOR_ANCHOR_KEY:-/etc/lar-floor/anchor.key}"
+ANCHOR_PUB="${LAR_FLOOR_ANCHOR_PUB:-/etc/lar-floor/anchor.pub}"
+HEARTBEAT_FILE="${LAR_FLOOR_HEARTBEAT_FILE:-/etc/lar-floor/heartbeat.url}"
+
+usage() {
+    echo "usage: lar-floor freeze [--dry-run] [--trigger digest|honeyfile|canary|button|console]" >&2
+    echo "       lar-floor unfreeze --reason <text>" >&2
+    echo "       lar-floor verify" >&2
+    echo "       lar-floor allow dest|path|exe <value> [--container name|--rule key]" >&2
+    echo "       lar-floor dns-allow <domain> --client <service>" >&2
+    echo "       lar-floor drill-record --note <text>" >&2
+    echo "       lar-floor anchor-keygen" >&2
+    echo "       lar-floor heartbeat" >&2
+}
+
+console_only() {
+    if [[ -n "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}" ]]; then
+        echo "refused: SSH is not the local console" >&2
+        return 1
+    fi
+    local tty_path
+    tty_path="$(tty 2>/dev/null || true)"
+    case "$tty_path" in
+        /dev/tty[1-6]|/dev/ttyS*) return 0 ;;
+    esac
+    echo "refused: not a local console" >&2
+    return 1
+}
+
+state_value() {
+    local file="$STATE_DIR/state"
+    if [[ ! -f "$file" ]]; then
+        printf '%s\n' "NORMAL"
+        return 0
+    fi
+    local line
+    line="$(grep -E '^state=' "$file" | tail -n 1 || true)"
+    printf '%s\n' "${line#state=}"
+}
+
+field_value() {
+    local key="$1"
+    local file="$STATE_DIR/state"
+    [[ -f "$file" ]] || return 0
+    grep -E "^${key}=" "$file" | tail -n 1 | sed "s/^${key}=//" || true
+}
+
+write_state() {
+    local next="$1"
+    local trigger reason code since
+    trigger="$(field_value trigger)"
+    reason="$(field_value reason)"
+    code="$(field_value code)"
+    since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    mkdir -p "$STATE_DIR"
+    local tmp
+    tmp="$(mktemp "$STATE_DIR/.state.XXXXXX")"
+    cat >"$tmp" <<EOF
+state=$next
+trigger=$trigger
+since=$since
+code=$code
+reason=$reason
+EOF
+    mv "$tmp" "$STATE_DIR/state"
+}
+
+append_log() {
+    mkdir -p "$LOG_DIR"
+    printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >>"$LOG_DIR/recovery.log"
+}
+
+cmd_freeze() {
+    exec "$FREEZE" "$@"
+}
+
+cmd_unfreeze() {
+    local reason=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --reason) reason="${2:-}"; shift 2 ;;
+            *) echo "un-freeze is refused" >&2; exit 2 ;;
+        esac
+    done
+    if ! console_only; then
+        echo "un-freeze is refused" >&2
+        exit 2
+    fi
+    if [[ "$(state_value)" != "FROZEN" ]]; then
+        echo "un-freeze is refused" >&2
+        exit 2
+    fi
+    if [[ ! "$reason" =~ ^[A-Za-z0-9][A-Za-z0-9\ .,_:-]{0,199}$ ]]; then
+        echo "un-freeze is refused" >&2
+        exit 2
+    fi
+    local typed expected
+    IFS= read -r typed || true
+    typed="${typed//$'\r'/}"
+    expected="$(field_value code)"
+    if [[ -z "$expected" || "$typed" != "$expected" ]]; then
+        echo "un-freeze is refused" >&2
+        exit 2
+    fi
+    # Records the human acknowledgement only. Does not call ufw, iptables, or docker.
+    local file="$STATE_DIR/state"
+    local trigger code since
+    trigger="$(field_value trigger)"
+    code="$expected"
+    since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    local tmp
+    tmp="$(mktemp "$STATE_DIR/.state.XXXXXX")"
+    cat >"$tmp" <<EOF
+state=RECOVERING
+trigger=$trigger
+since=$since
+code=$code
+reason=$reason
+EOF
+    mv "$tmp" "$file"
+    append_log "RECOVERING reason=$reason"
+    echo "state=RECOVERING"
+}
+
+audit_quiet() {
+    local log="${LAR_FLOOR_AUDIT_LOG:-/var/log/audit/audit.log}"
+    local now="${LAR_FLOOR_NOW:-$(date +%s)}"
+    [[ -f "$log" ]] || return 0
+    [[ -s "$log" ]] || return 0
+    local mtime
+    mtime="$(stat -c %Y "$log")"
+    if (( now - mtime < 600 )); then
+        return 1
+    fi
+    return 0
+}
+
+cmd_verify() {
+    if ! console_only; then
+        echo "verify is refused" >&2
+        exit 2
+    fi
+    if [[ "$(state_value)" != "RECOVERING" ]]; then
+        echo "verify is refused" >&2
+        exit 2
+    fi
+    write_state VERIFYING
+    local fail=0
+    if ! "$DIGEST"; then
+        fail=1
+    fi
+    if ! audit_quiet; then
+        fail=1
+    fi
+    local key="${LAR_FLOOR_CANARY_KEY:-/etc/lar-floor/canary.key}"
+    if ! "$CANARYD" --self-test --key "$key" --state-dir "$STATE_DIR" --log "$ALERT_LOG"; then
+        fail=1
+    fi
+    if [[ "$fail" -ne 0 ]]; then
+        write_state FROZEN
+        append_log "VERIFYING failed; state=FROZEN"
+        echo "state=FROZEN"
+        exit 1
+    fi
+    write_state NORMAL
+    append_log "VERIFYING passed; state=NORMAL"
+    echo "state=NORMAL"
+}
+
+baseline_file() {
+    case "$1" in
+        dest) printf '%s\n' "$STATE_DIR/baseline/dest.json" ;;
+        path) printf '%s\n' "$STATE_DIR/baseline/paths.json" ;;
+        exe) printf '%s\n' "$STATE_DIR/baseline/exe.json" ;;
+        *) return 2 ;;
+    esac
+}
+
+cmd_allow() {
+    if ! console_only; then
+        exit 2
+    fi
+    local kind="${1:-}" value="${2:-}" container="" rule=""
+    shift 2 || true
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --container) container="${2:-}"; shift 2 ;;
+            --rule) rule="${2:-}"; shift 2 ;;
+            *) echo "unknown argument: $1" >&2; exit 2 ;;
+        esac
+    done
+    case "$kind" in
+        dest|path|exe) ;;
+        *) echo "unknown allow kind" >&2; exit 2 ;;
+    esac
+    if [[ ! "$value" =~ ^[A-Za-z0-9_.:/-]{1,200}$ ]]; then
+        echo "allow value refused" >&2
+        exit 2
+    fi
+    local key="$container"
+    if [[ "$kind" == "exe" ]]; then
+        key="$rule"
+    fi
+    if [[ ! "$key" =~ ^[a-z][a-z0-9_-]{0,63}$ ]]; then
+        echo "allow target refused" >&2
+        exit 2
+    fi
+    local file
+    file="$(baseline_file "$kind")"
+    mkdir -p "$(dirname "$file")"
+    python3 - "$file" "$key" "$value" <<'PY'
+import json, sys
+from pathlib import Path
+path, key, value = sys.argv[1:]
+data = {}
+file = Path(path)
+if file.is_file():
+    data = json.loads(file.read_text(encoding="utf-8"))
+rows = data.get(key) or []
+if value not in rows:
+    rows.append(value)
+    rows.sort()
+data[key] = rows
+file.write_text(json.dumps(data, separators=(",", ":"), sort_keys=True) + "\n", encoding="utf-8")
+PY
+    echo "allowed $kind $value"
+}
+
+cmd_dns_allow() {
+    if ! console_only; then
+        exit 2
+    fi
+    exec env LAR_DNSWATCH_CONSOLE_OK=1 \
+        "$DNSWATCH" --state-dir "$STATE_DIR" --log "$ALERT_LOG" dns-allow "$@"
+}
+
+cmd_drill() {
+    if ! console_only; then
+        echo "drill-record is refused" >&2
+        exit 2
+    fi
+    local note=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --note) note="${2:-}"; shift 2 ;;
+            *) echo "drill-record is refused" >&2; exit 2 ;;
+        esac
+    done
+    if [[ ! "$note" =~ ^[A-Za-z0-9][A-Za-z0-9\ .,_:-]{0,199}$ ]]; then
+        echo "drill-record is refused" >&2
+        exit 2
+    fi
+    mkdir -p "$LOG_DIR"
+    python3 - "$LOG_DIR/drills.jsonl" "$note" <<'PY'
+import json, socket, sys
+from datetime import datetime, timezone
+from pathlib import Path
+path, note = sys.argv[1:]
+host = socket.gethostname() or "lifeforge"
+host = "".join(ch if ch.isalnum() or ch in "_.:-/" else "_" for ch in host)[:128] or "lifeforge"
+row = {
+    "ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "kind": "drill",
+    "note": note,
+    "host": host,
+}
+with Path(path).open("a", encoding="utf-8") as handle:
+    handle.write(json.dumps(row, separators=(",", ":")) + "\n")
+PY
+    echo "drill recorded"
+}
+
+cmd_anchor_keygen() {
+    if ! console_only; then
+        echo "anchor-keygen is refused" >&2
+        exit 2
+    fi
+    if [[ -e "$ANCHOR_KEY" ]]; then
+        echo "anchor key already exists" >&2
+        exit 2
+    fi
+    mkdir -p "$(dirname "$ANCHOR_KEY")" "$(dirname "$ANCHOR_PUB")"
+    "$MINISIGN" -G -W -p "$ANCHOR_PUB" -s "$ANCHOR_KEY"
+    chmod 0400 "$ANCHOR_KEY" || true
+    chmod 0644 "$ANCHOR_PUB" || true
+    echo "anchor key written"
+}
+
+cmd_heartbeat() {
+    local state url
+    state="$(state_value)"
+    if [[ "$state" != "NORMAL" ]]; then
+        echo "heartbeat suppressed state=$state"
+        exit 0
+    fi
+    url="${LAR_FLOOR_HEARTBEAT_URL:-}"
+    if [[ -z "$url" && -f "$HEARTBEAT_FILE" ]]; then
+        url="$(head -n 1 "$HEARTBEAT_FILE")"
+    fi
+    if [[ -z "$url" ]]; then
+        echo "heartbeat disabled until the owner sets the URL"
+        exit 0
+    fi
+    if [[ ! "$url" =~ ^https?://[^[:space:]]+$ ]]; then
+        echo "heartbeat URL refused" >&2
+        exit 2
+    fi
+    env -u http_proxy -u https_proxy -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
+        curl --fail --silent --show-error --max-time 10 -- "$url"
+}
+
+if [[ $# -lt 1 ]]; then
+    usage
+    exit 2
+fi
+cmd="$1"
+shift
+case "$cmd" in
+    freeze) cmd_freeze "$@" ;;
+    unfreeze) cmd_unfreeze "$@" ;;
+    verify) cmd_verify "$@" ;;
+    allow) cmd_allow "$@" ;;
+    dns-allow) cmd_dns_allow "$@" ;;
+    drill-record) cmd_drill "$@" ;;
+    anchor-keygen) cmd_anchor_keygen "$@" ;;
+    heartbeat) cmd_heartbeat "$@" ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown command: $cmd" >&2; usage; exit 2 ;;
+esac

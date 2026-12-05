@@ -1,0 +1,13 @@
+[Unit]
+Description=Lar floor: external heartbeat while NORMAL
+Before=docker.service
+ConditionPathExists=/etc/lar-floor/heartbeat.url
+
+[Service]
+Type=oneshot
+Environment=LAR_FLOOR_WALL=0
+ExecStart=/bin/bash /usr/local/libexec/lar-floor/lar-floor heartbeat
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes

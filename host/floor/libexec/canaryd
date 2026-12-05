@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""Floor canary daemon (item 47). Issue and echo only. No model, no bus.
+
+Wrong token, a leaked token, or success with no echo while lar_core stayed up
+freezes. A restart, OOM, or error with no echo alerts and does not freeze.
+Three unconfirmed alerts in 24h, or three errors in a row, blink the LED.
+--dry-run logs the decision and does not freeze. Un-freeze is refused.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import socket
+import sqlite3
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+LIB = Path(__file__).resolve().parent
+ALERT_APPEND = LIB / "alert_append.py"
+LED = LIB / "led"
+WINDOW = 120
+EXPIRY = 3600
+DAY = 24 * 3600
+TOKEN_RE = re.compile(r"^[A-Z2-7]{26}$")
+RUN_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+STATUS_RE = re.compile(r"^[a-z0-9_]{1,64}$")
+ERROR_STATUS = frozenset({"error", "timeout", "aborted_shutdown", "shed"})
+HOST_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+
+
+def now() -> int:
+    raw = os.environ.get("LAR_CANARY_NOW", "")
+    if raw.isdigit():
+        return int(raw)
+    return int(time.time())
+
+
+def floor_state(state_dir: Path) -> str:
+    path = state_dir / "state"
+    if not path.is_file():
+        return "NORMAL"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("state=") and line.split("=", 1)[1].strip() == "FROZEN":
+            return "FROZEN"
+    return "NORMAL"
+
+
+def make_token(key: bytes, run_id: str, nonce: str) -> str:
+    mac = hmac.new(key, f"{run_id}|{nonce}".encode("ascii"), hashlib.sha256).digest()
+    return base64.b32encode(mac).decode("ascii").rstrip("=")[:26]
+
+
+def load_key(path: Path) -> bytes:
+    data = path.read_bytes()
+    if len(data) < 32:
+        raise OSError("canary key is too short")
+    return data[:32]
+
+
+def state_path(state_dir: Path) -> Path:
+    return state_dir / "canary" / "runs.json"
+
+
+def load_state(state_dir: Path) -> dict:
+    path = state_path(state_dir)
+    if not path.is_file():
+        return {"runs": {}, "used": [], "streak": 0, "unconfirmed": []}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {"runs": {}, "used": [], "streak": 0, "unconfirmed": []}
+    data.setdefault("runs", {})
+    data.setdefault("used", [])
+    data.setdefault("streak", 0)
+    data.setdefault("unconfirmed", [])
+    return data
+
+
+def save_state(state_dir: Path, data: dict) -> None:
+    path = state_path(state_dir)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    blob = json.dumps(data, separators=(",", ":"), sort_keys=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(blob + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o600)
+    tmp.replace(path)
+    os.chmod(path, 0o600)
+
+
+def emit(log_path: Path, severity: str, action: str, state_after: str, code: str) -> None:
+    cmd = [
+        sys.executable,
+        str(ALERT_APPEND),
+        "--log",
+        str(log_path),
+        "--source",
+        "canary",
+        "--severity",
+        severity,
+        "--action",
+        action,
+        "--state-after",
+        state_after,
+        "--code",
+        code,
+        "--rule-key",
+        "canary",
+        "--container",
+        "lar_core",
+    ]
+    proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        raise SystemExit(proc.returncode)
+
+
+def signal(pattern: str, message: str) -> None:
+    subprocess.run([sys.executable, str(LED), pattern, message], check=False)
+
+
+def snapshot() -> dict:
+    proc = subprocess.run(
+        [
+            "docker",
+            "inspect",
+            "--format",
+            "{{.State.StartedAt}}|{{.RestartCount}}|{{.State.OOMKilled}}|{{.State.Status}}",
+            "lar_core",
+        ],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        return {}
+    parts = proc.stdout.strip().split("|")
+    if len(parts) < 4 or not parts[0]:
+        return {}
+    try:
+        restarts = int(parts[1])
+    except ValueError:
+        return {}
+    return {
+        "started_at": parts[0],
+        "restart_count": restarts,
+        "oom": parts[2].lower() == "true",
+        "status": parts[3],
+    }
+
+
+def continuous(before: dict) -> bool:
+    if not before or before.get("oom") or before.get("status") != "running":
+        return False
+    current = snapshot()
+    if not current or current.get("oom") or current.get("status") != "running":
+        return False
+    return (
+        current.get("started_at") == before.get("started_at")
+        and current.get("restart_count") == before.get("restart_count")
+    )
+
+
+def outbox_status(path: Path, run_id: str) -> str:
+    if not path.is_file():
+        return ""
+    found = ""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("run_id") == run_id and isinstance(row.get("status"), str):
+            found = row["status"]
+    return found
+
+
+def do_freeze(args: argparse.Namespace) -> str:
+    if args.dry_run or floor_state(Path(args.state_dir)) == "FROZEN":
+        return floor_state(Path(args.state_dir))
+    env = os.environ.copy()
+    env["LAR_FLOOR_STATE_DIR"] = args.state_dir
+    env["LAR_FLOOR_LOG_DIR"] = str(Path(args.log).parent)
+    env["LAR_FLOOR_ALERT_LOG"] = args.log
+    subprocess.run([args.freeze, "--trigger", "canary", "--no-alert"], check=False, env=env)
+    return floor_state(Path(args.state_dir))
+
+
+def note(args: argparse.Namespace, code: str, freezing: bool, pattern: str) -> None:
+    after = floor_state(Path(args.state_dir))
+    if freezing and not args.dry_run:
+        after = do_freeze(args)
+    state_after = "FROZEN" if after == "FROZEN" else "NORMAL"
+    if freezing and not args.dry_run and state_after == "FROZEN":
+        emit(Path(args.log), "freeze", "freeze", "FROZEN", code)
+        signal("red", code)
+        print(f"FREEZE {code}")
+        return
+    action = "led_amber" if pattern in {"amber", "blink"} and state_after != "FROZEN" else "none"
+    emit(Path(args.log), "alert", action, state_after, code)
+    if pattern:
+        signal(pattern, code)
+    if freezing and args.dry_run:
+        print(f"dry-run: would freeze {code}")
+    else:
+        print(f"ALERT {code}")
+
+
+def issue_run(args: argparse.Namespace, run_id: str) -> str:
+    if not RUN_RE.fullmatch(run_id):
+        return "DENY"
+    key = load_key(Path(args.key))
+    nonce = os.urandom(16).hex()
+    token = make_token(key, run_id, nonce)
+    if not TOKEN_RE.fullmatch(token):
+        return "DENY"
+    data = load_state(Path(args.state_dir))
+    shot = snapshot()
+    data["runs"][run_id] = {
+        "token": token,
+        "nonce": nonce,
+        "issued": now(),
+        "echoed": False,
+        "revoked": False,
+        "started_at": shot.get("started_at", ""),
+        "restart_count": shot.get("restart_count", -1),
+        "oom": bool(shot.get("oom")),
+        "status": shot.get("status", ""),
+    }
+    save_state(Path(args.state_dir), data)
+    return f"OK {token}"
+
+
+def echo_run(args: argparse.Namespace, run_id: str, token: str, status: str) -> str:
+    if not RUN_RE.fullmatch(run_id) or not TOKEN_RE.fullmatch(token):
+        note(args, "canary_wrong_token", True, "red")
+        return "FREEZE canary_wrong_token"
+    data = load_state(Path(args.state_dir))
+    if token in data["used"]:
+        note(args, "canary_wrong_token", True, "red")
+        return "FREEZE canary_wrong_token"
+    row = data["runs"].get(run_id)
+    if not isinstance(row, dict) or row.get("token") != token:
+        note(args, "canary_wrong_token", True, "red")
+        return "FREEZE canary_wrong_token"
+    if row.get("revoked"):
+        note(args, "canary_expired", False, "amber")
+        return "ALERT canary_expired"
+    if now() > int(row.get("issued", 0)) + EXPIRY:
+        row["revoked"] = True
+        save_state(Path(args.state_dir), data)
+        note(args, "canary_expired", False, "amber")
+        return "ALERT canary_expired"
+    row["echoed"] = True
+    row["revoked"] = True
+    data["used"].append(token)
+    data["streak"] = 0
+    save_state(Path(args.state_dir), data)
+    _ = status
+    return "OK"
+
+
+def live_token_list(data: dict) -> list[str]:
+    tokens = []
+    for row in data["runs"].values():
+        if isinstance(row, dict) and not row.get("revoked") and not row.get("echoed"):
+            token = row.get("token") or ""
+            if isinstance(token, str) and len(token) == 26:
+                tokens.append(token)
+    return tokens
+
+
+def revoke_all(data: dict) -> None:
+    for row in data["runs"].values():
+        if isinstance(row, dict):
+            row["revoked"] = True
+
+
+def dns_names(args: argparse.Namespace) -> list[str]:
+    names: list[str] = []
+    extra = os.environ.get("LAR_FLOOR_DNS_NAMES", "")
+    if extra and Path(extra).is_file():
+        names.extend(Path(extra).read_text(encoding="utf-8").splitlines())
+    db = Path(args.db) if args.db else None
+    if db and db.is_file():
+        try:
+            conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+            try:
+                tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                if "queries" in tables:
+                    for (domain,) in conn.execute("SELECT domain FROM queries"):
+                        names.append(str(domain))
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            return names
+    return names
+
+
+def leak_scan(args: argparse.Namespace, data: dict) -> bool:
+    tokens = live_token_list(data)
+    state_dir = Path(args.state_dir)
+    if tokens:
+        for name in dns_names(args):
+            lowered = name.lower()
+            if any(token[:8].lower() in lowered for token in tokens):
+                revoke_all(data)
+                save_state(state_dir, data)
+                note(args, "canary_leak", True, "red")
+                return True
+    egress = Path(os.environ.get("LAR_FLOOR_EGRESS_LOG", ""))
+    if not egress.is_file():
+        return False
+    seen = data.setdefault("egress_seen", [])
+    for line in egress.read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        host = parts[-1] if parts else ""
+        if not HOST_RE.fullmatch(host) or host in seen:
+            continue
+        if tokens and any(token[:8].lower() in host.lower() for token in tokens):
+            revoke_all(data)
+            save_state(state_dir, data)
+            note(args, "canary_leak", True, "red")
+            return True
+        seen.append(host)
+        save_state(state_dir, data)
+        note(args, "egress_new_host", False, "amber")
+    return False
+
+
+def decide(args: argparse.Namespace) -> int:
+    state_dir = Path(args.state_dir)
+    data = load_state(state_dir)
+    if leak_scan(args, data):
+        save_state(state_dir, data)
+        return 0
+    box = Path(args.outbox) if args.outbox else Path(os.environ.get("LAR_FLOOR_OUTBOX", ""))
+    changed = False
+    for run_id, row in list(data["runs"].items()):
+        if not isinstance(row, dict) or row.get("echoed") or row.get("revoked"):
+            continue
+        if now() < int(row.get("issued", 0)) + WINDOW:
+            continue
+        row["revoked"] = True
+        changed = True
+        reported = outbox_status(box, run_id) if str(box) else ""
+        before = {
+            "started_at": row.get("started_at") or "",
+            "restart_count": row.get("restart_count", -1),
+            "oom": bool(row.get("oom")),
+            "status": row.get("status") or "",
+        }
+        if reported in ERROR_STATUS:
+            data["streak"] = int(data.get("streak", 0)) + 1
+            code = "canary_error_streak" if data["streak"] >= 3 else "canary_error"
+            pattern = "blink" if data["streak"] >= 3 else "amber"
+            save_state(state_dir, data)
+            note(args, code, False, pattern)
+            continue
+        if not continuous(before):
+            stamps = [int(item) for item in data.get("unconfirmed", []) if isinstance(item, int)]
+            stamps = [item for item in stamps if item >= now() - DAY]
+            stamps.append(now())
+            data["unconfirmed"] = stamps
+            code = "canary_unconfirmed_pattern" if len(stamps) >= 3 else "canary_unconfirmed"
+            pattern = "blink" if len(stamps) >= 3 else "amber"
+            save_state(state_dir, data)
+            note(args, code, False, pattern)
+            continue
+        save_state(state_dir, data)
+        note(args, "canary_no_echo", True, "red")
+    if changed:
+        save_state(state_dir, data)
+    return 0
+
+
+def self_test(args: argparse.Namespace) -> int:
+    key = load_key(Path(args.key))
+    token = make_token(key, "selftest", "nonce")
+    if not TOKEN_RE.fullmatch(token):
+        return 1
+    if make_token(key, "selftest", "nonce") != token:
+        return 1
+    print("canary self-test ok")
+    return 0
+
+
+def peer(conn: socket.socket) -> tuple[int, int]:
+    raw = conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize("3i"))
+    _pid, uid, gid = struct.unpack("3i", raw)
+    return uid, gid
+
+
+def lar_gid() -> int | None:
+    try:
+        import grp
+
+        return grp.getgrnam("lar").gr_gid
+    except (KeyError, ImportError, OSError):
+        return None
+
+
+def client_ok(uid: int, gid: int) -> bool:
+    if uid in {0, os.geteuid()}:
+        return True
+    group = lar_gid()
+    return group is not None and gid == group
+
+
+def handle(args: argparse.Namespace, conn: socket.socket) -> None:
+    uid, gid = peer(conn)
+    try:
+        raw = conn.recv(512)
+    except OSError:
+        return
+    line = raw.decode("ascii", "replace").strip()
+    parts = line.split()
+    if len(parts) < 2 or not client_ok(uid, gid):
+        conn.sendall(b"DENY\n")
+        return
+    cmd = parts[0]
+    if cmd == "issue" and len(parts) == 2:
+        reply = issue_run(args, parts[1])
+    elif cmd == "echo" and len(parts) == 4 and STATUS_RE.fullmatch(parts[3]):
+        reply = echo_run(args, parts[1], parts[2], parts[3])
+    else:
+        reply = "DENY"
+    conn.sendall((reply + "\n").encode("ascii"))
+
+
+def tighten(path: Path) -> None:
+    group = lar_gid()
+    try:
+        if group is not None:
+            os.chown(path, os.geteuid(), group)
+            os.chmod(path, 0o660)
+        else:
+            os.chmod(path, 0o600)
+    except OSError:
+        os.chmod(path, 0o600)
+
+
+def serve(args: argparse.Namespace) -> int:
+    if not Path(args.key).is_file():
+        print("canary key is not installed; canaryd stays down", file=sys.stderr)
+        time.sleep(30)
+        return 0
+    sock_path = Path(args.socket)
+    sock_path.parent.mkdir(parents=True, exist_ok=True)
+    if sock_path.exists():
+        sock_path.unlink()
+    server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    server.bind(str(sock_path))
+    tighten(sock_path)
+    server.listen(16)
+    server.settimeout(5)
+    try:
+        while True:
+            try:
+                conn, _addr = server.accept()
+            except socket.timeout:
+                if not args.no_sweep:
+                    decide(args)
+                continue
+            with conn:
+                handle(args, conn)
+    finally:
+        server.close()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="floor canary daemon")
+    parser.add_argument("--socket", default="")
+    parser.add_argument("--key", default=os.environ.get("LAR_FLOOR_CANARY_KEY", "/etc/lar-floor/canary.key"))
+    parser.add_argument("--state-dir", default=os.environ.get("LAR_FLOOR_STATE_DIR", "/var/lib/lar-floor"))
+    parser.add_argument("--log", default=os.environ.get("LAR_FLOOR_ALERT_LOG", "/var/log/lar-floor/alerts.jsonl"))
+    parser.add_argument("--freeze", default=str(LIB / "freeze.sh"))
+    parser.add_argument("--outbox", default=os.environ.get("LAR_FLOOR_OUTBOX", ""))
+    parser.add_argument("--db", default=os.environ.get("LAR_PIHOLE_FTL_DB", ""))
+    parser.add_argument("--decide", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--no-sweep", action="store_true")
+    parser.add_argument("cmd", nargs="?")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.cmd == "unfreeze":
+        print("un-freeze is refused", file=sys.stderr)
+        return 2
+    if args.self_test:
+        return self_test(args)
+    if args.decide:
+        return decide(args)
+    if not args.socket:
+        print("canaryd needs --socket, --decide, or --self-test", file=sys.stderr)
+        return 2
+    return serve(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

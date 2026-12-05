@@ -1,0 +1,5 @@
+Lar floor. State is recorded in /var/lib/lar-floor/state.
+Alerts are appended to /var/log/lar-floor/alerts.jsonl.
+Green is NORMAL, amber is an alert, red is FROZEN.
+Un-freeze is refused here. The local console is the only place a human may record recovery.
+A USB LED needs hypervisor passthrough. Without it, this banner and the serial console are the signal.

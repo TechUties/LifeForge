@@ -12,7 +12,7 @@ DRY=0
 NO_ALERT=0
 
 usage() {
-    echo "usage: freeze.sh [--dry-run] [--trigger digest|button|console] [--no-alert]" >&2
+    echo "usage: freeze.sh [--dry-run] [--trigger digest|honeyfile|canary|button|console] [--no-alert]" >&2
     echo "       freeze.sh unfreeze   # refused; un-freeze is a console human step" >&2
 }
 
@@ -31,7 +31,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$TRIGGER" in
-    digest|button|console) ;;
+    digest|honeyfile|canary|button|console) ;;
     *) echo "unknown trigger: $TRIGGER" >&2; exit 2 ;;
 esac
 

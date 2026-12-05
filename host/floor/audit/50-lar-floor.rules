@@ -1,0 +1,10 @@
+-w /home/srv/tu-vm/.env -p rwa -k lar_secret
+-w /home/srv/tu-vm/vpn/configs -p rwa -k lar_secret
+-w /etc/lar -p wa -k lar_floor
+-w /srv/lar-recovery -p wa -k lar_floor
+-w /var/run/docker.sock -p rw -k lar_dockersock
+-w /srv/lar/canary/DO_NOT_READ -p r -k lar_honeyfile
+-a always,exit -F arch=b64 -S connect -F success=1 -k lar_net
+-a always,exit -F arch=b64 -S execve -k lar_exec
+-a always,exit -F arch=b64 -S openat -F dir=/var/lib/docker/volumes/tu-vm_mcp_gateway_data -k lar_gw_files
+-e 2

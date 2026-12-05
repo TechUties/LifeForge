@@ -5,6 +5,7 @@ ConditionPathExists=/srv/lar-recovery/digests.lock
 
 [Service]
 Type=oneshot
+Environment=LAR_FLOOR_WATCH_CANARY=1
 ExecStartPre=/bin/sh -c 'exec /usr/bin/minisign -Vm /srv/lar-recovery/digests.lock -p /etc/lar/recovery.pub'
 ExecStart=/bin/bash /usr/local/libexec/lar-floor/digest-check.sh
 ProtectSystem=strict

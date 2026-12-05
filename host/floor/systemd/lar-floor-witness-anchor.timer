@@ -1,0 +1,10 @@
+[Unit]
+Description=Lar floor: witness anchor daily 03:15 Europe/Zurich
+Before=docker.service
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 Europe/Zurich
+Persistent=true
+
+[Install]
+WantedBy=timers.target
