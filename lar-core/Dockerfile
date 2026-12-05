@@ -1,0 +1,35 @@
+FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS model_fetch
+WORKDIR /models
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir "huggingface_hub==0.27.1"
+ENV HF_HOME=/models/cache
+RUN python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    repo_id="sentence-transformers/all-MiniLM-L6-v2",
+    revision="c9745ed1d9f207416be6d2b49de4de265573626c",
+    local_dir="/models/all-MiniLM-L6-v2",
+)
+PY
+
+FROM python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+
+COPY lar_migrate /app/lar_migrate
+ENV PYTHONPATH=/app
+ENV HF_HOME=/models/cache
+ENV HF_HUB_OFFLINE=1
+ENV TRANSFORMERS_OFFLINE=1
+COPY --from=model_fetch /models /models
+
+ENTRYPOINT ["python", "-m", "lar_migrate"]

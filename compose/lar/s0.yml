@@ -1,1 +1,36 @@
-services: {}
+services:
+  lar_migrate:
+    build:
+      context: ./lar-core
+    container_name: lar_migrate
+    profiles:
+      - lar-ops
+    restart: "no"
+    cap_drop:
+      - NET_RAW
+    environment:
+      LAR_DB_NAME: lar
+      LAR_DATABASE_URL: postgresql://${POSTGRES_USER:-ai_admin}:${POSTGRES_PASSWORD:-ai_password_2024}@postgres:5432/lar
+      LAR_MIGRATIONS_DIR: /migrations
+      LAR_BACKUPS_DIR: /backups
+      LAR_REGISTRY_DIR: /registry
+      LAR_QDRANT_URL: http://qdrant:6333
+      LAR_MIGRATE_ALLOW_LIVE: "1"
+      LAR_MIGRATE_APPLIED_BY: lar_migrate
+    volumes:
+      - ./personal-assistant/lar/migrations:/migrations:ro
+      - ./backups:/backups
+      - ./personal-assistant/lar/registry:/registry:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      ai_network:
+        ipv4_address: 172.20.0.42
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+          cpus: "0.25"
+    dns:
+      - 172.20.0.16

@@ -10,9 +10,6 @@ WIRED = {
     "scripts/smoke-test.sh",
     "scripts/switch-pdf-loader.sh",
 }
-DEFERRED = {"scripts/safe-update.sh": "MIG.1"}
-
-
 def _scripts():
     yield ROOT / "lifeforge.sh"
     yield from sorted((ROOT / "scripts").rglob("*.sh"))
@@ -47,6 +44,4 @@ def test_no_unexpected_compose_file_flag():
             continue
         body = path.read_text(encoding="utf-8", errors="replace")
         flagged = [line.strip() for line in body.splitlines() if _passes_compose_file_flag(line)]
-        if rel in DEFERRED:
-            continue
         assert flagged == [], f"{rel} still passes -f: {flagged}"
