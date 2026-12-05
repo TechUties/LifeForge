@@ -1,0 +1,21 @@
+id: "023_rhythm"
+version: 1
+domain: sched
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "002_registry_proposals"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.rhythm_observations WHERE ns IS NULL"
+    - "SELECT id FROM lar.rhythm_cells WHERE ns IS NULL"
+    - "SELECT id FROM lar.rhythm_suggestions WHERE ns IS NULL"
+invariants:
+  - "rhythm_ns_rls"
+emits: true
