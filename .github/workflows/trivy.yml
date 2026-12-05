@@ -28,7 +28,7 @@ jobs:
       # docker-compose.yml is not detected reliably by Trivy; '.' picks up Compose + Dockerfiles.
       # Tag must include the leading "v" (e.g. v0.35.0), not bare 0.35.0.
       - name: Trivy config (misconfig)
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: config
           scan-ref: "."
