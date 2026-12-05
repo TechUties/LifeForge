@@ -29,6 +29,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- >>> lar:S8 -->
 <!-- <<< lar:S8 -->
 <!-- >>> lar:S9 -->
+- S9.3: Pi-hole never-seen domain watch. Query logging stays off until a human enables it.
 <!-- <<< lar:S9 -->
 <!-- >>> lar:S10 -->
 <!-- <<< lar:S10 -->

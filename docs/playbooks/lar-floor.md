@@ -186,3 +186,43 @@ Pass the button through from the hypervisor if you want it inside the VM. A GPIO
 This change did not install `age`, did not create a recipient key, and did not run the tool against real keys. The VM does not write the bundle onto `LARRECOVERY`. You may copy the ciphertext onto that disk only while rebuilding it offline.
 
 Check, after you have run it yourself, that `bundle-<date>.age` is newer than every file in `/etc/lar/keys/`. The weekly staged update and the refusal of an unsigned promote are unchanged.
+
+## Pi-hole detection choke point (S9.3)
+
+Every container already resolves through Pi-hole (`172.20.0.16`), so a connector or Lar container asking for a domain it has never used is visible in the FTL database. `host/floor/libexec/dnswatch` reads that database read-only, maps client addresses to services from the static addresses in `docker-compose.yml` and `compose/lar/`, and appends one floor alert per new domain. Lar and connector clients are `severity: alert`. Every other mapped client is known-noisy and is `severity: info`. The program does not freeze, does not call an LLM, and does not publish on the Lar bus. Un-freeze stays refused in `lar-recover.sh` and in `dnswatch` itself.
+
+Nothing in this change enabled Pi-hole query logging, restarted Pi-hole, changed upstream `86.54.11.13`, installed a unit, wrote `/etc`, or applied a firewall rule.
+
+The first successful read starts a 7-day baseline. Domains seen in that window are recorded under `/var/lib/lar-floor/baseline/dns.json` and do not alert. When the window ends, the baseline freezes. A domain that was not in it produces one alert. Further copies of the same domain do not. Additions after that are only the console command below.
+
+### Human steps (deferred; a dark query log is not a failure)
+
+1. On the running Pi-hole, confirm the v6 names before you change anything. The compose file already sets `FTLCONF_dns_queryLogging` (v6; `QUERY_LOGGING` is the v5 name and is ignored). Retention in the same scheme is `database.maxDBdays`, environment `FTLCONF_database_maxDBdays`. Check both:
+
+```bash
+sudo docker compose exec pihole pihole-FTL --config dns.queryLogging
+sudo docker compose exec pihole pihole-FTL --config database.maxDBdays
+```
+
+2. Set `FTLCONF_dns_queryLogging: "true"` and `FTLCONF_database_maxDBdays: "7"`, then recreate Pi-hole yourself. Leave `FTLCONF_dns_upstreams` at `86.54.11.13`. This change did not edit `docker-compose.yml`. S8.1 measures the CPU and IO cost for one week. If the cost is too high, leave logging on and shorten the retention. Do not turn logging off to save CPU.
+3. Copy the watcher and the unit. The unit is `Before=docker.service`. It does not use `After=` or `Requires=` `docker.service`. Enabling it is still your step:
+
+```bash
+sudo cp host/floor/libexec/dnswatch host/floor/libexec/alert_append.py /usr/local/libexec/lar-floor/
+sudo cp host/floor/systemd/lar-floor-dnswatch.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now lar-floor-dnswatch.service
+```
+
+The database path in the unit is the legacy volume `/var/lib/docker/volumes/tu-vm_pihole_data/_data/pihole-FTL.db`. Until that file exists, dnswatch appends one `dns_db_unavailable` alert and keeps watching. That alert is the parked logging step, not a broken install.
+
+4. Allow a domain only at the local console (`/dev/tty1`–`/dev/tty6` or `/dev/ttyS*`). SSH is refused:
+
+```bash
+/usr/local/libexec/lar-floor/dnswatch dns-allow example.com --client mcp_gateway
+```
+
+That is the `lar-floor dns-allow` command. S9.2's `lar-floor` CLI is a later wave; until it exists, this is the console entry. It does not leave `FROZEN`.
+
+5. Optional DOCKER-USER rules are in `host/floor/firewall/dns-egress.rules.example`. The file exits before any rule. They allow DNS from `172.20.0.0/16` only to `172.20.0.16`, drop port 853, and drop the dated addresses in `host/floor/dnswatch/doh.txt`. Pi-hole's upstream `86.54.11.13` is accepted first. Gluetun is host-networked with `DNS_KEEP_NAMESERVER=on`, so the upstream leaves by the host route (the tunnel, when the profile is up). Do not apply the example from the floor.
+6. A connect with no Pi-hole answer for that client inside the TTL is `dnswatch backstop`. It writes one `source: auditd` alert (`dns_seen: false`, rule `lar_net`) and does not freeze. S9.2's auditwatch, when that slice lands, is what should exec this. Audit rules are not installed here.

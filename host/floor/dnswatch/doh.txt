@@ -1,0 +1,12 @@
+# Dated 2026-12-05. Known DNS-over-HTTPS addresses.
+# Imperfect: a name hidden on a shared CDN address cannot be blocked this way.
+# The auditd connect backstop covers that gap. This list is not installed and
+# not applied. Pi-hole's upstream address is intentionally absent.
+1.1.1.1
+1.0.0.1
+8.8.8.8
+8.8.4.4
+9.9.9.9
+149.112.112.112
+208.67.222.222
+208.67.220.220

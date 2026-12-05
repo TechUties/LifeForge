@@ -1,0 +1,17 @@
+[Unit]
+Description=Lar floor: Pi-hole never-seen domain watch
+Before=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/libexec/lar-floor/dnswatch --follow
+Environment=LAR_PIHOLE_FTL_DB=/var/lib/docker/volumes/tu-vm_pihole_data/_data/pihole-FTL.db
+RuntimeDirectory=lar-floor
+Restart=always
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
