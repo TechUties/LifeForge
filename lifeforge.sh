@@ -218,6 +218,158 @@ _lar_s1_install() {
 trap _lar_s1_try_install DEBUG
 # <<< lar:S1
 # >>> lar:S2
+_lar_s2_env_set() {
+    local key="$1" value="$2" envf="${ENV_FILE:-$SCRIPT_DIR/.env}"
+    [[ -f "$envf" ]] || return 1
+    if grep -qE "^${key}=" "$envf"; then
+        sed -i "s|^${key}=.*|${key}=${value}|" "$envf"
+    else
+        printf '%s=%s\n' "$key" "$value" >> "$envf"
+    fi
+}
+
+_lar_s2_keys() {
+    local root="${SCRIPT_DIR:-.}" dir="$root/secrets/lar"
+    mkdir -p "$dir"
+    python3 - "$dir" <<'PY'
+import sys
+from pathlib import Path
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives import serialization
+dest = Path(sys.argv[1])
+names = (
+    "identity_edge.key",
+    "identity_owui.key",
+    "identity_mcp_gateway.key",
+    "identity_langgraph.key",
+    "confirm.key",
+)
+for name in names:
+    path = dest / name
+    if path.is_file():
+        continue
+    key = Ed25519PrivateKey.generate()
+    path.write_bytes(key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ))
+    path.chmod(0o400)
+    if name == "identity_mcp_gateway.key":
+        pub = dest / "identity_mcp_gateway.pub"
+        pub.write_bytes(key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ))
+        pub.chmod(0o444)
+for name in ("supervisor.key", "edge.key"):
+    path = dest / name
+    if path.is_file():
+        continue
+    path.write_bytes(__import__("os").urandom(32))
+    path.chmod(0o400)
+PY
+    local envf="${ENV_FILE:-$root/.env}"
+    [[ -f "$envf" ]] || return 0
+    python3 - "$envf" "$dir" <<'PY'
+import sys
+from pathlib import Path
+env_path, dest = sys.argv[1:]
+keys = {
+    "LAR_SUPERVISOR_KEY_PATH": f"{dest}/supervisor.key",
+    "LAR_CONFIRM_KEY_PATH": f"{dest}/confirm.key",
+    "LAR_IDENTITY_EDGE_KEY_PATH": f"{dest}/identity_edge.key",
+    "LAR_IDENTITY_OWUI_KEY_PATH": f"{dest}/identity_owui.key",
+    "LAR_IDENTITY_MCP_GATEWAY_KEY_PATH": f"{dest}/identity_mcp_gateway.key",
+    "LAR_IDENTITY_LANGGRAPH_KEY_PATH": f"{dest}/identity_langgraph.key",
+    "LAR_IDENTITY_MCP_GATEWAY_PUB_PATH": f"{dest}/identity_mcp_gateway.pub",
+    "LAR_EDGE_KEY_PATH": f"{dest}/edge.key",
+}
+text = Path(env_path).read_text(encoding="utf-8")
+lines = [line for line in text.splitlines() if not any(line.startswith(key + "=") for key in keys)]
+lines.extend(f"{key}={value}" for key, value in keys.items())
+Path(env_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+    chmod 600 "$envf"
+}
+
+ensure_lar_database() {
+    local db_name user
+    db_name="$(resolve_env_value LAR_DB_NAME lar)"
+    user="$(resolve_env_value POSTGRES_USER ai_admin)"
+    if [[ ! "$db_name" =~ ^[A-Za-z0-9_]+$ ]]; then
+        warn "LAR_DB_NAME is not a safe identifier"
+        return 1
+    fi
+    if ! docker ps --format '{{.Names}}' | grep -qx postgres; then
+        warn "postgres not running; skip Lar DB ensure"
+        return 1
+    fi
+    if docker exec postgres psql -U "$user" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='${db_name}'" 2>/dev/null | grep -q 1; then
+        return 0
+    fi
+    docker exec postgres psql -U "$user" -d postgres -c "CREATE DATABASE ${db_name};" >/dev/null 2>&1 || true
+    docker exec postgres psql -U "$user" -d postgres -tc "SELECT 1 FROM pg_database WHERE datname='${db_name}'" 2>/dev/null | grep -q 1
+}
+
+lar_s2_gate() {
+    local mode="${3:-}" until="${5:-}"
+    if [[ "$mode" == "enforce" ]]; then
+        _lar_s2_env_set LAR_GATE_MODE enforce
+        _lar_s2_env_set LAR_GATE_SHADOW_UNTIL ""
+        return 0
+    fi
+    if [[ "$mode" == "shadow" && "${4:-}" == "--until" && -n "$until" ]]; then
+        python3 - "$until" <<'PY'
+import sys
+from datetime import date, datetime, timedelta
+day = datetime.strptime(sys.argv[1], "%Y-%m-%d").date()
+if day < date.today() or day > date.today() + timedelta(days=14):
+    raise SystemExit(3)
+PY
+        _lar_s2_env_set LAR_GATE_MODE shadow
+        _lar_s2_env_set LAR_GATE_SHADOW_UNTIL "$until"
+        return 0
+    fi
+    echo "usage: lar gate enforce | lar gate shadow --until YYYY-MM-DD" >&2
+    return 1
+}
+
+_lar_s2_install() {
+    [[ -n "${LAR_S2_WRAPPED:-}" ]] && return 0
+    declare -F generate_secrets >/dev/null || return 0
+    declare -F main >/dev/null || return 0
+    declare -F ensure_vikunja_database >/dev/null || return 0
+    LAR_S2_WRAPPED=1
+    local src
+    src="$(declare -f generate_secrets)"
+    eval "${src/generate_secrets/generate_secrets_lar_s2_orig}"
+    generate_secrets() {
+        generate_secrets_lar_s2_orig "$@"
+        _lar_s2_keys
+    }
+    src="$(declare -f ensure_vikunja_database)"
+    eval "${src/ensure_vikunja_database/ensure_vikunja_database_lar_s2_orig}"
+    ensure_vikunja_database() {
+        ensure_vikunja_database_lar_s2_orig "$@"
+        ensure_lar_database || true
+    }
+    src="$(declare -f main)"
+    eval "${src/main/main_lar_s2_orig}"
+    main() {
+        if [[ "${1:-}" == "lar" && "${2:-}" == "gate" ]]; then
+            lar_s2_gate "$@"
+            return
+        fi
+        main_lar_s2_orig "$@"
+    }
+}
+
+_lar_s2_debug() {
+    _lar_s2_install
+    declare -F _lar_s1_try_install >/dev/null && _lar_s1_try_install "$@"
+}
+trap _lar_s2_debug DEBUG
 # <<< lar:S2
 # >>> lar:S3
 # <<< lar:S3

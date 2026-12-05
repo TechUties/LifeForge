@@ -5,6 +5,7 @@ Structured logging only (no passwords, tokens, or Authorization values).
 from __future__ import annotations
 
 import base64
+import contextvars
 import json
 import logging
 import os
@@ -17,6 +18,9 @@ import httpx
 from fastapi import HTTPException
 
 logger = logging.getLogger("mcp-gateway.personal-os")
+# The gate is the authority. Model-supplied confirm stays in the schemas and is
+# still required when the gate has not authorized the call.
+gate_authorized: contextvars.ContextVar[bool] = contextvars.ContextVar("lar_gate_authorized", default=False)
 
 
 def _now_iso() -> str:
@@ -416,7 +420,7 @@ async def invoke_tasks_tool(tool: str, arguments: dict[str, Any], request_id: st
         return {"result": {"tasks": out, "count": len(out), "dueOnly": due_only}}
 
     if tool == "tasks_create":
-        if arguments.get("confirm") is not True:
+        if not gate_authorized.get() and arguments.get("confirm") is not True:
             raise HTTPException(status_code=400, detail="confirm=true is required")
         title = str(arguments.get("title") or "").strip()
         if not title:
@@ -444,7 +448,7 @@ async def invoke_tasks_tool(tool: str, arguments: dict[str, Any], request_id: st
         }
 
     if tool == "tasks_complete":
-        if arguments.get("confirm") is not True:
+        if not gate_authorized.get() and arguments.get("confirm") is not True:
             raise HTTPException(status_code=400, detail="confirm=true is required")
         task_id = int(arguments.get("id"))
         existing = await vikunja_client.request("GET", f"/api/v1/tasks/{task_id}", request_id=request_id)
@@ -464,7 +468,7 @@ async def invoke_tasks_tool(tool: str, arguments: dict[str, Any], request_id: st
         }
 
     if tool == "tasks_delete":
-        if arguments.get("confirm") is not True:
+        if not gate_authorized.get() and arguments.get("confirm") is not True:
             raise HTTPException(status_code=400, detail="confirm=true is required")
         task_id = int(arguments.get("id"))
         await vikunja_client.request("DELETE", f"/api/v1/tasks/{task_id}", request_id=request_id)
@@ -491,7 +495,7 @@ async def invoke_notify_tool(tool: str, arguments: dict[str, Any], request_id: s
     if tool == "notify_publish":
         topic = str(arguments.get("topic") or "").strip() or ntfy_client.default_topic
         is_arbitrary = topic != ntfy_client.default_topic
-        if is_arbitrary and arguments.get("confirm") is not True:
+        if is_arbitrary and not gate_authorized.get() and arguments.get("confirm") is not True:
             raise HTTPException(
                 status_code=400,
                 detail="confirm=true is required when publishing to a non-default topic",

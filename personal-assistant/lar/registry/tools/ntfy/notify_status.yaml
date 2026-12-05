@@ -1,0 +1,32 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: ntfy.notify_status
+gateway_name: notify_status
+connector: ntfy
+provider: ntfy
+mcp_server: null
+version: 1
+description: Read tool notify_status.
+capabilities: [ntfy]
+side_effect:
+  class: read
+  reversible: true
+  external: false
+scopes: [ntfy_read]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: never
+  downgrade_to: propose
+rate_limits:
+  per_minute: 60
+  per_day: 2000
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*

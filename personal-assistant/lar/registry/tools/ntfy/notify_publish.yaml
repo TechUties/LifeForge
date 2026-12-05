@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: ntfy.notify_publish
+gateway_name: notify_publish
+connector: ntfy
+provider: ntfy
+mcp_server: null
+version: 1
+description: Publish a notification. A non-default topic is external.
+capabilities: [ntfy]
+side_effect:
+  class: commit
+  reversible: true
+  external: false
+scopes: [ntfy_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: policy
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: true
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

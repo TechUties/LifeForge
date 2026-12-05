@@ -322,4 +322,120 @@ async def execute(payload: ExecutePayload, authorization: str | None = Header(de
     return result
 
 # >>> lar:S2
+import contextvars
+import hmac
+import time
+
+_lar_s2_inbound: contextvars.ContextVar[str] = contextvars.ContextVar("lar_s2_inbound", default="")
+
+
+@app.middleware("http")
+async def _lar_s2_capture_identity(request, call_next):  # noqa: ANN001
+    token = _lar_s2_inbound.set(request.headers.get("x-lar-identity", ""))
+    try:
+        return await call_next(request)
+    finally:
+        _lar_s2_inbound.reset(token)
+
+
+def _lar_s2_key_bytes() -> bytes:
+    path = Path(os.getenv("LAR_SUPERVISOR_KEY_FILE", "/run/secrets/lar_supervisor_key"))
+    if path.is_file():
+        return path.read_bytes().strip()
+    return (os.getenv("LAR_SUPERVISOR_KEY") or "").encode("utf-8")
+
+
+def _lar_s2_digest(arguments: dict[str, Any]) -> str:
+    raw = json.dumps(arguments, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def _lar_s2_callback_headers(payload: ExecutePayload, inbound: str) -> dict[str, str]:
+    """Verify the gateway token and send svc:langgraph_supervisor plus the HMAC marker."""
+    digest = _lar_s2_digest(payload.arguments)
+    request_id = payload.requestId or ""
+    secret = _lar_s2_key_bytes()
+    if not secret:
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    marker = hmac.new(secret, f"{request_id}|{payload.tool}|{digest}".encode("utf-8"), hashlib.sha256).hexdigest()
+    headers = {
+        "Authorization": f"Bearer {MCP_GATEWAY_TOKEN}",
+        "Content-Type": "application/json",
+        "X-Lar-Internal-Sig": marker,
+    }
+    if not inbound:
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+    from cryptography.hazmat.primitives.serialization import load_pem_private_key, load_pem_public_key
+
+    import base64
+
+    def _b64d(text: str) -> bytes:
+        return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+
+    def _b64e(raw: bytes) -> str:
+        return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
+
+    parts = inbound.split(".")
+    if len(parts) != 3 or parts[0] != "v1":
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    raw = _b64d(parts[1])
+    body = json.loads(raw.decode("utf-8"))
+    if body.get("iss") != "svc:mcp_gateway" or body.get("aud") != "langgraph_supervisor":
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    pub_path = Path(os.getenv("LAR_IDENTITY_PUB_DIR", "/run/secrets/lar_identity_pub")) / "svc:mcp_gateway.pub"
+    if not pub_path.is_file():
+        pub_path = Path(os.getenv("LAR_MCP_GATEWAY_PUB_FILE", "/run/secrets/lar_identity_mcp_gateway.pub"))
+    if not pub_path.is_file():
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    public = load_pem_public_key(pub_path.read_bytes())
+    if not isinstance(public, Ed25519PublicKey):
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    try:
+        public.verify(_b64d(parts[2]), raw)
+    except Exception as exc:
+        raise HTTPException(status_code=403, detail="POLICY_DENIED") from exc
+    key_path = Path(os.getenv("LAR_IDENTITY_LANGGRAPH_KEY_FILE", "/run/secrets/lar_identity_langgraph_supervisor"))
+    if not key_path.is_file():
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    private = load_pem_private_key(key_path.read_bytes(), password=None)
+    if not isinstance(private, Ed25519PrivateKey):
+        raise HTTPException(status_code=403, detail="POLICY_DENIED")
+    now = int(time.time())
+    outbound = {
+        "sub": "svc:langgraph_supervisor",
+        "ns": body.get("ns"),
+        "joint": [],
+        "iss": "svc:langgraph_supervisor",
+        "aud": "mcp_gateway",
+        "iat": now,
+        "exp": now + 30,
+        "jti": _b64e(os.urandom(16)),
+    }
+    if "act" in body:
+        outbound["act"] = body["act"]
+    signed = json.dumps(outbound, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    headers["X-Lar-Identity"] = "v1." + _b64e(signed) + "." + _b64e(private.sign(signed))
+    headers["X-Lar-NS"] = str(body.get("ns") or "")
+    return headers
+
+
+async def _gateway_invoke(payload: ExecutePayload) -> dict[str, Any]:
+    if not MCP_GATEWAY_TOKEN:
+        raise HTTPException(status_code=500, detail="MCP_GATEWAY_TOKEN missing for langgraph-supervisor")
+    invoke_payload = {
+        "tool": payload.tool,
+        "arguments": payload.arguments,
+        "tenantId": payload.tenantId,
+        "actorId": payload.actorId,
+        "conversationId": payload.conversationId,
+        "intentHash": payload.intentHash,
+        "requestId": payload.requestId or str(uuid.uuid4()),
+    }
+    headers = _lar_s2_callback_headers(payload, _lar_s2_inbound.get())
+    async with httpx.AsyncClient(timeout=45.0) as client:
+        resp = await client.post(f"{MCP_GATEWAY_URL}/invoke", headers=headers, json=invoke_payload)
+    if resp.status_code >= 400:
+        raise HTTPException(status_code=resp.status_code, detail=f"Gateway invoke failed: {resp.text[:500]}")
+    return resp.json()
 # <<< lar:S2

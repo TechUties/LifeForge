@@ -1,0 +1,19 @@
+id: "002_registry_proposals"
+version: 1
+domain: registry
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.proposals WHERE ns IS NULL"
+invariants:
+  - "proposals_ns_rls"
+  - "call_parts_ciphertext"
+emits: true

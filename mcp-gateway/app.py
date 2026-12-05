@@ -63,6 +63,8 @@ from personal_os import (  # noqa: E402
     tasks_tool_schemas,
     vikunja_client,
 )
+import lar_gate  # noqa: E402
+import lar_memory  # noqa: E402
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
@@ -1061,7 +1063,11 @@ def _as_tool_response(envelope: dict[str, Any]) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": json.dumps(envelope)}], "error": None}
 
 
-async def _invoke_langgraph_supervisor(payload: InvokePayload, request_id: str) -> dict[str, Any]:
+async def _invoke_langgraph_supervisor(
+    payload: InvokePayload,
+    request_id: str,
+    extra_headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
     if not langgraph_supervisor_token:
         raise HTTPException(status_code=500, detail="LangGraph supervisor auth not configured (set MCP_GATEWAY_TOKEN or LANGGRAPH_SUPERVISOR_TOKEN)")
     body = {
@@ -1078,6 +1084,8 @@ async def _invoke_langgraph_supervisor(payload: InvokePayload, request_id: str) 
         "Content-Type": "application/json",
         "X-Request-ID": request_id,
     }
+    if extra_headers:
+        headers.update(extra_headers)
     timeout = float(os.getenv("LANGGRAPH_SUPERVISOR_TIMEOUT_SECONDS", "45"))
     async with httpx.AsyncClient(timeout=timeout) as client:
         response = await client.post(f"{langgraph_supervisor_url}/execute", headers=headers, json=body)
@@ -2201,8 +2209,13 @@ async def list_tools(
 
 
 @app.get("/openapi-tools.json", include_in_schema=False)
-async def openapi_tools_spec() -> JSONResponse:
+async def openapi_tools_spec(
+    authorization: str | None = Header(default=None),
+    credentials: HTTPAuthorizationCredentials | None = Depends(http_bearer),
+    x_mcp_gateway_token: str | None = Depends(api_key_header),
+) -> JSONResponse:
     """Synthetic OpenAPI spec exposing each MCP tool as a POST endpoint."""
+    _check_auth(_auth_header_from_credentials(authorization, credentials, x_mcp_gateway_token))
     paths: dict[str, Any] = {}
     all_tools: list[dict[str, Any]] = []
     if _n8n_enabled():
@@ -2247,6 +2260,10 @@ async def call_tool(
     x_mcp_gateway_token: str | None = Depends(api_key_header),
     x_write_approval_token: str | None = Header(default=None, alias="X-Write-Approval-Token"),
     x_langgraph_supervised: str | None = Header(default=None, alias="X-LangGraph-Supervised"),
+    x_lar_identity: str | None = Header(default=None, alias="X-Lar-Identity"),
+    x_lar_ns: str | None = Header(default=None, alias="X-Lar-NS"),
+    x_lar_internal_sig: str | None = Header(default=None, alias="X-Lar-Internal-Sig"),
+    x_owui_user: str | None = Header(default=None, alias="X-OpenWebUI-User-Id"),
 ) -> dict[str, Any]:
     """Per-tool endpoint consumed by Open WebUI's OpenAPI tool-server integration."""
     try:
@@ -2254,7 +2271,18 @@ async def call_tool(
     except (json.JSONDecodeError, ValueError):
         raise HTTPException(status_code=400, detail="Invalid JSON request body")
     payload = InvokePayload(tool=tool_name, arguments=body)
-    return await invoke(payload, authorization, credentials, x_mcp_gateway_token, x_write_approval_token, x_langgraph_supervised)
+    return await invoke(
+        payload,
+        authorization,
+        credentials,
+        x_mcp_gateway_token,
+        x_write_approval_token,
+        x_langgraph_supervised,
+        x_lar_identity,
+        x_lar_ns,
+        x_lar_internal_sig,
+        x_owui_user,
+    )
 
 
 @app.post("/invoke")
@@ -2265,6 +2293,10 @@ async def invoke(
     x_mcp_gateway_token: str | None = Depends(api_key_header),
     x_write_approval_token: str | None = Header(default=None, alias="X-Write-Approval-Token"),
     x_langgraph_supervised: str | None = Header(default=None, alias="X-LangGraph-Supervised"),
+    x_lar_identity: str | None = Header(default=None, alias="X-Lar-Identity"),
+    x_lar_ns: str | None = Header(default=None, alias="X-Lar-NS"),
+    x_lar_internal_sig: str | None = Header(default=None, alias="X-Lar-Internal-Sig"),
+    x_owui_user: str | None = Header(default=None, alias="X-OpenWebUI-User-Id"),
 ) -> dict[str, Any]:
     tool = payload.tool.strip()
     auth_header = _auth_header_from_credentials(authorization, credentials, x_mcp_gateway_token)
@@ -2272,28 +2304,41 @@ async def invoke(
         _env_bool("KB_PUBLIC_READ_ENABLED", True)
         and _is_kb_read_tool(tool)
         and not auth_header
+        and not x_lar_identity
     )
-    if not public_kb_read:
+    if not public_kb_read and lar_gate._confirmed.get() is None:
         _check_auth(auth_header)
     rid = _request_id(payload)
     _apply_contract_defaults(payload, rid)
+    gate_result = lar_gate.gate.apply(
+        tool=tool,
+        arguments=dict(payload.arguments or {}),
+        request_id=rid,
+        identity_header=x_lar_identity,
+        ns_header=x_lar_ns,
+        internal_sig=x_lar_internal_sig,
+        owui_user=x_owui_user,
+        authorization=auth_header,
+    )
+    if gate_result.error_status:
+        raise HTTPException(status_code=gate_result.error_status, detail=gate_result.error_detail)
+    if gate_result.response is not None:
+        return _as_tool_response(gate_result.response)
+    gate_ns = gate_result.ns or ""
+    gate_act = gate_result.act
+    gate_known = gate_result.known
     await _policy_check(payload)
-    arguments = _normalize_aliases(tool, dict(payload.arguments))
-    write_tool = _is_write_tool(tool)
-    is_supervised_call = str(x_langgraph_supervised or "").strip().lower() in {"1", "true", "yes", "on"}
-    if not is_supervised_call:
+    arguments = _normalize_aliases(tool, dict(gate_result.arguments))
+    write_tool = _is_write_tool(tool) or gate_result.commit
+    if not gate_result.authorize:
         _enforce_write_approval(tool, arguments, x_write_approval_token)
 
-    if (
-        _env_bool("LANGGRAPH_SUPERVISOR_ENABLED", True)
-        and _is_supervisor_delegated_tool(tool, arguments)
-        and not is_supervised_call
-    ):
+    if gate_result.delegate and not gate_result.callback:
         try:
             delegated = await _invoke_langgraph_supervisor(
                 InvokePayload(
                     tool=tool,
-                    arguments=arguments,
+                    arguments=gate_result.arguments,
                     tenantId=payload.tenantId,
                     actorId=payload.actorId,
                     conversationId=payload.conversationId,
@@ -2301,14 +2346,17 @@ async def invoke(
                     requestId=rid,
                 ),
                 rid,
+                extra_headers=lar_gate.gate.open_ticket(gate_result),
             )
             return _as_tool_response(delegated)
         except HTTPException:
             if _env_bool("LANGGRAPH_SUPERVISOR_REQUIRED", True):
+                lar_gate.gate.finish_err("supervisor", "TOOL_UNAVAILABLE", retryable=True)
                 raise
             logger.exception("Supervisor delegation failed; falling back to direct execution.")
         except Exception:
             if _env_bool("LANGGRAPH_SUPERVISOR_REQUIRED", True):
+                lar_gate.gate.finish_err("supervisor", "TOOL_UNAVAILABLE", retryable=True)
                 raise HTTPException(status_code=503, detail="LangGraph supervisor unavailable")
             logger.exception("Supervisor delegation failed unexpectedly; falling back to direct execution.")
 
@@ -2348,7 +2396,31 @@ async def invoke(
             if not _notify_enabled():
                 raise HTTPException(status_code=503, detail="notify tools are disabled")
             result = await invoke_notify_tool(tool, arguments, rid)
+        elif tool.startswith("memory."):
+            try:
+                identity = lar_gate.gate.identity.sign_svc("lar_core", gate_ns, gate_act) if gate_ns else ""
+            except Exception:
+                raise HTTPException(status_code=503, detail={"failure_class": "TOOL_UNAVAILABLE"})
+            if not identity:
+                raise HTTPException(status_code=401, detail="NEEDS_IDENTITY")
+            try:
+                result = await lar_memory.forward(tool, arguments, token=identity, ns=gate_ns)
+            except PermissionError:
+                raise HTTPException(status_code=401, detail="NEEDS_IDENTITY")
+            except lar_memory.MemoryUnavailable:
+                raise HTTPException(status_code=503, detail={"failure_class": "TOOL_UNAVAILABLE"})
+            return _as_tool_response({
+                "schemaVersion": "v1",
+                "tool": tool,
+                "status": "ok",
+                "claimed": True,
+                "verifiedAt": _now_iso(),
+                "verificationEvidence": {"verified": True, "reason": "memory_forwarded"},
+                "result": result,
+            })
         else:
+            if not gate_known:
+                raise HTTPException(status_code=403, detail={"failure_class": "POLICY_DENIED"})
             if not _affine_enabled():
                 raise HTTPException(status_code=503, detail="AFFiNE MCP is disabled")
             result = await affine_conn.call_tool(tool, arguments)
@@ -2385,10 +2457,12 @@ async def invoke(
             await dedupe_store.append({"dedupe_key": dedupe_key, **proof})
         return _as_tool_response(proof)
 
+    lar_gate.gate.begin(gate_result)
     try:
         output = await quota_manager.run_in_slot(payload.tenantId, _execute())
         if is_n8n_tool:
             await circuit_breaker.mark_success()
+        lar_gate.gate.finish_ok(output if isinstance(output, dict) else {})
         return output
     except HTTPException as exc:
         if is_n8n_tool:
@@ -2410,6 +2484,7 @@ async def invoke(
             "error": exc.detail,
         }
         await dlq_store.append(error_entry)
+        lar_gate.gate.finish_err(str(exc.detail), "PROVIDER_ERROR", retryable=exc.status_code in {408, 429, 500, 502, 503, 504})
         raise
     except Exception as exc:
         if is_n8n_tool:
@@ -2432,6 +2507,7 @@ async def invoke(
             "error": str(exc),
         }
         await dlq_store.append(error_entry)
+        lar_gate.gate.finish_err("runtime", "UNKNOWN", retryable=True)
         return _as_tool_response(error_entry)
 
 
@@ -2474,6 +2550,112 @@ async def audit_middleware(request: Request, call_next):
         )
     )
     return response
+
+
+@app.on_event("startup")
+async def _lar_s2_startup() -> None:
+    lar_gate.gate.publisher = _lar_publish
+    lar_gate.gate.startup()
+
+
+def _lar_publish(envelope: dict[str, Any]) -> None:
+    import lar_bus
+
+    event_type = str(envelope.get("type") or "")
+    kind = str((envelope.get("data") or {}).get("side_effect") or "")
+    if not lar_bus.database_url():
+        if kind == "commit" or "proposal" in event_type:
+            raise lar_bus.BusError("LAR_DATABASE_URL is not set")
+        return
+    lar_bus.publish(envelope)
+
+
+def _proposal_http(result: dict[str, Any]) -> Any:
+    if "http_status" in result:
+        raise HTTPException(status_code=int(result["http_status"]), detail=result.get("detail"))
+    return result
+
+
+async def _execute_confirmed(arguments: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:
+    payload = InvokePayload(tool=row["tool"], arguments=arguments, requestId=row.get("call_id") or "")
+    return await invoke(payload)
+
+
+@app.post("/proposals/{proposal_id}/confirm")
+async def confirm_proposal(
+    proposal_id: str,
+    request: Request,
+    x_lar_identity: str | None = Header(default=None, alias="X-Lar-Identity"),
+    x_lar_ns: str | None = Header(default=None, alias="X-Lar-NS"),
+    x_lar_confirm_nonce: str | None = Header(default=None, alias="X-Lar-Confirm-Nonce"),
+) -> dict[str, Any]:
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+    edited = body.get("edited_arguments")
+    result = await lar_gate.gate.confirm(
+        proposal_id,
+        identity_header=x_lar_identity,
+        ns_header=x_lar_ns,
+        nonce=x_lar_confirm_nonce,
+        edited=edited if isinstance(edited, dict) else None,
+        executor=_execute_confirmed,
+    )
+    return _proposal_http(result) if isinstance(result, dict) and "http_status" in result else result
+
+
+@app.post("/proposals/{proposal_id}/reject")
+async def reject_proposal(
+    proposal_id: str,
+    x_lar_identity: str | None = Header(default=None, alias="X-Lar-Identity"),
+    x_lar_ns: str | None = Header(default=None, alias="X-Lar-NS"),
+) -> dict[str, Any]:
+    return _proposal_http(
+        lar_gate.gate.reject(proposal_id, identity_header=x_lar_identity, ns_header=x_lar_ns)
+    )
+
+
+@app.get("/proposals")
+async def list_proposals(
+    status: str = "pending",
+    x_lar_identity: str | None = Header(default=None, alias="X-Lar-Identity"),
+    x_lar_ns: str | None = Header(default=None, alias="X-Lar-NS"),
+) -> dict[str, Any]:
+    if status != "pending":
+        raise HTTPException(status_code=400, detail="INPUT_INVALID")
+    return _proposal_http(lar_gate.gate.list_pending(identity_header=x_lar_identity, ns_header=x_lar_ns))
+
+
+@app.get("/proposals/{proposal_id}/card")
+async def proposal_card(
+    proposal_id: str,
+    x_lar_identity: str | None = Header(default=None, alias="X-Lar-Identity"),
+    x_lar_ns: str | None = Header(default=None, alias="X-Lar-NS"),
+) -> dict[str, Any]:
+    return _proposal_http(lar_gate.gate.card(proposal_id, identity_header=x_lar_identity, ns_header=x_lar_ns))
+
+
+@app.get("/auth/edge")
+async def auth_edge(
+    x_edge_origin: str | None = Header(default=None, alias="X-Edge-Origin"),
+    x_edge_remote: str | None = Header(default=None, alias="X-Edge-Remote"),
+    x_edge_key: str | None = Header(default=None, alias="X-Edge-Key"),
+    tailscale_user_login: str | None = Header(default=None, alias="Tailscale-User-Login"),
+) -> JSONResponse:
+    result = lar_gate.gate.auth_edge(
+        {
+            "x-edge-origin": x_edge_origin or "",
+            "x-edge-remote": x_edge_remote or "",
+            "x-edge-key": x_edge_key or "",
+            "tailscale-user-login": tailscale_user_login or "",
+        }
+    )
+    if result["status"] != 200:
+        raise HTTPException(status_code=401, detail="NEEDS_IDENTITY")
+    return JSONResponse(content={"ok": True}, headers=result["headers"])
 
 
 if __name__ == "__main__":

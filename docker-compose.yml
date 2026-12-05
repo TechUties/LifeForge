@@ -562,6 +562,16 @@ services:
       LANGGRAPH_SUPERVISOR_TOKEN: ${LANGGRAPH_SUPERVISOR_TOKEN:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       # >>> lar:S2
+      LAR_DB_URL: ${LAR_DB_URL:-postgresql://ai_admin:ai_password_2024@postgres:5432/lar}
+      LAR_AUTONOMY_LEVEL: ${LAR_AUTONOMY_LEVEL:-1}
+      LAR_GATE_MODE: ${LAR_GATE_MODE:-enforce}
+      LAR_GATE_SHADOW_UNTIL: ${LAR_GATE_SHADOW_UNTIL:-}
+      LAR_REGISTRY_DIR: /app/lar/registry
+      LAR_POLICY_PATH: /app/lar/policy.yaml
+      LAR_SCHEMA_DIR: /app/lar/schemas
+      LAR_LAN_OWNER_CIDRS: ${LAR_LAN_OWNER_CIDRS:-}
+      LAR_OWNER_NS: ${LAR_OWNER_NS:-}
+      LAR_OWNER_SUB: ${LAR_OWNER_SUB:-}
       # <<< lar:S2
     volumes:
       - mcp_gateway_data:/var/lib/mcp-gateway

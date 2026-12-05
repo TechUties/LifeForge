@@ -1,1 +1,47 @@
-services: {}
+# S2.1 registry mount and gateway-only keys. Placeholder files keep compose
+# config working; generate-secrets replaces them with git-ignored keys.
+services:
+  mcp_gateway:
+    environment:
+      LAR_SUPERVISOR_KEY_FILE: /run/secrets/lar_supervisor_key
+      LAR_CONFIRM_KEY_FILE: /run/secrets/lar_confirm_key
+      LAR_IDENTITY_EDGE_KEY_FILE: /run/secrets/lar_identity_edge_key
+      LAR_IDENTITY_OWUI_KEY_FILE: /run/secrets/lar_identity_owui_key
+      LAR_IDENTITY_MCP_GATEWAY_KEY_FILE: /run/secrets/lar_identity_mcp_gateway_key
+      LAR_EDGE_KEY_FILE: /run/secrets/lar_edge_key
+    volumes:
+      - ./personal-assistant/lar:/app/lar:ro
+    secrets:
+      - lar_supervisor_key
+      - lar_confirm_key
+      - lar_identity_edge_key
+      - lar_identity_owui_key
+      - lar_identity_mcp_gateway_key
+      - lar_edge_key
+  langgraph_supervisor:
+    environment:
+      LAR_SUPERVISOR_KEY_FILE: /run/secrets/lar_supervisor_key
+      LAR_IDENTITY_LANGGRAPH_KEY_FILE: /run/secrets/lar_identity_langgraph_supervisor
+      LAR_MCP_GATEWAY_PUB_FILE: /run/secrets/lar_identity_mcp_gateway_pub
+    secrets:
+      - lar_supervisor_key
+      - lar_identity_langgraph_supervisor_key
+      - lar_identity_mcp_gateway_pub
+
+secrets:
+  lar_supervisor_key:
+    file: ${LAR_SUPERVISOR_KEY_PATH:-./mcp-gateway/supervisor_key.placeholder}
+  lar_confirm_key:
+    file: ${LAR_CONFIRM_KEY_PATH:-./mcp-gateway/confirm_key.placeholder}
+  lar_identity_edge_key:
+    file: ${LAR_IDENTITY_EDGE_KEY_PATH:-./mcp-gateway/identity_edge.placeholder}
+  lar_identity_owui_key:
+    file: ${LAR_IDENTITY_OWUI_KEY_PATH:-./mcp-gateway/identity_owui.placeholder}
+  lar_identity_mcp_gateway_key:
+    file: ${LAR_IDENTITY_MCP_GATEWAY_KEY_PATH:-./mcp-gateway/identity_mcp_gateway.placeholder}
+  lar_identity_langgraph_supervisor_key:
+    file: ${LAR_IDENTITY_LANGGRAPH_KEY_PATH:-./mcp-gateway/identity_langgraph.placeholder}
+  lar_identity_mcp_gateway_pub:
+    file: ${LAR_IDENTITY_MCP_GATEWAY_PUB_PATH:-./mcp-gateway/identity_mcp_gateway_pub.placeholder}
+  lar_edge_key:
+    file: ${LAR_EDGE_KEY_PATH:-./mcp-gateway/edge_key.placeholder}
