@@ -27,6 +27,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s11_export.py": ROOT / "lar-core/routers/s11_export.py",
     "s11_artifacts.py": ROOT / "lar-core/routers/s11_artifacts.py",
     "s13_correction.py": ROOT / "lar-core/routers/s13_correction.py",
+    "s13_semdiff.py": ROOT / "lar-core/routers/s13_semdiff.py",
     "s2_delegation.py": ROOT / "lar-core/routers/s2_delegation.py",
 }
 _NS_ROUTE_MARKERS = (

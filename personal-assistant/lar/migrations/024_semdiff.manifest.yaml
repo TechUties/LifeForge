@@ -1,0 +1,22 @@
+id: "024_semdiff"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.semantic_drafts WHERE ns IS NULL"
+    - "SELECT id FROM lar.semantic_claims WHERE ns IS NULL"
+    - "SELECT id FROM lar.semantic_diffs WHERE ns IS NULL"
+    - "SELECT id FROM lar.semantic_changes WHERE ns IS NULL"
+    - "SELECT id FROM lar.semantic_edit_signals WHERE ns IS NULL"
+invariants:
+  - "semdiff_ns_rls"
+emits: true
