@@ -30,6 +30,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- <<< lar:S8 -->
 <!-- >>> lar:S9 -->
 - S9.3: Pi-hole never-seen domain watch. Query logging stays off until a human enables it.
+- S9.5: sessionwatch validates namespace leak spool records and re-derives the switch rule from the lar_ident log. Alerts stay on the floor log. Unit install and log shipping stay human steps.
 <!-- <<< lar:S9 -->
 <!-- >>> lar:S10 -->
 <!-- <<< lar:S10 -->

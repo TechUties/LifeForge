@@ -1,0 +1,13 @@
+[Unit]
+Description=Lar floor: session leak spool and lar_ident log
+Before=docker.service
+
+[Path]
+DirectoryNotEmpty=/var/spool/lar-floor/inbox
+PathChanged=/var/log/nginx/lar-ident.log
+Unit=lar-floor-sessionwatch.service
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=5
+
+[Install]
+WantedBy=multi-user.target

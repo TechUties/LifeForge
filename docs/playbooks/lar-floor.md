@@ -226,3 +226,33 @@ That is the `lar-floor dns-allow` command. S9.2's `lar-floor` CLI is a later wav
 
 5. Optional DOCKER-USER rules are in `host/floor/firewall/dns-egress.rules.example`. The file exits before any rule. They allow DNS from `172.20.0.0/16` only to `172.20.0.16`, drop port 853, and drop the dated addresses in `host/floor/dnswatch/doh.txt`. Pi-hole's upstream `86.54.11.13` is accepted first. Gluetun is host-networked with `DNS_KEEP_NAMESERVER=on`, so the upstream leaves by the host route (the tunnel, when the profile is up). Do not apply the example from the floor.
 6. A connect with no Pi-hole answer for that client inside the TTL is `dnswatch backstop`. It writes one `source: auditd` alert (`dns_seen: false`, rule `lar_net`) and does not freeze. S9.2's auditwatch, when that slice lands, is what should exec this. Audit rules are not installed here.
+
+## Session leak watch (S9.5)
+
+More than three principal switches on one device in ten minutes, or two open sessions of different principals on one device, is the item 58 leak signal. NS.1 already emits `lar.ns.session.suspicious` and writes one JSON file under `/var/spool/lar-floor/inbox/`. `host/floor/libexec/sessionwatch` is the floor watcher for that file. It also re-derives the same rule from the nginx `lar_ident` access log, so a compromised Lar cannot suppress the signal by skipping the spool. It appends `/var/log/lar-floor/alerts.jsonl`. It does not write a bus event, it does not freeze, and it does not call a model. Un-freeze stays refused.
+
+The frozen alert record has no `sessionwatch` source. Each line uses `source: auditd` so it validates, and `evidence.rule_key` `sessionwatch` with `evidence.code` `session_switch` or `session_overlap`. Severity is `alert`, never `freeze`. While the floor state is `FROZEN`, `state_after` stays `FROZEN` and the action is `none`.
+
+Nothing in this change installed the unit, wrote `/etc`, created the spool directory on the host, restarted Pi-hole, or enabled query logging. Upstream stays `86.54.11.13`. Live access-log shipping is deferred.
+
+### Human steps (deferred)
+
+1. Leave Pi-hole query logging off until the S9.3 step. Do not change `FTLCONF_dns_upstreams` from `86.54.11.13`.
+2. Create `/var/spool/lar-floor/inbox/` root-owned. The `lar` user may create files there and must not delete them. This change did not create that directory.
+3. Copy the watcher and enable the path unit. Both units are `Before=docker.service`. They do not use `After=` or `Requires=` `docker.service`:
+
+```bash
+sudo cp host/floor/libexec/sessionwatch host/floor/libexec/alert_append.py /usr/local/libexec/lar-floor/
+sudo cp host/floor/systemd/lar-floor-sessionwatch.service host/floor/systemd/lar-floor-sessionwatch.path /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now lar-floor-sessionwatch.path
+```
+
+4. S10 adds `log_format lar_ident` with `$http_x_lar_identity`. The floor reads lines of this shape, and `ident` is `-` when the header is absent:
+
+```
+$remote_addr [$time_iso8601] "$request" $status ident=$http_x_lar_identity
+```
+
+Shipping that nginx file to `/var/log/nginx/lar-ident.log` on the host is deferred. Until the file is present, sessionwatch only reads the spool. Do not turn query logging on to fill this gap.
+

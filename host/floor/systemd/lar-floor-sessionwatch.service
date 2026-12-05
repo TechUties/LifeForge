@@ -1,0 +1,11 @@
+[Unit]
+Description=Lar floor: session leak watch
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/libexec/lar-floor/sessionwatch --once
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor /var/spool/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes
