@@ -2,10 +2,18 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
-COMPOSE="docker compose -f $PROJECT_DIR/docker-compose.yml"
+PROJECT_DIR="${SAFE_UPDATE_PROJECT_DIR:-$(dirname "$SCRIPT_DIR")}"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lar-compose-env.sh"
+if command -v docker-compose >/dev/null 2>&1; then
+    COMPOSE="docker-compose"
+else
+    COMPOSE="docker compose"
+fi
 LOG_FILE="$PROJECT_DIR/tu-vm.log"
 BACKUP_DIR="$PROJECT_DIR/backups"
+WEEKLY_UPDATE_SCRIPT="${SAFE_UPDATE_WEEKLY_SCRIPT:-$SCRIPT_DIR/weekly-stack-update.sh}"
+LIFEFORGE="$PROJECT_DIR/lifeforge.sh"
 
 # Service -> upstream tag used to refresh pinned digest refs in docker-compose.yml.
 # If a service image is pinned by digest (image@sha256:...), we pull this source tag,
@@ -38,19 +46,13 @@ usage() {
 Usage: safe-update.sh [--check | --apply | --rollback]
 
   --check     Show available updates without applying
-  --apply     Back up, update all compose services, refresh node types
-  --rollback  Restore docker-compose.yml from last backup and restart
+  --apply     Back up, lar_migrate verify, then stage via weekly-stack-update.sh (S9; fail-closed)
+  --rollback  lifeforge.sh update promote --lock <signed-lock> only
 
-Scope: all services in docker-compose.yml
+Scope: full COMPOSE_FILE set via scripts/lar-compose-env.sh
 
-This script:
-  1. Backs up docker-compose.yml, DB dumps, model profiles, and pipe functions
-  2. Pulls latest images and rebuilds build-based services
-  3. Recreates running services and refreshes stopped services without starting them
-  4. Re-extracts n8n node types after n8n update
-  5. Verifies the MCP Gateway, tool connections, and model profiles still work
-  6. Prunes dangling/unused images and builder cache (never volumes)
-  7. Provides rollback instructions if anything fails
+--apply never runs build --pull, compose up/down, or digest rewrites. Image changes happen
+only through the signed promote flow (lifeforge.sh update promote).
 
 Note: --check uses remote digest inspection (no image pulls), matching daily-checkup.sh.
 EOF
@@ -79,10 +81,70 @@ prune_backup_history_keep_latest() {
 backup_db() {
     log "Backing up PostgreSQL database..."
     ensure_backup_dir
-    local ts; ts=$(date +%Y%m%d_%H%M%S)
-    docker exec postgres pg_dump -U ai_admin ai_platform \
+    local ts user db
+    ts=$(date +%Y%m%d_%H%M%S)
+    user="${POSTGRES_USER:-ai_admin}"
+    db="${POSTGRES_DB:-ai_platform}"
+    docker exec postgres pg_dump -U "$user" "$db" \
         > "$BACKUP_DIR/db_${ts}.sql" 2>/dev/null
     log "  DB backup: $BACKUP_DIR/db_${ts}.sql ($(du -h "$BACKUP_DIR/db_${ts}.sql" | cut -f1))"
+}
+
+backup_lar_db() {
+    log "Backing up Lar PostgreSQL database..."
+    if ! docker ps --format '{{.Names}}' | grep -qx postgres; then
+        log "  postgres not running; skip lar DB backup"
+        return 0
+    fi
+    ensure_backup_dir
+    local ts user lar_db
+    ts=$(date +%Y%m%d_%H%M%S)
+    user="${POSTGRES_USER:-ai_admin}"
+    lar_db="${LAR_DB_NAME:-lar}"
+    if ! docker exec postgres psql -U "$user" -d postgres -tc \
+        "SELECT 1 FROM pg_database WHERE datname='${lar_db}'" 2>/dev/null | grep -q 1; then
+        log "  database ${lar_db} not present; skip lar dump"
+        return 0
+    fi
+    mkdir -p "$BACKUP_DIR/lar"
+    docker exec postgres pg_dump -U "$user" -Fc "$lar_db" \
+        > "$BACKUP_DIR/lar/lar_${ts}.dump" 2>/dev/null || {
+        log "  WARNING: lar DB backup failed"
+        return 0
+    }
+    log "  Lar DB backup: $BACKUP_DIR/lar/lar_${ts}.dump"
+}
+
+run_lar_migrate_verify() {
+    if [[ "${SAFE_UPDATE_SKIP_VERIFY:-}" == "1" ]]; then
+        log "Skipping lar_migrate verify (SAFE_UPDATE_SKIP_VERIFY=1)"
+        return 0
+    fi
+    log "Running lar_migrate verify..."
+    if PYTHONPATH="$PROJECT_DIR/lar-core" python3 -m lar_migrate verify >>"$LOG_FILE" 2>&1; then
+        log "  lar_migrate verify: OK"
+        return 0
+    fi
+    log "  FAIL: lar_migrate verify"
+    return 1
+}
+
+weekly_stage_flow_ready() {
+    if [[ ! -f "$WEEKLY_UPDATE_SCRIPT" ]]; then
+        log "ERROR: staging script missing: $WEEKLY_UPDATE_SCRIPT"
+        return 1
+    fi
+    if ! grep -qF '# lar-stage-flow: v1' "$WEEKLY_UPDATE_SCRIPT"; then
+        log "ERROR: $WEEKLY_UPDATE_SCRIPT lacks marker '# lar-stage-flow: v1' (S9.1); refusing staged apply"
+        return 1
+    fi
+    return 0
+}
+
+invoke_weekly_stage() {
+    weekly_stage_flow_ready
+    log "Handing off to staged update flow: $WEEKLY_UPDATE_SCRIPT --stage"
+    "$WEEKLY_UPDATE_SCRIPT" --stage
 }
 
 backup_compose() {
@@ -352,82 +414,28 @@ perform_docker_cleanup() {
 }
 
 apply_updates() {
-    log "=== Starting safe update ==="
+    log "=== Starting safe update (staged apply) ==="
 
     backup_compose
     backup_db
+    backup_lar_db
     backup_custom_config
     record_digests
 
-    log "Capturing current runtime state..."
-    local -a all_services running_services stopped_services build_services
-    local running_set
+    run_lar_migrate_verify
 
-    mapfile -t all_services < <(list_compose_services)
-    mapfile -t running_services < <(list_running_services)
-    running_set="$(printf "%s\n" "${running_services[@]}")"
-
-    for svc in "${all_services[@]}"; do
-        if printf "%s\n" "$running_set" | grep -x "$svc" >/dev/null; then
-            continue
-        fi
-        stopped_services+=("$svc")
-    done
-
-    log "Updating service images..."
-    while IFS='|' read -r svc image_ref has_build; do
-        if [[ "$has_build" == "yes" ]]; then
-            build_services+=("$svc")
-            continue
-        fi
-        if [[ -z "$image_ref" ]]; then
-            continue
-        fi
-
-        if [[ "$image_ref" == *"@sha256:"* ]]; then
-            refresh_service_image_if_pinned "$svc" "$image_ref" || true
-        else
-            docker pull "$image_ref" --quiet >/dev/null 2>&1 || log "WARNING: Failed to pull $image_ref"
-        fi
-    done < <(list_service_specs)
-
-    if [[ ${#build_services[@]} -gt 0 ]]; then
-        log "Rebuilding build-based services..."
-        for svc in "${build_services[@]}"; do
-            log "  Building $svc..."
-            $COMPOSE build --pull "$svc" >/dev/null 2>&1 || log "WARNING: Build failed for $svc"
-        done
+    if ! weekly_stage_flow_ready; then
+        log "=== Apply refused (staging flow not ready) ==="
+        return 1
     fi
 
-    log "Recreating previously running services..."
-    if [[ ${#running_services[@]} -gt 0 ]]; then
-        $COMPOSE up -d "${running_services[@]}" 2>&1 | grep -v "^$" || true
-    fi
-
-    log "Refreshing stopped services without starting them..."
-    if [[ ${#stopped_services[@]} -gt 0 ]]; then
-        for svc in "${stopped_services[@]}"; do
-            $COMPOSE up -d --no-start "$svc" >/dev/null 2>&1 || log "WARNING: Failed to refresh stopped service $svc"
-        done
-    fi
-
-    if printf "%s\n" "${running_services[@]}" | grep -x "n8n" >/dev/null && \
-        docker inspect n8n --format '{{.State.Running}}' 2>/dev/null | grep -q "true"; then
-        log "n8n is running. Refreshing node types..."
-        "$SCRIPT_DIR/extract-n8n-node-types.sh" 2>&1 | grep -v "^$" | tail -2
-    fi
-
-    log "Running post-update verification..."
-    local verify_rc=0
-    verify_pipeline || verify_rc=$?
-
-    # Always prune after apply — do not gate on verification (disk-fill prevention).
-    perform_docker_cleanup
+    invoke_weekly_stage
 
     prune_backup_history_keep_latest
 
-    log "=== Update complete ==="
-    return "$verify_rc"
+    log "staged; promote at the console with lifeforge.sh update promote"
+    log "=== Staged apply complete ==="
+    return 0
 }
 
 verify_pipeline() {
@@ -504,29 +512,18 @@ verify_pipeline() {
 }
 
 rollback() {
-    log "=== Starting rollback ==="
-    local latest_compose latest_db
-
-    latest_compose=$(ls -t "$BACKUP_DIR"/docker-compose_*.yml 2>/dev/null | head -1)
-    latest_db=$(ls -t "$BACKUP_DIR"/db_*.sql 2>/dev/null | head -1)
-
-    if [ -z "$latest_compose" ]; then
-        log "ERROR: No compose backup found in $BACKUP_DIR"
+    log "=== Starting rollback (signed lock promote) ==="
+    local lock="${SAFE_UPDATE_ROLLBACK_LOCK:-${2:-}}"
+    if [[ -z "$lock" ]]; then
+        log "ERROR: --rollback requires a previous signed lock: lifeforge.sh update promote --lock <file>"
         exit 1
     fi
-
-    log "Restoring $latest_compose..."
-    cp "$latest_compose" "$PROJECT_DIR/docker-compose.yml"
-
-    log "Restarting all services with previous config..."
-    $COMPOSE up -d 2>&1 | tail -5
-
-    if [ -n "$latest_db" ]; then
-        log "DB backup available at: $latest_db"
-        log "To restore DB: docker exec -i postgres psql -U ai_admin ai_platform < $latest_db"
+    if [[ ! -x "$LIFEFORGE" ]]; then
+        log "ERROR: lifeforge.sh not found at $LIFEFORGE"
+        exit 1
     fi
-
-    log "=== Rollback complete ==="
+    "$LIFEFORGE" update promote --lock "$lock"
+    log "=== Rollback promote invoked ==="
 }
 
 case "${1:-}" in

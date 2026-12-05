@@ -1,0 +1,15 @@
+id: "000_ledger"
+version: 0
+domain: ops
+kind: sql
+depends_on: []
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post: []
+invariants: ["schema_migrations_append_only"]
+emits: true

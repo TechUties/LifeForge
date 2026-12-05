@@ -23,6 +23,11 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/scripts/lar-compose-env.sh"
 # <<< lar:coordinator
 # >>> lar:S0
+lar_migrate_cmd() {
+    local compose_cmd
+    compose_cmd=$(get_docker_compose_cmd)
+    "$compose_cmd" --profile lar-ops run --rm lar_migrate "$@"
+}
 # <<< lar:S0
 # >>> lar:S1
 # <<< lar:S1
@@ -4827,6 +4832,9 @@ main() {
                     ;;
                 generate-secrets)
                     generate_secrets
+                    ;;
+                lar-migrate)
+                    lar_migrate_cmd "${@:2}"
                     ;;
                 doctor)
                     bash "${SCRIPT_DIR}/scripts/doctor.sh" "${@:2}"

@@ -46,10 +46,13 @@ def lint(sql: str) -> list[str]:
     return errors
 
 
-def test_fixture_sql_and_empty_migrations_dir():
+def test_fixture_sql_and_migrations_dir():
     assert lint(GOOD) == []
     assert lint(BAD)
-    migrations = list((ROOT / "personal-assistant/lar/migrations").glob("*.sql")) if (ROOT / "personal-assistant/lar/migrations").exists() else []
-    assert migrations == []
-    for path in migrations:
-        assert lint(path.read_text(encoding="utf-8")) == []
+    migrations_dir = ROOT / "personal-assistant/lar/migrations"
+    if not migrations_dir.exists():
+        return
+    for path in sorted(migrations_dir.glob("*.sql")):
+        if path.name.endswith(".down.sql"):
+            continue
+        assert lint(path.read_text(encoding="utf-8")) == [], path.name
