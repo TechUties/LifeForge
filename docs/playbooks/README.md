@@ -89,7 +89,7 @@ Quick anchors for links from the landing dashboard:
 <!-- >>> lar:S8 -->
 <!-- <<< lar:S8 -->
 <!-- >>> lar:S9 -->
-- [Lar floor](./lar-floor.md) — digest lock, air-gapped recovery, and the Pi-hole DNS watch. Installing units and enabling Pi-hole query logging are owner steps.
+- [Lar floor](./lar-floor.md) — digest lock, air-gapped recovery, the Pi-hole DNS watch, and sessionwatch. Installing units, enabling Pi-hole query logging, and shipping the lar_ident log are owner steps.
 <!-- <<< lar:S9 -->
 <!-- >>> lar:S10 -->
 <!-- <<< lar:S10 -->
