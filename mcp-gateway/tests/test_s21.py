@@ -54,6 +54,15 @@ def test_registry_covers_legacy_and_memory():
         "n8n.workflow.ingress-webhook-to-task",
         "n8n.workflow.morning-brief",
         "n8n.workflow.task-reminder",
+        "host.mount_volume",
+        "host.unmount_volume",
+        "host.own_datadir",
+        "host.restart_own",
+        "host.container_stats",
+        "host.format_disk",
+        "host.network_config",
+        "host.install_package",
+        "host.move_volume",
     }
     assert set(manifests) == legacy | {"memory.search", "memory.write_proposal", "memory.correct"} | connectors
     dockerfile = (ROOT / "mcp-gateway/Dockerfile").read_text(encoding="utf-8")
