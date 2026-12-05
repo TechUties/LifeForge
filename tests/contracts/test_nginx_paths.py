@@ -25,6 +25,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s11_capture.py": ROOT / "lar-core/routers/s11_capture.py",
     "s5_sched.py": ROOT / "lar-core/routers/s5_sched.py",
     "s5_deepwork.py": ROOT / "lar-core/routers/s5_deepwork.py",
+    "s5_route.py": ROOT / "lar-core/routers/s5_route.py",
     "s11_export.py": ROOT / "lar-core/routers/s11_export.py",
     "s11_artifacts.py": ROOT / "lar-core/routers/s11_artifacts.py",
     "s13_correction.py": ROOT / "lar-core/routers/s13_correction.py",

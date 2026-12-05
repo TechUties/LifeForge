@@ -1,0 +1,21 @@
+id: "011_circadian"
+version: 1
+domain: sched
+kind: sql
+depends_on:
+  - "005_identity_graph"
+  - "006_sched"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT decision_id FROM lar.route_decisions WHERE ns IS NULL"
+    - "SELECT tz FROM lar.identities WHERE ns IS NULL"
+invariants:
+  - "route_decisions_ns_rls"
+  - "identities_tz_working_hours"
+emits: true

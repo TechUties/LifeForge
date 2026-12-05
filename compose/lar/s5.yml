@@ -6,3 +6,6 @@ services:
       LAR_BUDGETS_FILE: /opt/lar/budgets.yaml
     volumes:
       - ./personal-assistant/lar/budgets.yaml:/opt/lar/budgets.yaml:ro
+  ollama:
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"

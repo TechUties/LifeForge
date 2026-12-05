@@ -261,7 +261,11 @@ def test_static_contracts():
     assert "handoff_notes" not in (migrations / "006_sched.sql").read_text(encoding="utf-8")
     health_sql = (migrations / "008a_health.sql").read_text(encoding="utf-8")
     assert module.lint(health_sql) == []
-    assert list(migrations.glob("011*")) == []
+    assert sorted(path.name for path in migrations.glob("011*")) == [
+        "011_circadian.down.sql",
+        "011_circadian.manifest.yaml",
+        "011_circadian.sql",
+    ]
     assert list(migrations.glob("015*")) == []
 
     unit = (ROOT / "host/systemd/lar-shutdown.service").read_text(encoding="utf-8")

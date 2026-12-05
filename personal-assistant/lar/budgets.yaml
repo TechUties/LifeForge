@@ -1,5 +1,6 @@
 # S5.1 budget envelopes. Subscription limits stay null until the owner enters them.
 currency: EUR
+quiet_reserve_rho: 0.75
 api_envelopes:
   - id: cloud-api
     month_cap: 30.00

@@ -271,6 +271,66 @@ def read_ledger(conn: Any, ns: str) -> list[dict[str, Any]]:
     ]
 
 
+def remaining_days(now: datetime) -> int:
+    """Days left in the Zurich month, including today."""
+    local = now.astimezone(ZURICH)
+    if local.month == 12:
+        end = local.replace(year=local.year + 1, month=1, day=1)
+    else:
+        end = local.replace(month=local.month + 1, day=1)
+    return max(1, (end.date() - local.date()).days)
+
+
+def reserve_rho(budgets: dict[str, Any] | None = None) -> float:
+    """Owner-owned quiet-hours reserve. budgets.yaml is the gate; default 0.75."""
+    data = budgets if budgets is not None else load_budgets()
+    rho = float(data.get("quiet_reserve_rho", 0.75))
+    if rho < 0 or rho > 1:
+        raise ValueError("quiet_reserve_rho")
+    return rho
+
+
+def daily_allowance(remaining_envelope: float, days: int | float, factor: float) -> float:
+    """remaining_envelope / remaining_days * pacing_factor."""
+    span = max(1, int(days))
+    return float(remaining_envelope) / span * float(factor)
+
+
+def quiet_cloud_cap(allowance: float, rho: float | None = None, budgets: dict[str, Any] | None = None) -> float:
+    """(1 - rho) * daily_allowance. rho reserves waking-hours cloud budget."""
+    used = reserve_rho(budgets) if rho is None else float(rho)
+    return (1.0 - used) * float(allowance)
+
+
+def reserve_breach_event(ns: str) -> dict[str, Any]:
+    from lar_bus import new_envelope, validate_envelope
+
+    event = new_envelope(
+        type="lar.budget.reserve_breach",
+        source="lar://core/scheduler",
+        namespace=ns,
+        actor={"kind": "scheduler", "principal": "svc:lar_core"},
+        privacy={"class": "local_only", "sensitivity": "personal", "content_trust": "trusted"},
+        data={},
+        subject="cloud-api",
+    )
+    validate_envelope(event)
+    return event
+
+
+def reserve_check(
+    ns: str,
+    *,
+    cost: float,
+    quiet_spent: float,
+    cap: float,
+) -> dict[str, Any]:
+    """Log a breach when quiet cloud spend would pass the cap. Never blocks the owner."""
+    exceeded = float(quiet_spent) + float(cost) > float(cap)
+    event = reserve_breach_event(ns) if exceeded and ns else None
+    return {"exceeded": exceeded, "blocked": False, "event": event, "cap": float(cap)}
+
+
 def notice_card(ns: str, *, title_code: str, kind: str = "notice") -> dict[str, Any]:
     from ulid import ULID
     from lar_bus import new_envelope, validate_envelope
