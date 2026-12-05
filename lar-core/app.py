@@ -123,6 +123,9 @@ def create_app(
             app.state.relay = thread
         scheduler_task = _scheduler_task(app)
         try:
+            from values import attach
+
+            attach(app)
             yield
         finally:
             await _stop_scheduler(app, scheduler_task)

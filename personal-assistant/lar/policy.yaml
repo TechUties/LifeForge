@@ -2,6 +2,13 @@ apiVersion: lar.policy/v1
 defaults: {decision: deny}
 autonomy_level: 1
 rules:
+  # >>> lar:S6
+  - id: values-file-immutable
+    hard: true
+    match: {tool_path: values.md, side_effect: [draft, propose, commit]}
+    decision: deny
+    failure_class: POLICY_DENIED
+  # <<< lar:S6
   - id: authorship-boundary
     hard: true
     match: {side_effect: commit, communication.speaks_as: owner, audience: [shared, public]}

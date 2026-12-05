@@ -87,7 +87,8 @@ def _rsvp_args(**overrides) -> dict:
 def test_policy_order_keeps_hard_rules_above_delegation_and_the_rest():
     doc = load_policy()
     ids = [rule["id"] for rule in doc["rules"]]
-    assert ids[:5] == [
+    assert ids[:6] == [
+        "values-file-immutable",
         "authorship-boundary",
         "declared-lane",
         "standing-delegation",
