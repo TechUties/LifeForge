@@ -18,6 +18,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s4_intake.py": ROOT / "lar-core/routers/s4_intake.py",
     "s6_activity.py": ROOT / "lar-core/routers/s6_activity.py",
     "s6_dissent.py": ROOT / "lar-core/routers/s6_dissent.py",
+    "s6_values.py": ROOT / "lar-core/routers/s6_values.py",
     "s10_push.py": ROOT / "lar-core/pwa_push.py",
     "s10_env.py": ROOT / "lar-core/routers/s10_env.py",
     "s10_location.py": ROOT / "lar-core/routers/s10_location.py",

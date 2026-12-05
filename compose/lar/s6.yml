@@ -1,1 +1,11 @@
-services: {}
+# S6.3 values file. Read-only in lar_core and mcp_gateway.
+services:
+  lar_core:
+    environment:
+      LAR_VALUES_FILE: /opt/lar/VALUES.md
+      LAR_VALUES_PUBLISH: "1"
+    volumes:
+      - ./personal-assistant/lar/VALUES.md:/opt/lar/VALUES.md:ro
+  mcp_gateway:
+    volumes:
+      - ./personal-assistant/lar/VALUES.md:/app/lar/VALUES.md:ro
