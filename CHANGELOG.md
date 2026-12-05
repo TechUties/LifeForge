@@ -33,6 +33,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- >>> lar:S10 -->
 <!-- <<< lar:S10 -->
 <!-- >>> lar:S11 -->
+- NS.1: namespace identity, joint merges, and profile switch re-authentication.
 <!-- <<< lar:S11 -->
 <!-- >>> lar:S12 -->
 <!-- <<< lar:S12 -->
