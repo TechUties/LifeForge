@@ -5,7 +5,7 @@ slots:
   clearance:
     owner: CL.1
     module: lar-core/stages/s11_clearance.py
-    expected: placeholder
+    expected: lar-core/stages/s11_clearance.py
   routing:
     owner: S5.4
     module: lar-core/stages/s5_route_decide.py
