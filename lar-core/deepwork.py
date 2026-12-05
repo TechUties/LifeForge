@@ -386,6 +386,24 @@ def _gate_reason(standing: bool, est_cost: float, cap: float | None) -> str | No
     return None
 
 
+def _background_held(job: dict[str, Any]) -> bool:
+    """Ask the shedding policy before a background pass or an extra critique."""
+    from loadshed import allowed
+
+    rounds = int(job["rounds"])
+    if rounds == 0 and not allowed("deep_work_background_passes"):
+        job["stop_reason"] = "shed"
+        job["status"] = "stopped"
+        return True
+    if rounds >= 1 and (
+        not allowed("deep_work_background_passes") or not allowed("self_critique_extra_rounds")
+    ):
+        job["stop_reason"] = "shed"
+        job["status"] = "stopped"
+        return True
+    return False
+
+
 def _run_loop(
     job: dict[str, Any],
     sources: list[dict[str, Any]],
@@ -400,6 +418,8 @@ def _run_loop(
     max_rounds = int(job["max_rounds"])
     source_ids = sorted(_source_map(sources))
     while True:
+        if _background_held(job):
+            return
         if cap is not None and float(job["spent_eur"]) >= float(cap):
             job["stop_reason"] = "budget_cap"
             break
@@ -572,9 +592,20 @@ def create_job(conn: Any, ns: str, principal: str, fields: dict[str, Any]) -> di
         else:
             _insert_job(conn, job)
             _run_loop(job, sources, events, conn)
-            job["ran"] = True
+            if job.get("stop_reason") == "shed":
+                job["ran"] = False
+                job["status"] = "stopped"
+            else:
+                job["ran"] = True
             _finish_job(conn, job)
     JOBS[job_id] = job
+    if job.get("stop_reason") == "shed":
+        from loadshed import hold
+
+        stopped = stop(job_id, "shed")
+        job["checkpoint_id"] = stopped["checkpoint_id"]
+        kind = "self_critique_extra_rounds" if int(job["rounds"]) else "deep_work_background_passes"
+        hold(ns, kind, job_id)
     _publish(events)
     return _public_job(job)
 

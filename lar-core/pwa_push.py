@@ -200,6 +200,16 @@ def _triggered(card: dict[str, Any]) -> bool:
     return card.get("kind") in TRIGGER_KINDS
 
 
+def _non_urgent(card: dict[str, Any]) -> bool:
+    """Interrupt cards and break-in kinds stay on the path. The rest can be held."""
+    ui = card.get("ui") if isinstance(card.get("ui"), dict) else {}
+    if ui.get("priority") == "interrupt":
+        return False
+    if card.get("kind") in BREAK_KINDS:
+        return False
+    return True
+
+
 def _attention_allows(ns: str, card: dict[str, Any], attention: Any) -> bool:
     if attention is None:
         return True
@@ -282,11 +292,19 @@ def send(
     session: Any = None,
     publish: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
-    """Notifier order: attention gate, then SSE, then Web Push, then ntfy."""
+    """Notifier order: load shed, attention gate, then SSE, then Web Push, then ntfy."""
     if not ns:
         raise ValueError("namespace required")
     if not isinstance(card, dict) or not _triggered(card):
         return {"channel": "skipped", "gate": "not_interrupt"}
+    if _non_urgent(card):
+        from loadshed import allowed, hold
+
+        if not allowed("non_urgent_notifications"):
+            ref = str(card.get("card_id") or "")
+            if ref:
+                hold(ns, "non_urgent_notifications", ref, attention=attention)
+            return {"channel": "queued", "gate": "loadshed"}
     if not _attention_allows(ns, card, attention):
         if attention is not None:
             attention.enqueue(ns, {
