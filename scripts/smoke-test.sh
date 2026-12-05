@@ -61,6 +61,10 @@ lar_s1_phase_a() {
     bash -n "$ROOT_DIR/scripts/check-tailnet-exposure.sh" || exit 1
     bash -n "$ROOT_DIR/scripts/lar-route-check.sh" || exit 1
     bash -n "$ROOT_DIR/scripts/lar-nginx-test.sh" || exit 1
+    bash -n "$ROOT_DIR/scripts/lar-hw-profile.sh" || exit 1
+    python3 -m py_compile "$ROOT_DIR/litellm/provider_auth.py" "$ROOT_DIR/litellm/hardware_profile.py" || exit 1
+    python3 "$ROOT_DIR/litellm/provider_auth.py" check || exit 1
+    "$ROOT_DIR/scripts/lar-hw-profile.sh" --check || exit 1
     "$ROOT_DIR/scripts/check-tailnet-exposure.sh" || exit 1
 }
 

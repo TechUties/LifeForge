@@ -166,7 +166,7 @@ trap _lar_s0_debug DEBUG
 # Shared-file region is at load time. show_help and validate_security are defined
 # later, so install the S1 help line and the exposure guard once both exist.
 _lar_s1_try_install() {
-    if declare -F show_help >/dev/null 2>&1 && declare -F validate_security >/dev/null 2>&1; then
+    if declare -F show_help >/dev/null 2>&1 && declare -F validate_security >/dev/null 2>&1 && declare -F main >/dev/null 2>&1; then
         trap - DEBUG
         _lar_s1_install
     fi
@@ -181,6 +181,7 @@ _lar_s1_install() {
         show_help_lar_s1_orig "$@"
         echo "  start-service ts_lar       Start the tailnet edge node (profile tailnet; needs TS_LAR_AUTHKEY)"
         echo "  start-service ts_lar_app   Start the Lar app tailnet node (profile tailnet; needs TS_LAR_APP_AUTHKEY)"
+        echo "  keys-rotate                Print provider-key and virtual-key steps (does not mint keys)"
     }
     src="$(declare -f validate_security)"
     eval "${src/validate_security/validate_security_lar_s1_orig}"
@@ -193,8 +194,25 @@ _lar_s1_install() {
                 rc=1
             fi
         fi
+        if [[ -f "$SCRIPT_DIR/litellm/provider_auth.py" ]]; then
+            if ! python3 "$SCRIPT_DIR/litellm/provider_auth.py" check; then
+                warn "  - provider auth check failed (litellm/provider_auth.py check)"
+                rc=1
+            fi
+        fi
         return "$rc"
     }
+    if declare -F main >/dev/null 2>&1; then
+        src="$(declare -f main)"
+        eval "${src/main/main_lar_s1_orig}"
+        main() {
+            if [[ "${1:-}" == "keys-rotate" ]]; then
+                python3 "$SCRIPT_DIR/litellm/provider_auth.py" keys-rotate
+                return
+            fi
+            main_lar_s1_orig "$@"
+        }
+    fi
 }
 
 trap _lar_s1_try_install DEBUG

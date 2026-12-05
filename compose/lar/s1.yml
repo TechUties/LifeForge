@@ -9,6 +9,10 @@ services:
   litellm:
     volumes:
       - ./litellm/lar_hooks.py:/app/lar_hooks.py:ro
+      - ./litellm/provider_auth.py:/app/provider_auth.py:ro
+      - ./litellm/hardware_profile.py:/app/hardware_profile.py:ro
+      - ./personal-assistant/lar/providers.yaml:/app/providers.yaml:ro
+      - ./personal-assistant/lar/hardware.json:/app/hardware.json:ro
 
 networks:
   lar_edge:

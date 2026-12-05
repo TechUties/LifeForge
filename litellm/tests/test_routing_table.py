@@ -14,6 +14,9 @@ def test_aliases_fallbacks_and_wildcard_order():
     assert names.index("lar-local") < names.index("*")
     assert names.index("lar-default") < names.index("*")
     assert names.index("lar-fast") < names.index("*")
+    assert names.index("lar-deep") < names.index("*")
+    assert names.index("lar-batch") < names.index("*")
+    assert names.index("openai-frontier") < names.index("*")
 
     by_name = {item["model_name"]: item for item in doc["model_list"]}
     local = by_name["lar-local"]
@@ -27,9 +30,19 @@ def test_aliases_fallbacks_and_wildcard_order():
     assert default["litellm_params"]["timeout"] == 30
     assert default["model_info"]["lar_privacy"] == "cloud_ok"
     assert by_name["lar-fast"]["litellm_params"]["model"] == "openai/gpt-4o-mini"
+    assert by_name["lar-deep"]["litellm_params"]["model"] == "anthropic/claude-sonnet-4-5"
+    assert by_name["lar-deep"]["litellm_params"]["api_key"] == "os.environ/ANTHROPIC_API_KEY"
+    assert by_name["lar-deep"]["model_info"]["lar_cost_tier"] == "high"
+    assert by_name["lar-batch"]["model_info"]["lar_cost_tier"] == "budgeted"
+    assert by_name["openai-frontier"]["litellm_params"]["model"] == "openai/gpt-4o"
+    assert not by_name["openai-frontier"]["model_name"].startswith("lar-")
 
     fallbacks = doc["router_settings"]["fallbacks"]
-    assert fallbacks == [{"lar-default": ["lar-fast"]}]
+    assert fallbacks == [
+        {"lar-default": ["lar-fast"]},
+        {"lar-deep": ["openai-frontier"]},
+        {"lar-batch": ["lar-fast"]},
+    ]
     assert doc["router_settings"]["num_retries"] == 0
     flat = " ".join(str(item) for item in fallbacks)
     assert "lar-local" not in flat

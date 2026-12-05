@@ -1,0 +1,9 @@
+# Provider registry (S1.2, item 2). Secrets stay in the owner's .env.
+# via_litellm: false providers are not LiteLLM routes. Agent CLIs are owner-initiated only.
+version: 1
+providers:
+  - { id: openai,     kind: llm_api,   auth: api_key,   secret_env: OPENAI_API_KEY,    via_litellm: true,  tos: ok, billing: metered_api, allowed_triggers: [owner, scheduled] }
+  - { id: anthropic,  kind: llm_api,   auth: api_key,   secret_env: ANTHROPIC_API_KEY, via_litellm: true,  tos: ok, billing: metered_api, allowed_triggers: [owner, scheduled] }
+  - { id: ollama,     kind: local_llm, auth: none,                                     via_litellm: true,  tos: ok, billing: free,        allowed_triggers: [owner, scheduled] }
+  - { id: claude_code, kind: agent_cli, auth: cli_login,                               via_litellm: false, tos: restricted_own_use, billing: claude_subscription, allowed_triggers: [owner] }
+  - { id: cursor,     kind: agent_cli, auth: api_key,   secret_env: CURSOR_API_KEY,    via_litellm: false, tos: ok, billing: cursor_plan_pool, allowed_triggers: [owner] }   # agent CLIs are owner-initiated only (§3.3)

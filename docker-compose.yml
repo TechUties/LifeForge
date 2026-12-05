@@ -599,6 +599,10 @@ services:
       LAR_ROUTE_CHECK_URL: ${LAR_ROUTE_CHECK_URL:-http://172.20.0.40:8000/lar/v1/route/check}
       LAR_BUS_EVENTS_URL: ${LAR_BUS_EVENTS_URL:-http://172.20.0.40:8000/bus/v1/events}
       LAR_LOCAL_SLOT_TIMEOUT_S: ${LAR_LOCAL_SLOT_TIMEOUT_S:-30}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LAR_PROVIDERS_FILE: /app/providers.yaml
+      LAR_HARDWARE_PROFILE: /app/hardware.json
+      LAR_LITELLM_CONFIG: /app/config.yaml
       # <<< lar:S1
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro

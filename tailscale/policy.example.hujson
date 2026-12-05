@@ -1,6 +1,8 @@
 // Reference tailnet policy for the owner to apply in the admin console.
 // Replacing an allow-all policy is breaking. This file is not installed by the repo.
 // Human gate (item 1): the owner reviews and applies it. Do not add a "funnel" nodeAttr.
+// S1.4 Taildrive: lar-inbox is rw and lar-outbox is ro, on lf-host only.
+// The owner creates those shares after applying this file. The repo does not.
 {
   "groups": { "group:lar-owner": ["<your-tailnet-login>"] },
   "tagOwners": { "tag:lf-edge": ["group:lar-owner"] },
@@ -14,7 +16,10 @@
     },
     // Keep the exit-node playbook working. Do not drop owner to host DNS or HTTPS.
     { "src": ["group:lar-owner"], "dst": ["lf-host"], "ip": ["tcp:443", "tcp:8443", "tcp:53", "udp:53"] },
-    { "src": ["group:lar-owner"], "dst": ["autogroup:internet"], "ip": ["*"] }
+    { "src": ["group:lar-owner"], "dst": ["autogroup:internet"], "ip": ["*"] },
+    // S1.4 Taildrive. Owner applies this grant. Do not widen shares or access.
+    { "src": ["group:lar-owner"], "dst": ["lf-host"], "app": { "tailscale.com/cap/drive": [
+        { "shares": ["lar-inbox"], "access": "rw" }, { "shares": ["lar-outbox"], "access": "ro" } ] } }
   ],
   "nodeAttrs": [
     { "target": ["lf-host"], "attr": ["drive:share"] },
