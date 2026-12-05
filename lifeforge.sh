@@ -182,6 +182,7 @@ _lar_s1_install() {
         echo "  start-service ts_lar       Start the tailnet edge node (profile tailnet; needs TS_LAR_AUTHKEY)"
         echo "  start-service ts_lar_app   Start the Lar app tailnet node (profile tailnet; needs TS_LAR_APP_AUTHKEY)"
         echo "  keys-rotate                Print provider-key and virtual-key steps (does not mint keys)"
+        echo "  start-service agent_runner Start coding-agent runners (profile agent-runners; edit is a proposal)"
     }
     src="$(declare -f validate_security)"
     eval "${src/validate_security/validate_security_lar_s1_orig}"

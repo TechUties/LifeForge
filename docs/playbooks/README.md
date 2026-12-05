@@ -71,6 +71,7 @@ Quick anchors for links from the landing dashboard:
 <!-- >>> lar:S1 -->
 - [Lar tailnet bridge](./lar-tailnet-bridge.md) — tagged Serve nodes for Open WebUI and LiteLLM `/v1/` (profile `tailnet`). Auth keys, the tailnet policy, and the Taildrive shares are an owner step.
 - Provider API keys and per-surface LiteLLM virtual keys are an owner step. `./lifeforge.sh keys-rotate` prints the allowlists and does not mint keys.
+- Coding agents (profile `agent-runners`) are owner-initiated. An edit run is a proposal and does not start the CLI.
 <!-- <<< lar:S1 -->
 <!-- >>> lar:S2 -->
 <!-- <<< lar:S2 -->

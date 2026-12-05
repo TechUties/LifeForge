@@ -1,0 +1,36 @@
+# Coding-agent allowlist (S1.3, item 27).
+# Owner-initiated only. mode=edit is commit-class: it becomes a proposal and
+# does not start the CLI. The owner adds a workspace by changing this file.
+# Secret names stay excluded. Live CLI execution is deferred.
+version: 1
+runners:
+  claude_code:
+    bin: claude
+    argv: ["claude", "-p"]
+    stream_flags: ["--output-format", "stream-json"]
+    read_only_flags: ["--permission-mode", "plan"]
+    # Never applied outside an ephemeral workspace, and never without a
+    # confirmed proposal. This slice does not confirm proposals.
+    ephemeral_only_flags: ["--dangerously-skip-permissions"]
+    allowed_triggers: [owner]
+  cursor_agent:
+    bin: agent
+    argv: ["agent", "-p"]
+    stream_flags: ["--output-format", "stream-json"]
+    read_only_flags: []
+    ephemeral_only_flags: ["--force"]
+    secret_env: CURSOR_API_KEY
+    allowed_triggers: [owner]
+workspaces:
+  - id: lar-agent-scratch
+    path: /srv/lar/agent-scratch
+    ephemeral: true
+larignore:
+  - ".env*"
+  - "secrets/"
+  - "*.key"
+  - "*.age"
+  - "backups/"
+sensitive_globs:
+  - "sensitive/**"
+  - "*.sensitive"
