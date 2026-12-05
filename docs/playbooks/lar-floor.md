@@ -2,9 +2,9 @@
 
 The repo now contains the floor units, `freeze.sh`, and the digest-lock tooling. Nothing in this change installed them. No unit was enabled, no file was written under `/etc`, auditd was not loaded, signing keys were not generated, and the running Qdrant was not moved.
 
-`compose/lar/s9.yml` is the Qdrant-outside-compose override. It is inactive for `./lifeforge.sh` until you set `LAR_QDRANT_OUTSIDE=1` after the snapshot move below. Until then, `lifeforge.sh` keeps profile `legacy-qdrant` enabled and leaves `QDRANT_URI` at `http://qdrant:6333`.
+`compose/lar/s9.yml` is the Qdrant-outside-compose override. It is inactive for `./lifeforge.sh` until you set `LAR_QDRANT_OUTSIDE=1` after the snapshot move below. Until then, `lifeforge.sh` and `scripts/lar-compose-env.sh` keep profile `legacy-qdrant` enabled, `scripts/lar-compose-env.sh` appends `compose/lar/s9-holdback.yml` so a CLI `--profile` cannot drop Qdrant, and `QDRANT_URI` stays `http://qdrant:6333`.
 
-A direct `docker compose` command does not see that holdback. Before any compose command outside `lifeforge.sh`, export:
+A raw `docker compose` that does not source `scripts/lar-compose-env.sh` does not see that holdback. Before any such command, export:
 
 ```bash
 export COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}legacy-qdrant"

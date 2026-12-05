@@ -1,0 +1,8 @@
+# Last override while LAR_QDRANT_OUTSIDE is not 1.
+# scripts/lar-compose-env.sh appends this file. It is not in compose/lar/FILES.
+# Clearing the S9 profile keeps qdrant in the project when a CLI --profile
+# replaces COMPOSE_PROFILES. The human snapshot move sets LAR_QDRANT_OUTSIDE=1
+# and stops appending this file.
+services:
+  qdrant:
+    profiles: !override []
