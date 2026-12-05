@@ -11,6 +11,7 @@ python3 -m py_compile \
   "$ROOT/mcp-gateway/lar_gate.py" \
   "$ROOT/mcp-gateway/lar_identity.py" \
   "$ROOT/mcp-gateway/lar_memory.py" \
+  "$ROOT/mcp-gateway/lar_connectors.py" \
   "$ROOT/scripts/lar-sovereignty-check.py"
 python3 "$ROOT/scripts/lar-sovereignty-check.py"
 python3 -m pytest -q "$ROOT/mcp-gateway/tests"

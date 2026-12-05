@@ -62,6 +62,12 @@ def load(*, force: bool = False) -> dict[str, dict[str, Any]]:
         if name in found:
             raise RegistryError(f"duplicate gateway_name {name}")
         found[name] = doc
+    from lar_connectors import ConnectorError, validate_catalog
+
+    try:
+        validate_catalog(found)
+    except ConnectorError as exc:
+        raise RegistryError(str(exc)) from exc
     _CACHE = found
     return found
 

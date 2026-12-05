@@ -31,6 +31,7 @@ from lar_policy import (
     repo_root,
 )
 from lar_proposals import ProposalStore, seal_key_from
+import lar_connectors
 from lar_registry import load as load_registry
 
 authorized = contextvars.ContextVar("lar_gate_authorized", default=False)
@@ -124,7 +125,7 @@ def effects(manifest: dict[str, Any], arguments: dict[str, Any]) -> tuple[str, b
         default = (os.getenv("NTFY_DEFAULT_TOPIC") or "tu-personal").strip()
         if topic and topic != default:
             external = True
-    return kind, external, reversible
+    return lar_connectors.adjust(manifest, arguments, kind, external, reversible)
 
 
 def resolve_mode(now: datetime | None = None) -> str:
@@ -376,14 +377,20 @@ class Gate:
         payload = verified["payload"]
         ns = str(payload.get("ns"))
         principal = _acting_sub(payload)
+        blocked = lar_connectors.blocked(tool, cleaned, manifest, _actor_kind(payload))
+        if blocked:
+            return self._deny(call_id, tool, digest, ns, manifest, cleaned, request_id, blocked, kind)
         if self._rate_limited(tool, principal, manifest):
             return self._deny(call_id, tool, digest, ns, manifest, cleaned, request_id, "RATE_LIMITED", kind)
         tainted = self._tainted(request_id, payload)
         decision = self._decide(tool, manifest, kind, external, reversible, payload, principal, ns, tainted)
-        if (manifest.get("confirmation") or {}).get("required") == "always" and decision["decision"] == "allow":
+        if decision["decision"] == "allow" and (
+            (manifest.get("confirmation") or {}).get("required") == "always"
+            or lar_connectors.forces_proposal(manifest, kind)
+        ):
             decision = dict(decision)
             decision["decision"] = "allow_as_proposal"
-            decision["proposal"] = {"ttl_s": 86400}
+            decision["proposal"] = decision.get("proposal") or {"ttl_s": 86400}
         try:
             self._emit_requested(call_id, tool, digest, ns, kind, payload)
         except Exception:
@@ -1323,6 +1330,9 @@ def _backend(manifest: dict[str, Any]) -> str:
 
 
 def _preview(tool: str, arguments: dict[str, Any]) -> str:
+    if tool == "calendar.propose_slot":
+        title = str(arguments.get("title") or arguments.get("summary") or "").replace("\n", " ")[:80]
+        return f"Tentative hold, not booked: {title}".strip()[:240]
     ident = arguments.get("id") or arguments.get("title") or arguments.get("key") or ""
     text = f"{tool} {ident}".strip()
     return text[:240]

@@ -63,6 +63,7 @@ from personal_os import (  # noqa: E402
     tasks_tool_schemas,
     vikunja_client,
 )
+import lar_connectors  # noqa: E402
 import lar_gate  # noqa: E402
 import lar_memory  # noqa: E402
 
@@ -2416,6 +2417,28 @@ async def invoke(
                 "claimed": True,
                 "verifiedAt": _now_iso(),
                 "verificationEvidence": {"verified": True, "reason": "memory_forwarded"},
+                "result": result,
+            })
+        elif lar_connectors.handles(tool):
+            try:
+                result = lar_connectors.execute(
+                    tool,
+                    arguments,
+                    ns=gate_ns,
+                    call_id=gate_result.call_id,
+                    store=lar_gate.gate.store,
+                )
+            except lar_connectors.ConnectorDeferred as exc:
+                raise HTTPException(status_code=503, detail={"failure_class": exc.failure})
+            except lar_connectors.ConnectorDenied as exc:
+                raise HTTPException(status_code=403, detail={"failure_class": exc.failure})
+            return _as_tool_response({
+                "schemaVersion": "v1",
+                "tool": tool,
+                "status": "ok",
+                "claimed": True,
+                "verifiedAt": _now_iso(),
+                "verificationEvidence": {"verified": True, "reason": "CONNECTOR_INTENT"},
                 "result": result,
             })
         else:

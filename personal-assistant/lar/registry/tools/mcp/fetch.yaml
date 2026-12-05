@@ -1,0 +1,32 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: mcp.fetch
+gateway_name: mcp.fetch
+connector: mcp
+provider: mcp
+mcp_server: mcp_fetch
+version: 1
+description: Read a remote page. The body is untrusted. Live fetch is deferred.
+capabilities: [mcp_read]
+side_effect:
+  class: read
+  reversible: true
+  external: true
+scopes: [mcp_read]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: true
+confirmation:
+  required: never
+  downgrade_to: deny
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*

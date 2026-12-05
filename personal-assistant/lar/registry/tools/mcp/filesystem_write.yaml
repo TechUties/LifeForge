@@ -1,0 +1,32 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: mcp.filesystem_write
+gateway_name: mcp.filesystem_write
+connector: mcp
+provider: mcp
+mcp_server: mcp_filesystem
+version: 1
+description: Draft a file under /shared/lar-drafts. Any other path is denied.
+capabilities: [mcp_draft]
+side_effect:
+  class: draft
+  reversible: true
+  external: false
+scopes: [mcp_draft]
+data:
+  sensitivity: personal
+  privacy_class_out: local_only
+  reads_untrusted_content: false
+confirmation:
+  required: never
+  downgrade_to: deny
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*

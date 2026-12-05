@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: calendar.propose_slot
+gateway_name: calendar.propose_slot
+connector: calendar
+provider: calendar
+mcp_server: null
+version: 1
+description: Propose a tentative hold. Confirmation does not book the slot.
+capabilities: [calendar_propose]
+side_effect:
+  class: propose
+  reversible: true
+  external: false
+scopes: [calendar_propose]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: always
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*
