@@ -2687,4 +2687,7 @@ if __name__ == "__main__":
     uvicorn.run("app:app", host="0.0.0.0", port=9002)
 
 # >>> lar:S6
+import lar_failure  # noqa: E402
+
+lar_failure.install(lar_gate, httpx)
 # <<< lar:S6

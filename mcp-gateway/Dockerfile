@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY app.py /app/app.py
 COPY personal_os.py /app/personal_os.py
-COPY lar_registry.py lar_policy.py lar_proposals.py lar_gate.py lar_identity.py lar_memory.py lar_connectors.py lar_bus.py /app/
+COPY lar_registry.py lar_policy.py lar_proposals.py lar_gate.py lar_identity.py lar_memory.py lar_connectors.py lar_bus.py lar_failure.py /app/
 COPY n8n_node_types.json /app/n8n_node_types.json
 
 ENV PYTHONUNBUFFERED=1
