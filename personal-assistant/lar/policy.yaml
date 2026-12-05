@@ -1,0 +1,27 @@
+apiVersion: lar.policy/v1
+defaults: {decision: deny}
+autonomy_level: 1
+rules:
+  - id: reads
+    match: {side_effect: read}
+    decision: allow
+  - id: drafts-and-proposals
+    match: {side_effect: [draft, propose]}
+    decision: allow
+  - id: tainted-run-commits
+    match: {side_effect: commit, run.tainted: true}
+    decision: allow_as_proposal
+  - id: external-or-irreversible
+    match: {side_effect: commit, any: [{external: true}, {reversible: false}]}
+    decision: allow_as_proposal
+  - id: internal-reversible-owner
+    match: {side_effect: commit, external: false, reversible: true, principal.is_ns_owner: true, autonomy_level_gte: 1}
+    decision: allow
+    obligations: [verify_after, log_activity]
+  - id: scheduler-no-subscription-runners
+    match: {actor.kind: scheduler, tool.provider_in: [claude_code]}
+    decision: deny
+  # >>> lar:S10
+  # <<< lar:S10
+  # >>> lar:S11
+  # <<< lar:S11

@@ -1,0 +1,19 @@
+apiVersion: lar.start_run/v1
+signature: start_run(ns, act, origin) -> run_id
+module: lar-core/dispatcher.py
+owner_impl: S3.1
+fake: tests/contracts/fakes/dispatcher.py
+sentence: >
+  For `origin.kind = scheduler` with an unconfirmed (or not-yet-hooked) trigger, `start_run` starts the run without `act`. Its calls are signed as plain `svc:lar_core`, so commit-class calls become proposals or are denied by policy. Refuse to start only for `turn` and `delegation` origins whose scope fails.
+origin_kinds: [turn, scheduler, delegation]
+caller_act: "{sub, exp} only. scope, origin_iss and origin_jti from the caller raise ValueError."
+derivation:
+  turn: "scope turn, origin_iss = token iss, origin_jti = token jti"
+  scheduler: "scope schedule:<trigger_id>, origin_iss schedule, origin_jti = lar.sched.trigger.fired id"
+  delegation: "scope delegation:<grant_id>, origin_iss delegation, origin_jti = triggering event id"
+unconfirmed_scheduler: >
+  When origin.kind is scheduler and the trigger is unconfirmed or not yet hooked
+  (confirmed_by/sub missing, or lar.act_scope_schedule absent or false), start the run
+  with act null. Calls are signed as plain svc:lar_core. Commit-class calls become
+  proposals or are denied by policy.
+refuse: "turn and delegation only, when lar.act_scope_valid fails. Return {refused: scope_invalid} and start no run."

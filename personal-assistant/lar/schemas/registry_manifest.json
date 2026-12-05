@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/registry-manifest/1",
+  "title": "Tool registry manifest",
+  "description": "\u00a74.2 lar.registry/v1. Reviewed like code. Unregistered tools are denied.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "id",
+    "gateway_name",
+    "connector",
+    "provider",
+    "version",
+    "side_effect"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "lar.registry/v1"
+    },
+    "kind": {
+      "const": "Tool"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+\\.[a-z0-9_.-]+$"
+    },
+    "gateway_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "connector": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "provider": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "mcp_server": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 400,
+      "description": "Registry file only. Never copied onto the bus."
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    },
+    "side_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "type": "string",
+          "enum": [
+            "read",
+            "draft",
+            "propose",
+            "commit"
+          ]
+        },
+        "reversible": {
+          "type": "boolean"
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "irreversible_after_s": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "class",
+        "reversible",
+        "external"
+      ]
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_:-]+$"
+      }
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sensitivity": {
+          "type": "string",
+          "enum": [
+            "public",
+            "personal",
+            "sensitive",
+            "secret"
+          ]
+        },
+        "privacy_class_out": {
+          "type": "string",
+          "enum": [
+            "local_only",
+            "tailnet",
+            "cloud_ok"
+          ]
+        },
+        "reads_untrusted_content": {
+          "type": "boolean"
+        }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "string",
+          "enum": [
+            "never",
+            "policy",
+            "always"
+          ]
+        },
+        "downgrade_to": {
+          "type": "string",
+          "enum": [
+            "propose",
+            "deny"
+          ]
+        }
+      }
+    },
+    "rate_limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "per_minute": {
+          "type": "integer"
+        },
+        "per_day": {
+          "type": "integer"
+        }
+      }
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "principal": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:@+/-]{1,128}$"
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "dashboard",
+              "voice",
+              "ntfy",
+              "api",
+              "scheduler"
+            ]
+          }
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "supervisor": {
+          "type": "boolean"
+        },
+        "verifier": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        }
+      }
+    },
+    "emits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^lar\\.[a-z_.*]+$"
+      }
+    },
+    "privilege": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tier": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        "wrapper": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "call_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "part_index": {
+      "type": "integer"
+    },
+    "mime": {
+      "type": "string",
+      "enum": [
+        "text/plain",
+        "application/json",
+        "text/markdown"
+      ]
+    },
+    "data_ref": {
+      "type": "string",
+      "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+    },
+    "final_part": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "call_id",
+    "part_index",
+    "mime",
+    "data_ref",
+    "final_part"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.agent.tool.call.partial/1",
+  "title": "lar.agent.tool.call.partial"
+}

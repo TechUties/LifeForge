@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/route.decide/1",
+  "title": "route.decide",
+  "description": "route.decide(ns, purpose, spans, hint) -> {alias|defer, decision_id}. Stubbed in BUS.1. S5.4 registers the real policy without editing callers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "response"
+  ],
+  "properties": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ns": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purpose": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "lar://schemas/classification_span/1"
+          }
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      },
+      "required": [
+        "ns",
+        "purpose",
+        "spans"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "defer": {
+          "type": "boolean"
+        },
+        "decision_id": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        }
+      },
+      "required": [
+        "defer",
+        "decision_id"
+      ]
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "call_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "failure_class": {
+      "$ref": "lar://schemas/failure_class/1"
+    },
+    "retryable": {
+      "type": "boolean"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    }
+  },
+  "required": [
+    "call_id",
+    "failure_class",
+    "retryable",
+    "code"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.agent.tool.call.failed/1",
+  "title": "lar.agent.tool.call.failed"
+}

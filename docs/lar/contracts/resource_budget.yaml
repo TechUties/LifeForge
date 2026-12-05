@@ -1,0 +1,47 @@
+apiVersion: lar.resource-budget/v1
+ceiling_mb: 12288
+total_mb: 12272
+profile_8gb_mb: 7792
+profile_8gb_ceiling_mb: 8192
+services:
+  - {name: postgres, group: existing, limit_mb: 608}
+  - {name: redis, group: existing, limit_mb: 320}
+  - {name: ollama, group: existing, limit_mb: 2048}
+  - {name: open-webui, group: existing, limit_mb: 1024}
+  - {name: tika, group: existing, limit_mb: 384}
+  - {name: minio, group: existing, limit_mb: 256}
+  - {name: n8n, group: existing, limit_mb: 384}
+  - {name: affine, group: existing, limit_mb: 384}
+  - {name: affine_migration, group: existing, limit_mb: 64}
+  - {name: affine_postgres, group: existing, limit_mb: 192}
+  - {name: affine_redis, group: existing, limit_mb: 64}
+  - {name: mcp_gateway, group: existing, limit_mb: 256}
+  - {name: litellm, group: existing, limit_mb: 512}
+  - {name: langgraph_supervisor, group: existing, limit_mb: 160}
+  - {name: browserless, group: existing, limit_mb: 512}
+  - {name: n8n_mcp, group: existing, limit_mb: 96}
+  - {name: pihole, group: existing, limit_mb: 128}
+  - {name: nginx, group: existing, limit_mb: 96}
+  - {name: helper_index, group: existing, limit_mb: 160}
+  - {name: tika_minio_processor, group: existing, limit_mb: 160}
+  - {name: mcp-playwright, group: existing, limit_mb: 512}
+  - {name: mcp-filesystem, group: existing, limit_mb: 64}
+  - {name: mcp-fetch, group: existing, limit_mb: 96}
+  - {name: mcp-memory, group: existing, limit_mb: 64}
+  - {name: vikunja, group: existing, limit_mb: 160}
+  - {name: ntfy, group: existing, limit_mb: 48}
+  - {name: gluetun, group: existing, limit_mb: 160}
+  - {name: vpn_rotator, group: existing, limit_mb: 32}
+  - {name: pocket_id, group: existing, limit_mb: 96}
+  - {name: lar_core, group: lar, limit_mb: 1024}
+  - {name: lar_bus, group: lar, limit_mb: 256}
+  - {name: ts_lar, group: lar, limit_mb: 96}
+  - {name: ts_lar_app, group: lar, limit_mb: 96}
+  - {name: lar_egress, group: lar, limit_mb: 96}
+  - {name: agent_runner, group: lar, limit_mb: 512}
+  - {name: lar_sandbox, group: lar, limit_mb: 192}
+  - {name: lar_migrate, group: lar, limit_mb: 192}
+  - {name: qdrant.service, group: host, limit_mb: 512}
+  - {name: lar-qdrant.service, group: host, limit_mb: 256}
+excluded: [open_terminal, qdrant]
+note: Compose limits for pre-existing services are applied by later slices. This file freezes the ceilings.

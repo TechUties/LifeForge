@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "table": {
+      "type": "string",
+      "pattern": "^lar\\.[a-z0-9_]+$"
+    },
+    "rows": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "table",
+    "rows"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.ops.partition.default_rows/1",
+  "title": "lar.ops.partition.default_rows"
+}

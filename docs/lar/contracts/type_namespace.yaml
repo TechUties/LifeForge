@@ -1,0 +1,46 @@
+apiVersion: lar.type_namespace/v1
+description: §2.3 owners. Floor alerts stay off the bus.
+prefixes:
+  - {prefix: lar.infra, owner: S1}
+  - {prefix: lar.agent.tool, owner: S2}
+  - {prefix: lar.agent.proposal, owner: S2}
+  - {prefix: lar.agent.run, owner: S2/S3}
+  - {prefix: lar.ui, owner: S3}
+  - {prefix: lar.memory, owner: S4}
+  - {prefix: lar.intake, owner: S4}
+  - {prefix: lar.sched, owner: S5}
+  - {prefix: lar.budget, owner: S5}
+  - {prefix: lar.model, owner: S5}
+  - {prefix: lar.trust, owner: S6}
+  - {prefix: lar.onboard, owner: S7}
+  - {prefix: lar.ops, owner: S8}
+  - {prefix: lar.health, owner: S8}
+  - {prefix: lar.delivery, owner: S8}
+  - {prefix: lar.net, owner: S8}
+  - {prefix: lar.values, owner: Principle/S6}
+deferred_wildcard_prefixes:
+  - lar.agent.lane
+  - lar.agent.delegation
+  - lar.ui.pwa
+  - lar.env
+  - lar.ctx.place
+  - lar.ctx.location
+  - lar.attn
+  - lar.ns
+  - lar.class
+  - lar.onboard.source
+  - lar.export
+  - lar.artifact
+  - lar.capture
+  - lar.watch
+  - lar.bootstrap
+  - lar.ops.load
+  - lar.prep
+  - lar.rhythm
+  - lar.lang
+  - lar.sim
+  - lar.road
+  - lar.draft.diff
+not_on_bus:
+  path: /var/log/lar-floor/alerts.jsonl
+  owner: S9

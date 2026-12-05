@@ -1,0 +1,61 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "record_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "lineage_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "routine",
+        "person",
+        "standing_decision",
+        "preference",
+        "fact",
+        "project",
+        "commitment",
+        "voice",
+        "bootstrap"
+      ]
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "owner_stated",
+        "owner_confirmed",
+        "inferred"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "active",
+        "superseded",
+        "retracted",
+        "expired"
+      ]
+    }
+  },
+  "required": [
+    "record_id",
+    "lineage_id",
+    "version",
+    "kind",
+    "authority",
+    "status"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.memory.record.proposed/1",
+  "title": "lar.memory.record.proposed"
+}

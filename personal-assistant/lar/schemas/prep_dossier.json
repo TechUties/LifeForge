@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/prep_dossier/1",
+  "title": "Prep dossier",
+  "description": "Item 63. Prose lives in kb-private/lar/prep/<ns>/<event>/. Bus events carry dossier_id and status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dossier_id",
+    "ns",
+    "event",
+    "class",
+    "status"
+  ],
+  "properties": {
+    "dossier_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "interview",
+            "salary_negotiation",
+            "medical_appointment",
+            "contract_negotiation"
+          ]
+        },
+        "when": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "with": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+          }
+        }
+      },
+      "required": [
+        "type"
+      ]
+    },
+    "known_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+      }
+    },
+    "unknown_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+      }
+    },
+    "positions_ref": {
+      "type": "string",
+      "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+    },
+    "risk_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    },
+    "simulation_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "public",
+        "personal",
+        "sensitive",
+        "secret"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "confirmed"
+      ]
+    }
+  }
+}

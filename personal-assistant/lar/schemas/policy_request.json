@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/policy-request/1",
+  "title": "POST /policy/v1/evaluate request",
+  "description": "\u00a74.3. Caller presents iss=svc:<caller>. arguments_preview is not copied onto the bus; events carry arguments_hash.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "tool",
+    "arguments_hash",
+    "principal",
+    "actor",
+    "run",
+    "context"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "arguments_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "arguments_preview_ref": {
+      "type": "string",
+      "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+    },
+    "principal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:@+/-]{1,128}$"
+        },
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "dashboard",
+            "voice",
+            "ntfy",
+            "api",
+            "scheduler"
+          ]
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "is_ns_owner": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "lar",
+            "user",
+            "system",
+            "device",
+            "agent_runner",
+            "scheduler"
+          ]
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "parent_call_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "tainted": {
+          "type": "boolean"
+        },
+        "taint_sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.:-]{1,64}$"
+          }
+        },
+        "privacy_floor": {
+          "type": "string",
+          "enum": [
+            "local_only",
+            "tailnet",
+            "cloud_ok"
+          ]
+        }
+      },
+      "required": [
+        "tainted"
+      ]
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "autonomy_level": {
+          "type": "integer"
+        },
+        "time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "budget_ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "autonomy_level",
+        "time"
+      ]
+    }
+  }
+}

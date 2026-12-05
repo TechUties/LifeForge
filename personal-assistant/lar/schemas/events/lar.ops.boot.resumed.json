@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "thread_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    }
+  },
+  "required": [
+    "thread_id",
+    "reason_code"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.ops.boot.resumed/1",
+  "title": "lar.ops.boot.resumed"
+}

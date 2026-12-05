@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tool": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "decision": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "allow_as_draft",
+        "allow_as_proposal",
+        "require_confirmation",
+        "deny"
+      ]
+    }
+  },
+  "required": [
+    "tool",
+    "rule_id",
+    "decision"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.agent.gate.shadow_would_deny/1",
+  "title": "lar.agent.gate.shadow_would_deny"
+}

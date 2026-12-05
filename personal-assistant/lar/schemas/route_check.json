@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/route-check/1",
+  "title": "POST /lar/v1/route/check",
+  "description": "Wave-0 schema only. Implementation is BUS.1. Callers must present iss=svc:litellm; anything else is 401. Fail closed: if lar_core is unreachable or errors, the hook forces model lar-local and fallbacks []. owui_user grants no memory or confirmation rights.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "response"
+  ],
+  "properties": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "owui_user": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:@+/-]{1,128}$"
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "messages_digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "lar://schemas/classification_span/1"
+          }
+        }
+      },
+      "required": [
+        "owui_user",
+        "model",
+        "messages_digest",
+        "spans"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "redactions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^\\[[A-Z][A-Z0-9_]*\\]$"
+          }
+        },
+        "decision_id": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "canary_token": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Z2-7]{1,64}$"
+        },
+        "local_slot": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      },
+      "required": [
+        "model",
+        "redactions",
+        "decision_id"
+      ]
+    },
+    "auth": {
+      "const": "iss=svc:litellm"
+    },
+    "unauthorized": {
+      "const": 401
+    },
+    "fail_closed_model": {
+      "const": "lar-local"
+    }
+  }
+}

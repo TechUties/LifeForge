@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/backup-manifest/1",
+  "title": "Backup MANIFEST.json",
+  "description": "\u00a710.3a / \u00a710.2. Checksums of the archive. Lar's backup job and lar-restore agree on this shape. The floor does not restore data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "created_at",
+    "files"
+  ],
+  "properties": {
+    "format": {
+      "const": "lar-backup-manifest/1"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_./+-]{1,256}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "bytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "sha256"
+        ]
+      }
+    }
+  }
+}

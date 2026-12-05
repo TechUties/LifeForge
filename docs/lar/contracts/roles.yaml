@@ -1,0 +1,23 @@
+apiVersion: lar.roles/v1
+roles:
+  lar_app:
+    used_by: [lar_core_http, mcp_gateway]
+    rls: enforced
+    ns: "SET LOCAL lar.ns = X-Lar-NS at the start of every request transaction"
+  lar_worker:
+    used_by: [ui, activity, trust, proactive, memory, scheduler]
+    rls: enforced
+    ns: "SET LOCAL lar.ns = envelope.namespace per message"
+  lar_relay:
+    used_by: [outbox_relay]
+    rls: BYPASSRLS
+    grants: "SELECT, UPDATE(published_at) on lar.events only"
+  lar_migrate:
+    used_by: [lar_migrate]
+    rls: owner
+    ns: "migrations and backups only"
+  lar_backup:
+    used_by: [backup_job]
+    rls: "BYPASSRLS, read-only"
+    ns: pg_dump only
+visibility: "lar.ns_visible(ns) is created in 001_bus.sql by BUS.1, not in this wave."

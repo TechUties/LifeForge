@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/envelope/1",
+  "title": "Lar event envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "specversion",
+    "id",
+    "type",
+    "source",
+    "time",
+    "namespace",
+    "actor",
+    "privacy",
+    "data"
+  ],
+  "properties": {
+    "specversion": {
+      "const": "lar.1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^lar\\.[a-z_]+(\\.[a-z_]+){1,4}$"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9+.-]*://[A-Za-z0-9_.:/-]{1,200}$"
+    },
+    "subject": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z_:./-]{1,128}$"
+    },
+    "namespace": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Required. No default namespace. system:legacy is reserved for content-free legacy audit."
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "seq": {
+      "type": "integer"
+    },
+    "correlation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "call_id": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "causation_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "conversation_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "thread_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "lar",
+            "user",
+            "system",
+            "device",
+            "agent_runner",
+            "scheduler"
+          ]
+        },
+        "principal": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:@+/-]{1,128}$"
+        },
+        "device": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "surface": {
+          "type": "string",
+          "enum": [
+            "chat",
+            "dashboard",
+            "voice",
+            "ntfy",
+            "api",
+            "scheduler"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "idempotency_key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "type": "string",
+          "enum": [
+            "local_only",
+            "tailnet",
+            "cloud_ok"
+          ]
+        },
+        "sensitivity": {
+          "type": "string",
+          "enum": [
+            "public",
+            "personal",
+            "sensitive",
+            "secret"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(restricted|pii):[a-z_]+$"
+          }
+        },
+        "content_trust": {
+          "type": "string",
+          "enum": [
+            "trusted",
+            "untrusted"
+          ]
+        },
+        "pii": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.:-]{1,64}$"
+          }
+        },
+        "redact_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+          }
+        }
+      },
+      "required": [
+        "class"
+      ]
+    },
+    "trust": {
+      "$ref": "lar://schemas/confidence/1"
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "$ref": "lar://schemas/failure_class/1"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "detail": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "route": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "cost_eur": {
+          "type": "number"
+        },
+        "envelope_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "card_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "render": {
+          "type": "string",
+          "enum": [
+            "progressive",
+            "log_only",
+            "silent"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": [
+            "low",
+            "normal",
+            "interrupt"
+          ]
+        }
+      }
+    },
+    "data_schema": {
+      "type": "string",
+      "pattern": "^lar://schemas/events/[a-z0-9_.]+/1$"
+    },
+    "data": {
+      "type": "object",
+      "description": "Content-free. Validated against the per-type data schema (additionalProperties false). Identifiers, hashes, enums, numbers, booleans, timestamps, tool and rule names, failure classes, label codes, and data_refs only."
+    },
+    "data_ref": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+    }
+  }
+}

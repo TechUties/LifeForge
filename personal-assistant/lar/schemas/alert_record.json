@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/alert-record/1",
+  "title": "Floor alert record",
+  "description": "\u00a711.3. Not on the Lar bus. Append-only /var/log/lar-floor/alerts.jsonl. Lar can only read a mirrored copy.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alert_id",
+    "ts",
+    "source",
+    "severity",
+    "action",
+    "state_after",
+    "host"
+  ],
+  "properties": {
+    "alert_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "digest",
+        "auditd",
+        "canary",
+        "dnswatch",
+        "recovery"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "alert",
+        "freeze"
+      ]
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "container": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "pid": {
+          "type": "integer"
+        },
+        "exe": {
+          "type": "string",
+          "pattern": "^/[A-Za-z0-9_./+-]{1,200}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rule_key": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        },
+        "dest": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
+        },
+        "dns_seen": {
+          "type": "boolean"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        }
+      }
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "none",
+        "led_amber",
+        "freeze"
+      ]
+    },
+    "state_after": {
+      "type": "string",
+      "enum": [
+        "NORMAL",
+        "FROZEN"
+      ]
+    },
+    "host": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    }
+  }
+}

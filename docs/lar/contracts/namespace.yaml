@@ -1,0 +1,10 @@
+apiVersion: lar.namespace/v1
+namespace_required: true
+default_namespace: null
+no_identity_status: 401
+personal_tables: "ns text NOT NULL, ENABLE ROW LEVEL SECURITY, policy USING lar.ns_visible(ns)"
+joint: "joint:<id> needs every affected person. lar.ns_joint is set server-side, never from the client."
+qdrant_collection: "lar_memory__<ns>"
+reserved:
+  - system:legacy
+roles_doc: docs/lar/contracts/roles.yaml

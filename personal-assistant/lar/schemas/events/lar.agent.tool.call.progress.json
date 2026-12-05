@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "call_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "step": {
+      "type": "integer"
+    },
+    "steps_total": {
+      "type": "integer"
+    },
+    "label_code": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "pct": {
+      "type": "number"
+    }
+  },
+  "required": [
+    "call_id",
+    "step",
+    "label_code"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.agent.tool.call.progress/1",
+  "title": "lar.agent.tool.call.progress"
+}

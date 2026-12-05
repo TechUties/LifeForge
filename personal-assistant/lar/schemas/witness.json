@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/witness/1",
+  "title": "Witness record",
+  "description": "Item 66. Recommendation and choice text live in the record store. The bus and the floor anchor carry hashes only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "witness_id",
+    "ns",
+    "decision_id",
+    "category",
+    "prev_hash",
+    "hash"
+  ],
+  "properties": {
+    "witness_id": {
+      "type": "string",
+      "pattern": "^wr_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "decision_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "financial>1000",
+        "medical",
+        "legal",
+        "employment",
+        "housing"
+      ]
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "information_available": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+          },
+          "summary_ref": {
+            "type": "string",
+            "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+          },
+          "class": {
+            "type": "string",
+            "enum": [
+              "public",
+              "personal",
+              "sensitive",
+              "secret"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "ref",
+          "sha256"
+        ]
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string",
+          "enum": [
+            "lar"
+          ]
+        },
+        "text_ref": {
+          "type": "string",
+          "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      }
+    },
+    "dissent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dissent_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+          },
+          "raised": {
+            "type": "boolean"
+          },
+          "owner_choice": {
+            "type": "string",
+            "enum": [
+              "proceed",
+              "revise"
+            ]
+          }
+        },
+        "required": [
+          "dissent_id",
+          "raised"
+        ]
+      }
+    },
+    "simulation_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "type": "string",
+          "enum": [
+            "owner",
+            "lar"
+          ]
+        },
+        "text_ref": {
+          "type": "string",
+          "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        }
+      }
+    },
+    "road_not_taken_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+      }
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

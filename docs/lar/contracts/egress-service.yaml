@@ -1,0 +1,23 @@
+apiVersion: lar.egress-service/v1
+proxy_host: lar_egress:3128
+cap_drop: [NET_RAW]
+entrypoint_wrapper: compose/lar/proxy-env.sh
+profiles:
+  internal_clients:
+    services: [lar_core, litellm, agent_runner]
+    no_proxy_literal: "localhost,127.0.0.1,::1,172.20.0.0/16,172.29.0.0/28,10.255.0.1,lar-qdrant-host,lar-local"
+    no_proxy: "localhost,127.0.0.1,::1,172.20.0.0/16,172.29.0.0/28,10.255.0.1,lar-qdrant-host,lar-local,172.20.0.13,172.20.0.10,172.20.0.21,172.20.0.40,172.20.0.41,affine,affine_migration,affine_postgres,affine_redis,agent_runner,browserless,gluetun,helper_index,langgraph_supervisor,lar_bus,lar_core,lar_egress,lar_migrate,lar_sandbox,litellm,mcp-fetch,mcp-filesystem,mcp-memory,mcp-playwright,mcp_fetch,mcp_filesystem,mcp_gateway,mcp_memory,mcp_playwright,minio,n8n,n8n_mcp,nginx,ntfy,ollama,open-webui,open_terminal,openwebui,pihole,pocket_id,postgres,qdrant,redis,tika,tika_minio_processor,ts_lar,ts_lar_app,vikunja,vpn_rotator"
+  untrusted_fetchers:
+    services: [mcp-fetch, mcp-playwright, lar_sandbox]
+    no_proxy: "localhost,127.0.0.1,::1"
+required_substrings:
+  - "172.20.0.13"
+  - "lar-qdrant-host"
+  - "lar_core"
+  - "postgres"
+  - "lar_bus"
+  - "minio"
+  - "172.20.0.40"
+  - "172.20.0.10"
+  - "172.20.0.41"
+  - "172.20.0.21"

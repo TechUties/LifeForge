@@ -6,3 +6,9 @@
 /.github/ @techuties/tu-vm-maintainers
 /nginx/ @techuties/tu-vm-maintainers
 /helper/ @techuties/tu-vm-maintainers
+
+# >>> lar:S6
+/personal-assistant/lar/VALUES.md @techuties/tu-vm-maintainers
+# <<< lar:S6
+# >>> lar:S8
+# <<< lar:S8

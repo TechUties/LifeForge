@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "card_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "answer",
+        "tool",
+        "proposal",
+        "plan",
+        "notice",
+        "digest"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "streaming",
+        "partial",
+        "settled",
+        "failed",
+        "needs_you",
+        "cancelled"
+      ]
+    }
+  },
+  "required": [
+    "card_id",
+    "state"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.ui.card.updated/1",
+  "title": "lar.ui.card.updated"
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/classification_span/1",
+  "title": "Classification span tag",
+  "description": "Item 53. Tags only tighten. secret never leaves the box.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "span_id",
+    "class",
+    "tags",
+    "detector",
+    "confidence"
+  ],
+  "properties": {
+    "span_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "public",
+        "personal",
+        "sensitive",
+        "secret"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(restricted|pii):[a-z_]+$"
+      }
+    },
+    "detector": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "source_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    }
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/handoff/1",
+  "title": "Shutdown handoff note",
+  "description": "Item 60. summary and mid_thought live in the handoff file, not on the bus. Events carry thread_id and reason_code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "ns_scope",
+    "reason",
+    "clean"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^ho_[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "ns_scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string",
+      "enum": [
+        "SIGTERM",
+        "host_shutdown",
+        "update",
+        "oom",
+        "floor_freeze",
+        "crash"
+      ]
+    },
+    "clean": {
+      "type": "boolean"
+    },
+    "bus": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "outbox_pending": {
+          "type": "integer"
+        },
+        "last_event_id": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+        }
+      }
+    },
+    "scheduler_checkpoint_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "threads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+          },
+          "ns": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "deep_work",
+              "conversation",
+              "tool_call",
+              "watch_check",
+              "onboarding"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "paused",
+              "finished",
+              "cancelled"
+            ]
+          },
+          "summary_ref": {
+            "type": "string",
+            "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+          },
+          "resume_hint_code": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.:-]{1,64}$"
+          },
+          "commit_class": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "thread_id",
+          "ns",
+          "kind",
+          "state",
+          "commit_class"
+        ]
+      }
+    },
+    "mid_thought_ref": {
+      "type": "string",
+      "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+    }
+  }
+}

@@ -4,6 +4,35 @@ All notable changes to the LifeForge project will be documented in this file.
 
 ## [Unreleased]
 
+<!-- >>> lar:S0 -->
+<!-- <<< lar:S0 -->
+<!-- >>> lar:S1 -->
+<!-- <<< lar:S1 -->
+<!-- >>> lar:S2 -->
+<!-- <<< lar:S2 -->
+<!-- >>> lar:S3 -->
+<!-- <<< lar:S3 -->
+<!-- >>> lar:S4 -->
+<!-- <<< lar:S4 -->
+<!-- >>> lar:S5 -->
+<!-- <<< lar:S5 -->
+<!-- >>> lar:S6 -->
+<!-- <<< lar:S6 -->
+<!-- >>> lar:S7 -->
+<!-- <<< lar:S7 -->
+<!-- >>> lar:S8 -->
+<!-- <<< lar:S8 -->
+<!-- >>> lar:S9 -->
+<!-- <<< lar:S9 -->
+<!-- >>> lar:S10 -->
+<!-- <<< lar:S10 -->
+<!-- >>> lar:S11 -->
+<!-- <<< lar:S11 -->
+<!-- >>> lar:S12 -->
+<!-- <<< lar:S12 -->
+<!-- >>> lar:S13 -->
+<!-- <<< lar:S13 -->
+
 - Public name is LifeForge. `./lifeforge.sh` is the control script; `./tu-vm.sh` forwards to it.
 - Docker volume prefix `tu-vm_*`, `TU_VM_*` settings, `tu-vm.log`, and the default DNS suffix `tu.lan` stay so existing installs keep their data.
 

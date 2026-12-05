@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/witness-anchor/1",
+  "title": "Witness anchor record",
+  "description": "\u00a715.5. Floor anchor line {ts, ns, seq, head_hash, sig}. Signs ns|seq|head_hash|ts. No content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ts",
+    "ns",
+    "seq",
+    "head_hash",
+    "sig"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "head_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "sig": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/=_-]{1,256}$"
+    }
+  }
+}

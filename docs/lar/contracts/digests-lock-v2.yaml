@@ -1,0 +1,8 @@
+apiVersion: lar.digests-lock/v2
+description: >
+  Format frozen here. Generation is S9.1 (scripts/lar-digests-lock.sh). This file is not a signed lock.
+header: "# lar digests.lock v2 — generated <UTC> from docker-compose.yml @ <git sha>"
+pulled: "<service>   pulled  <image>@sha256:<digest>  id=sha256:<image id>"
+local: "<service>   local   sha256:<image id>"
+compare: "docker inspect {{.Image}} against the id= field. RepoDigests is never required."
+not_on_bus: true

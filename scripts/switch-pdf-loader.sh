@@ -3,6 +3,11 @@
 # Usage: ./switch-pdf-loader.sh [tika|pymupdf]
 
 set -e
+# >>> lar:coordinator
+_LAR_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck disable=SC1091
+source "$_LAR_ROOT/scripts/lar-compose-env.sh"
+# <<< lar:coordinator
 
 if [ $# -eq 0 ]; then
     echo "Usage: $0 [tika|pymupdf]"

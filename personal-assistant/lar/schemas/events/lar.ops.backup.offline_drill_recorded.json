@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "drill_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "result": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    }
+  },
+  "required": [
+    "drill_id"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.ops.backup.offline_drill_recorded/1",
+  "title": "lar.ops.backup.offline_drill_recorded"
+}

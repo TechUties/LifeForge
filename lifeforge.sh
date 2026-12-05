@@ -18,6 +18,38 @@ set -euo pipefail
 readonly SCRIPT_NAME="lifeforge.sh"
 readonly SCRIPT_VERSION="2.0.0"
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# >>> lar:coordinator
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/scripts/lar-compose-env.sh"
+# <<< lar:coordinator
+# >>> lar:S0
+# <<< lar:S0
+# >>> lar:S1
+# <<< lar:S1
+# >>> lar:S2
+# <<< lar:S2
+# >>> lar:S3
+# <<< lar:S3
+# >>> lar:S4
+# <<< lar:S4
+# >>> lar:S5
+# <<< lar:S5
+# >>> lar:S6
+# <<< lar:S6
+# >>> lar:S7
+# <<< lar:S7
+# >>> lar:S8
+# <<< lar:S8
+# >>> lar:S9
+# <<< lar:S9
+# >>> lar:S10
+# <<< lar:S10
+# >>> lar:S11
+# <<< lar:S11
+# >>> lar:S12
+# <<< lar:S12
+# >>> lar:S13
+# <<< lar:S13
 readonly PROJECT_NAME="LifeForge"
 # Legacy internal names (do not rename on an existing install):
 #   TU_VM_* environment variables, Compose project/volume prefix tu-vm_*,

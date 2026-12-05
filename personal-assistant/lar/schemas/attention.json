@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/attention/1",
+  "title": "Attention state",
+  "description": "Item 70. S3.1 stubs state() as manual override, else idle. reason text is an owning-store field reached by reason_code on the bus.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ns",
+    "state",
+    "source",
+    "since",
+    "queue_len"
+  ],
+  "properties": {
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "focused-on-task",
+        "in-deep-work",
+        "awaiting-user"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "manual",
+        "inferred"
+      ]
+    },
+    "since": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "until": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "reason_code": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "override": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "set_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:@+/-]{1,128}$"
+        },
+        "expires_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "active"
+      ]
+    },
+    "queue_len": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

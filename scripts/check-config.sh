@@ -8,6 +8,38 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+# >>> lar:coordinator
+# shellcheck disable=SC1091
+source "$ROOT_DIR/scripts/lar-compose-env.sh"
+# <<< lar:coordinator
+# >>> lar:S0
+# <<< lar:S0
+# >>> lar:S1
+# <<< lar:S1
+# >>> lar:S2
+# <<< lar:S2
+# >>> lar:S3
+# <<< lar:S3
+# >>> lar:S4
+# <<< lar:S4
+# >>> lar:S5
+# <<< lar:S5
+# >>> lar:S6
+# <<< lar:S6
+# >>> lar:S7
+# <<< lar:S7
+# >>> lar:S8
+# <<< lar:S8
+# >>> lar:S9
+# <<< lar:S9
+# >>> lar:S10
+# <<< lar:S10
+# >>> lar:S11
+# <<< lar:S11
+# >>> lar:S12
+# <<< lar:S12
+# >>> lar:S13
+# <<< lar:S13
 
 STRICT=0
 CI_MODE=0

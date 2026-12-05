@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/witness-head/1",
+  "title": "Witness head copy",
+  "description": "\u00a715.5. /var/lib/lar-witness/head/<ns>.json = {ns, seq, head_hash, ts}. No content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ns",
+    "seq",
+    "head_hash",
+    "ts"
+  ],
+  "properties": {
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "head_hash": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

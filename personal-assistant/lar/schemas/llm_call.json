@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/llm.call/1",
+  "title": "llm.call",
+  "description": "The only way Lar code calls a model. Signature: llm.call(ns, purpose, route_hint, messages, spans) -> {text|stream, route, clearance_decision}. Clearance runs before any non-local route. Until CL.1 loads, the placeholder returns local_only and the call fails closed to lar-local. Message text never enters lar.events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request",
+    "response"
+  ],
+  "properties": {
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ns": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purpose": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        },
+        "route_hint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "messages_ref": {
+          "type": "string",
+          "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "lar://schemas/classification_span/1"
+          }
+        }
+      },
+      "required": [
+        "ns",
+        "purpose",
+        "spans"
+      ]
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "text_ref": {
+          "type": "string",
+          "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+        },
+        "stream": {
+          "type": "boolean"
+        },
+        "route": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "clearance_decision": {
+          "type": "string",
+          "enum": [
+            "local_only",
+            "tailnet",
+            "cloud_ok",
+            "redact",
+            "block"
+          ]
+        }
+      },
+      "required": [
+        "route",
+        "clearance_decision"
+      ]
+    },
+    "fail_closed": {
+      "const": "lar-local"
+    }
+  }
+}

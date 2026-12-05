@@ -64,3 +64,32 @@ Quick anchors for links from the landing dashboard:
 
 1. [lifeforge-exit-node.md](./lifeforge-exit-node.md) — Gluetun/Proton + Tailscale exit node + Pi-hole DNS + kill-switch.
 2. `.env`: `VPN_*` / `WIREGUARD_*` (never commit). Then `./lifeforge.sh start-provider-vpn` and `./lifeforge.sh enable-exit-node`.
+
+<!-- >>> lar:S0 -->
+<!-- <<< lar:S0 -->
+<!-- >>> lar:S1 -->
+<!-- <<< lar:S1 -->
+<!-- >>> lar:S2 -->
+<!-- <<< lar:S2 -->
+<!-- >>> lar:S3 -->
+<!-- <<< lar:S3 -->
+<!-- >>> lar:S4 -->
+<!-- <<< lar:S4 -->
+<!-- >>> lar:S5 -->
+<!-- <<< lar:S5 -->
+<!-- >>> lar:S6 -->
+<!-- <<< lar:S6 -->
+<!-- >>> lar:S7 -->
+<!-- <<< lar:S7 -->
+<!-- >>> lar:S8 -->
+<!-- <<< lar:S8 -->
+<!-- >>> lar:S9 -->
+<!-- <<< lar:S9 -->
+<!-- >>> lar:S10 -->
+<!-- <<< lar:S10 -->
+<!-- >>> lar:S11 -->
+<!-- <<< lar:S11 -->
+<!-- >>> lar:S12 -->
+<!-- <<< lar:S12 -->
+<!-- >>> lar:S13 -->
+<!-- <<< lar:S13 -->

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/memory_record/1",
+  "title": "Memory record",
+  "description": "\u00a76.2 normative record. Migration 004_memory.sql is owned by S4 (wave 4), not CONTRACT.0. Never update in place; a change writes version n+1 with supersedes, and the old row becomes status superseded. Qdrant collection is lar_memory__<ns>. statement and structured are owning-store fields and never enter lar.events.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "ns",
+    "lineage_id",
+    "version",
+    "kind",
+    "authority",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "ns": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lineage_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "routine",
+        "person",
+        "standing_decision",
+        "preference",
+        "fact",
+        "project",
+        "commitment",
+        "voice",
+        "bootstrap"
+      ]
+    },
+    "authority": {
+      "type": "string",
+      "enum": [
+        "owner_stated",
+        "owner_confirmed",
+        "inferred"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "active",
+        "superseded",
+        "retracted",
+        "expired"
+      ]
+    },
+    "subject_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+      }
+    },
+    "statement_ref": {
+      "type": "string",
+      "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+    },
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "privacy_class": {
+      "type": "string",
+      "enum": [
+        "local_only",
+        "tailnet",
+        "cloud_ok"
+      ]
+    },
+    "sensitivity": {
+      "type": "string",
+      "enum": [
+        "public",
+        "personal",
+        "sensitive",
+        "secret"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "evidence_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "supersedes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "superseded_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "supersession_reason": {
+      "type": "string",
+      "enum": [
+        "corrected",
+        "changed_in_world",
+        "merged",
+        "expired"
+      ]
+    },
+    "embedding_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "qdrant_collection": {
+      "type": "string",
+      "pattern": "^lar_memory__.+"
+    }
+  },
+  "x-lar-rules": [
+    "never_update_in_place",
+    "authority_order_owner_stated_gt_owner_confirmed_gt_inferred",
+    "qdrant_collection_lar_memory__ns"
+  ]
+}

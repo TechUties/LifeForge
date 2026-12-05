@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/policy-decision/1",
+  "title": "Policy decision",
+  "description": "\u00a74.3. First match wins. No match means deny. preview text stays off the bus.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision",
+    "policy_version",
+    "decided_at"
+  ],
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": [
+        "allow",
+        "allow_as_draft",
+        "allow_as_proposal",
+        "require_confirmation",
+        "deny"
+      ]
+    },
+    "rule_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ttl_s": {
+          "type": "integer"
+        },
+        "preview_ref": {
+          "type": "string",
+          "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+        }
+      }
+    },
+    "failure_class": {
+      "anyOf": [
+        {
+          "$ref": "lar://schemas/failure_class/1"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

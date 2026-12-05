@@ -1,0 +1,16 @@
+{
+  "specversion": "lar.1",
+  "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+  "type": "lar.agent.run.started",
+  "source": "lifeforge://vm/lar_core",
+  "time": "2026-12-04T20:00:00Z",
+  "namespace": "sebastian",
+  "actor": {"kind": "scheduler"},
+  "privacy": {"class": "local_only", "sensitivity": "personal"},
+  "data_schema": "lar://schemas/events/lar.agent.run.started/1",
+  "data": {
+    "origin_kind": "scheduler",
+    "origin_ref": "trig_quarterly",
+    "origin_jti": null
+  }
+}

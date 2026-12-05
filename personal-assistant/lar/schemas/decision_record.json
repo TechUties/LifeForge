@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/decision-record/1",
+  "title": "Route decision record",
+  "description": "\u00a77.13 lar.model.route.decided / lar.route_decisions. Stored off the content-free bus projection; the event carries decision_id and the chosen route name.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id",
+    "task_type",
+    "initiator",
+    "chosen",
+    "policy_version",
+    "decided_at"
+  ],
+  "properties": {
+    "decision_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "task_type": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "initiator": {
+      "type": "string",
+      "enum": [
+        "owner",
+        "scheduler"
+      ]
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "privacy": {
+          "type": "string",
+          "enum": [
+            "local_only",
+            "tailnet",
+            "cloud_ok"
+          ]
+        },
+        "q_min": {
+          "type": "number"
+        },
+        "deadline": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "urgency": {
+          "type": "number"
+        },
+        "quiet": {
+          "type": "boolean"
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "remaining_eur": {
+              "type": "number"
+            },
+            "pacing_factor": {
+              "type": "number"
+            }
+          }
+        },
+        "hardware_profile": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.:-]{1,64}$"
+        },
+        "net": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "vpn_up": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "route": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+          },
+          "q_mean": {
+            "type": "number"
+          },
+          "q_sample": {
+            "type": "number"
+          },
+          "cost_eur": {
+            "type": "number"
+          },
+          "lat_ms": {
+            "type": "number"
+          },
+          "feasible": {
+            "type": "boolean"
+          },
+          "violated": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.:-]{1,64}$"
+            }
+          },
+          "utility": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "route",
+          "feasible"
+        ]
+      }
+    },
+    "chosen": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "explore": {
+      "type": "boolean"
+    },
+    "executor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "litellm_model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+        },
+        "fallbacks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+          }
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "lar_decision_id": {
+              "type": "string",
+              "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        }
+      }
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "decided_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

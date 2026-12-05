@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/confidence/1",
+  "title": "Calibrated confidence",
+  "description": "\u00a78.2. high >= 0.85, medium >= 0.6, low >= 0.35, else abstain. weakest_link is a label code; the sentence is rendered off the bus.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "value",
+    "band",
+    "show",
+    "abstain"
+  ],
+  "properties": {
+    "value": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "band": {
+      "type": "string",
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "abstain"
+      ]
+    },
+    "show": {
+      "type": "string",
+      "enum": [
+        "hidden",
+        "badge",
+        "sentence"
+      ]
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "tool_verified",
+              "source_count",
+              "memory_authority",
+              "model_selfreport",
+              "consistency"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "weight": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "value",
+          "weight"
+        ]
+      }
+    },
+    "weakest_link": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "calibration_model": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "abstain": {
+      "type": "boolean"
+    }
+  }
+}

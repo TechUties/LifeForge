@@ -1,0 +1,17 @@
+apiVersion: lar.identity/v1
+header: "X-Lar-Identity: v1.<b64url(payload)>.<b64url(sig)>"
+alg: Ed25519
+payload: [sub, ns, joint, iss, aud, iat, exp, jti, amr, act]
+exp_max_s: 60
+jti: single-use per audience
+ns_header: "X-Lar-NS equals payload.ns"
+issuers:
+  edge: "minted only by mcp_gateway GET /auth/edge. sub is a human. amr lan cannot confirm tier-2."
+  owui: "minted only by mcp_gateway for Open WebUI tool calls. Never confirms proposals."
+  svc: "sub must be svc:<service>. Human sub from a service issuer is rejected."
+relay_issuers_for_act: [svc:lar_core, svc:langgraph_supervisor, svc:mcp_gateway]
+act_never_confirms: true
+confirm: "POST /proposals/{id}/confirm needs a direct iss=edge token."
+approval_key: "sk_confirm lives only in mcp_gateway. This repo does not contain a key."
+legacy: "Unsigned calls have no namespace. Baseline tools in legacy_tools.txt may read and draft. Commit-class legacy calls are 403 NEEDS_IDENTITY in enforce."
+gate_mode_default: enforce

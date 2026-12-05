@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/migration-manifest/1",
+  "title": "Migration manifest",
+  "description": "\u00a710.2. destructive true needs a snapshot and a confirmed proposal. The runner is MIG.1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "version",
+    "domain",
+    "kind",
+    "depends_on",
+    "reversible",
+    "destructive",
+    "pattern",
+    "lock",
+    "timeout_s",
+    "emits"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9]{3}[a-z0-9_]*_[a-z0-9_]+$"
+    },
+    "version": {
+      "type": "integer"
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "bus",
+        "registry",
+        "memory",
+        "sched",
+        "trust",
+        "ops",
+        "delivery",
+        "net"
+      ]
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "sql",
+        "python"
+      ]
+    },
+    "depends_on": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    },
+    "reversible": {
+      "type": "boolean"
+    },
+    "destructive": {
+      "type": "boolean"
+    },
+    "pattern": {
+      "type": "string",
+      "enum": [
+        "expand",
+        "migrate",
+        "contract"
+      ]
+    },
+    "lock": {
+      "const": "advisory"
+    },
+    "timeout_s": {
+      "type": "integer"
+    },
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pre": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "post": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    },
+    "emits": {
+      "type": "boolean"
+    }
+  }
+}

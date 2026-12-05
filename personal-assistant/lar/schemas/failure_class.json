@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/failure_class/1",
+  "title": "Lar failure class",
+  "description": "Eighteen names from POLICY_DENIED through UNKNOWN (\u00a78.3). Floor alerts are not on this enum.",
+  "type": "string",
+  "enum": [
+    "POLICY_DENIED",
+    "NEEDS_CONFIRMATION",
+    "TOOL_UNAVAILABLE",
+    "TIMEOUT",
+    "RATE_LIMITED",
+    "BUDGET_EXHAUSTED",
+    "PROVIDER_ERROR",
+    "VERIFICATION_FAILED",
+    "PRIVACY_BLOCKED",
+    "INPUT_INVALID",
+    "PROMPT_INJECTION_SUSPECTED",
+    "PRIVILEGE_FORBIDDEN",
+    "NETWORK_UNPROTECTED",
+    "MIGRATION_BLOCKED",
+    "STORAGE_PRESSURE",
+    "AUTHORSHIP_BOUNDARY",
+    "CONTEXT_INSUFFICIENT",
+    "UNKNOWN"
+  ]
+}

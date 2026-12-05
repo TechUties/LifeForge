@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "step": {
+      "type": "integer"
+    },
+    "steps_total": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "step"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.agent.run.step/1",
+  "title": "lar.agent.run.step"
+}

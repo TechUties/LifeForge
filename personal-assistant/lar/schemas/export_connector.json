@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/export-connector/1",
+  "title": "Export connector manifest line",
+  "description": "Item 52. Credentials are never exported. Restore sets needs_reauth true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "template",
+    "tier",
+    "default_class",
+    "needs_reauth"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "template": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.:-]{1,64}$"
+    },
+    "template_version": {
+      "type": "string",
+      "pattern": "^[0-9]+(\\.[0-9]+){0,2}$"
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "read",
+        "propose",
+        "commit"
+      ]
+    },
+    "default_class": {
+      "type": "string",
+      "enum": [
+        "public",
+        "personal",
+        "sensitive",
+        "secret"
+      ]
+    },
+    "egress_hosts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9.-]{1,253}$"
+      }
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "poll": {
+          "type": "string",
+          "pattern": "^P(T)?[0-9A-Z]+$"
+        }
+      }
+    },
+    "created_via": {
+      "type": "string",
+      "enum": [
+        "conversation",
+        "pr"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confirmed_by": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:@+/-]{1,128}$"
+    },
+    "onboarding_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "learned": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selectors_hash": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "field_map_ref": {
+          "type": "string",
+          "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+        }
+      }
+    },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "password",
+            "oauth",
+            "token",
+            "none"
+          ]
+        },
+        "credential_ref": {
+          "type": "null"
+        },
+        "needs_reauth": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "needs_reauth"
+      ]
+    },
+    "needs_reauth": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "disabled",
+        "active"
+      ]
+    }
+  }
+}

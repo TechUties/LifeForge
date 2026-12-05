@@ -1,3 +1,26 @@
+# >>> lar:coordinator
+x-lar-egress:
+  internal_clients: &lar-egress-internal-clients
+    cap_drop:
+      - NET_RAW
+    environment:
+      HTTPS_PROXY: "http://lar_egress:3128"
+      HTTP_PROXY: "http://lar_egress:3128"
+      https_proxy: "http://lar_egress:3128"
+      http_proxy: "http://lar_egress:3128"
+      NO_PROXY: "localhost,127.0.0.1,::1,172.20.0.0/16,172.29.0.0/28,10.255.0.1,lar-qdrant-host,lar-local,172.20.0.13,172.20.0.10,172.20.0.21,172.20.0.40,172.20.0.41,affine,affine_migration,affine_postgres,affine_redis,agent_runner,browserless,gluetun,helper_index,langgraph_supervisor,lar_bus,lar_core,lar_egress,lar_migrate,lar_sandbox,litellm,mcp-fetch,mcp-filesystem,mcp-memory,mcp-playwright,mcp_fetch,mcp_filesystem,mcp_gateway,mcp_memory,mcp_playwright,minio,n8n,n8n_mcp,nginx,ntfy,ollama,open-webui,open_terminal,openwebui,pihole,pocket_id,postgres,qdrant,redis,tika,tika_minio_processor,ts_lar,ts_lar_app,vikunja,vpn_rotator"
+      no_proxy: "localhost,127.0.0.1,::1,172.20.0.0/16,172.29.0.0/28,10.255.0.1,lar-qdrant-host,lar-local,172.20.0.13,172.20.0.10,172.20.0.21,172.20.0.40,172.20.0.41,affine,affine_migration,affine_postgres,affine_redis,agent_runner,browserless,gluetun,helper_index,langgraph_supervisor,lar_bus,lar_core,lar_egress,lar_migrate,lar_sandbox,litellm,mcp-fetch,mcp-filesystem,mcp-memory,mcp-playwright,mcp_fetch,mcp_filesystem,mcp_gateway,mcp_memory,mcp_playwright,minio,n8n,n8n_mcp,nginx,ntfy,ollama,open-webui,open_terminal,openwebui,pihole,pocket_id,postgres,qdrant,redis,tika,tika_minio_processor,ts_lar,ts_lar_app,vikunja,vpn_rotator"
+  untrusted_fetchers: &lar-egress-untrusted-fetchers
+    cap_drop:
+      - NET_RAW
+    environment:
+      HTTPS_PROXY: "http://lar_egress:3128"
+      HTTP_PROXY: "http://lar_egress:3128"
+      https_proxy: "http://lar_egress:3128"
+      http_proxy: "http://lar_egress:3128"
+      NO_PROXY: "localhost,127.0.0.1,::1"
+      no_proxy: "localhost,127.0.0.1,::1"
+# <<< lar:coordinator
 services:
   # PostgreSQL Database (optimized)
   # Pinned to 15-alpine: existing volume was initialized with PostgreSQL 15; 18+ also
@@ -236,6 +259,8 @@ services:
       # Remote Playwright (optional): start Tier 2 `browserless` and set PLAYWRIGHT_WS_URL (see env.example).
       PLAYWRIGHT_WS_URL: ${PLAYWRIGHT_WS_URL:-}
       PLAYWRIGHT_TIMEOUT: ${PLAYWRIGHT_TIMEOUT:-60000}
+      # >>> lar:S1
+      # <<< lar:S1
     volumes:
       # Shared volume for file sync between Open WebUI and MinIO
       - openwebui_files:/app/backend/data/uploads
@@ -532,6 +557,8 @@ services:
       LANGGRAPH_SUPERVISOR_URL: ${LANGGRAPH_SUPERVISOR_URL:-http://langgraph_supervisor:9010}
       LANGGRAPH_SUPERVISOR_TOKEN: ${LANGGRAPH_SUPERVISOR_TOKEN:-}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # >>> lar:S2
+      # <<< lar:S2
     volumes:
       - mcp_gateway_data:/var/lib/mcp-gateway
       - ./mcp-gateway/n8n_node_types.json:/app/n8n_node_types.json:ro
@@ -561,6 +588,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       STORE_MODEL_IN_DB: "True"
       LITELLM_LOG: ERROR
+      # >>> lar:S1
+      # <<< lar:S1
     volumes:
       - ./litellm/config.yaml:/app/config.yaml:ro
     depends_on:
@@ -1195,6 +1224,17 @@ services:
     dns:
       - 172.20.0.16
 
+  # >>> lar:S0
+  # <<< lar:S0
+  # >>> lar:S1
+  # <<< lar:S1
+  # >>> lar:S2
+  # <<< lar:S2
+  # >>> lar:S8
+  # <<< lar:S8
+  # >>> lar:S11
+  # <<< lar:S11
+
 volumes:
   openwebui_files:
   postgres_data:
@@ -1248,4 +1288,9 @@ networks:
     ipam:
       config:
         - subnet: 172.20.0.0/16
-          gateway: 172.20.0.1 
+          gateway: 172.20.0.1
+  # >>> lar:coordinator
+  lar_egress_net:
+    driver: bridge
+    internal: true
+  # <<< lar:coordinator

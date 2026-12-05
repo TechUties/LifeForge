@@ -1,0 +1,24 @@
+apiVersion: lar.stages/v1
+description: >
+  Every slot expected is placeholder until the coordinator flips it in the owner's merge commit.
+slots:
+  clearance:
+    owner: CL.1
+    module: lar-core/stages/s11_clearance.py
+    expected: placeholder
+  routing:
+    owner: S5.4
+    module: lar-core/stages/s5_route_decide.py
+    expected: placeholder
+  local_queue:
+    owner: S5.4
+    module: lar-core/stages/s5_local_queue.py
+    expected: placeholder
+  canary:
+    owner: S9.2
+    module: lar-core/stages/s9_canary.py
+    expected: placeholder
+  witness_sign:
+    owner: S13.3
+    module: lar-core/stages/s13_witness.py
+    expected: placeholder

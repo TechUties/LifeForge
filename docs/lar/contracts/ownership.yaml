@@ -1,0 +1,34 @@
+apiVersion: lar.ownership/v1
+helper_forbidden: true
+coordinator:
+  branch: lar/contracts
+  paths:
+    - personal-assistant/lar/schemas/**
+    - docs/lar/**
+    - personal-assistant/lar/VALUES.md
+    - personal-assistant/lar/policy.yaml
+    - tests/contracts/**
+    - compose/lar/**
+    - compose/lar/FILES
+    - scripts/lar-compose-env.sh
+    - scripts/lar-contract-check.py
+sections:
+  S0: lar/s0-platform
+  S1: lar/s1-edge
+  S2: lar/s2-core
+  S3: lar/s3-ui
+  S4: lar/s4-memory
+  S5: lar/s5-proactive
+  S6: lar/s6-trust
+  S7: lar/s7-onboard
+  S8: lar/s8-ops
+  S9: lar/s9-floor
+  S10: lar/s10-surfaces
+  S11: lar/s11-data
+  S12: lar/s12-resilience
+  S13: lar/s13-reflection
+deferred:
+  - {path: personal-assistant/lar/migrations/004_memory.sql, owner: S4.1, section: "§6.2"}
+  - {path: personal-assistant/lar/migrations/001_bus.sql, owner: BUS.1, section: "§2.4"}
+  - {path: lar-core/dispatcher.py, owner: S3.1, section: "§2.3a"}
+  - {path: helper/**, owner: none, section: "§17.1b"}

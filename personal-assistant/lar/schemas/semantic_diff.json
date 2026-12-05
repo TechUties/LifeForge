@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/semantic_diff/1",
+  "title": "Semantic diff",
+  "description": "Item 69. Claim text lives in the draft store. The bus carries diff_id, draft_id, revs and change ids.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "diff_id",
+    "draft_id",
+    "from_rev",
+    "to_rev",
+    "changes"
+  ],
+  "properties": {
+    "diff_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "draft_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+    },
+    "from_rev": {
+      "type": "integer"
+    },
+    "to_rev": {
+      "type": "integer"
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "change_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.:-]{1,64}$"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "added",
+              "softened",
+              "removed",
+              "strengthened",
+              "replaced"
+            ]
+          },
+          "claim_ref": {
+            "type": "string",
+            "pattern": "^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "commitment",
+              "request",
+              "opinion",
+              "number"
+            ]
+          },
+          "maps_to": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "requirement",
+                    "feedback",
+                    "critique",
+                    "edit"
+                  ]
+                },
+                "ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:/-]{1,128}$"
+                }
+              },
+              "required": [
+                "kind",
+                "ref"
+              ]
+            }
+          },
+          "strength": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "enum": [
+                  "hedged",
+                  "plain",
+                  "emphatic"
+                ]
+              },
+              "to": {
+                "type": "string",
+                "enum": [
+                  "hedged",
+                  "plain",
+                  "emphatic"
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "change_id",
+          "op"
+        ]
+      }
+    },
+    "unmapped_changes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.:-]{1,64}$"
+      }
+    }
+  }
+}

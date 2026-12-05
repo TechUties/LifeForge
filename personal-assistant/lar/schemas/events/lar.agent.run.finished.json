@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "error",
+        "timeout",
+        "aborted_shutdown",
+        "shed"
+      ]
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "description": "Wave-0 content-free data. Fields the roadmap names are included; other leaves stay empty until a contract PR.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lar://schemas/events/lar.agent.run.finished/1",
+  "title": "lar.agent.run.finished"
+}

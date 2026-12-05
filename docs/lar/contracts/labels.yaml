@@ -1,0 +1,21 @@
+apiVersion: lar.labels/v1
+pattern: '^[a-z0-9_.:-]{1,64}$'
+description: >
+  Label codes allowed in event data and failure.detail. Free text never enters lar.events.
+  Adding a code is a contract PR.
+codes:
+  - card.motion.none
+  - card.motion.pulse
+  - card.motion.caret
+  - card.motion.attention_once
+  - attention.state.idle
+  - attention.state.focused_on_task
+  - attention.state.in_deep_work
+  - attention.state.awaiting_user
+  - gate.mode.enforce
+  - gate.mode.shadow
+  - run.status.ok
+  - run.status.error
+  - run.status.timeout
+  - run.status.aborted_shutdown
+  - run.status.shed

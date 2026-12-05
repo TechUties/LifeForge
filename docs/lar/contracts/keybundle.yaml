@@ -1,0 +1,10 @@
+apiVersion: lar.keybundle/v1
+builder: host/libexec/lar-keybundle
+owner_slice: S9.4
+rules:
+  - "refuses unless EUID=0, local TTY, no SSH_CONNECTION, and outside any container"
+  - "streams a fixed input list into age; no plaintext touches disk"
+  - "confirm.key and the KEK are required"
+  - "writes bundle-<UTC date>.age, bundle-<date>.json and a latest symlink"
+  - "Lar's backup copies ciphertext only"
+not_in_this_wave: "No private key is generated or committed."
