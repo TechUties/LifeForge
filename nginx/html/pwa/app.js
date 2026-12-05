@@ -187,6 +187,55 @@
   var form = document.getElementById("lar-profile-toggle");
   if (form) form.addEventListener("submit", switchProfile);
 
+  function envStatus(text) {
+    var node = document.getElementById("lar-env-status");
+    if (node) node.textContent = text;
+  }
+
+  function probeCaptive() {
+    fetch("/lar/v1/env/probe").then(function (response) {
+      return response.text().then(function (body) {
+        if (response.status === 204 && body.length === 0) return null;
+        return fetch("/lar/v1/env/signal", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            device_id: deviceId(),
+            kind: "captive",
+            value: "present",
+            observed_at: new Date().toISOString()
+          })
+        });
+      });
+    }).catch(function () {});
+  }
+
+  function setEnvironment(profile) {
+    fetch("/lar/v1/env/override", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({profile: profile})
+    }).then(function (response) {
+      return response.json().then(function (body) { return {ok: response.ok, body: body || {}}; });
+    }).then(function (result) {
+      if (!result.ok) {
+        envStatus("Environment was not changed.");
+        return;
+      }
+      envStatus("Environment is " + (result.body.profile || "passive") + ".");
+    }).catch(function () {
+      envStatus("Environment was not changed.");
+    });
+  }
+
+  var envButtons = document.querySelectorAll("[data-lar-env]");
+  Array.prototype.forEach.call(envButtons, function (button) {
+    button.addEventListener("click", function () {
+      setEnvironment(button.getAttribute("data-lar-env"));
+    });
+  });
+  probeCaptive();
+
   var ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
   var standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
   var hint = document.getElementById("lar-ios-hint");

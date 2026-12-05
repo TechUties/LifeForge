@@ -1,0 +1,18 @@
+id: "014_env"
+version: 1
+domain: net
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT ns FROM lar.env_state WHERE ns IS NULL"
+invariants:
+  - "env_state_ns_rls"
+emits: true

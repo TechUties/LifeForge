@@ -175,6 +175,24 @@ def _title(text: str) -> str:
     return " ".join(text.split()[:8])
 
 
+def _env_spans(ns: str, spans: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    try:
+        from envprofile import stamp_spans
+
+        return stamp_spans(ns, spans)
+    except Exception:
+        return spans
+
+
+def _env_privacy(ns: str, privacy: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from envprofile import stamp_privacy
+
+        return stamp_privacy(ns, privacy)
+    except Exception:
+        return privacy
+
+
 def render_capture(
     text: str,
     record_class: str,
@@ -189,7 +207,7 @@ def render_capture(
         raise CaptureError("bad_class", 400)
     dest = canonical_destination(destination)
     classified = classify_text(text, ns=ns, default_class=record_class or "personal")
-    decision = get_stage("clearance")(classified.spans, dest)
+    decision = get_stage("clearance")(_env_spans(ns, classified.spans), dest)
     secret = record_class == "secret" or any(span.get("class") == "secret" for span in classified.spans)
     if decision == "block" or (secret and dest != "lar-local"):
         return {"text": "", "decision": "block", "placeholders": [], "destination": dest}
@@ -255,9 +273,17 @@ class CaptureStore:
         if held:
             classified = classify_text(held, ns=ns, default_class="personal")
             record_class = _record_class(classified.spans)
-            get_stage("clearance")(classified.spans, "lar-local")
+            get_stage("clearance")(_env_spans(ns, classified.spans), "lar-local")
         else:
             record_class = "personal"
+        privacy = _env_privacy(
+            ns,
+            {
+                "class": "local_only",
+                "sensitivity": record_class if record_class in RANK else "personal",
+                "content_trust": "trusted",
+            },
+        )
         payload = raw if kind != "text" else body.encode("utf-8")
         capture_id = str(ULID())
         key_id = str(ULID())
@@ -308,6 +334,7 @@ class CaptureStore:
             "proposals": proposals,
             "gate": "confirm" if proposals else None,
             "deferred": None,
+            "privacy": privacy,
         }
 
     def read(self, ns: str, capture_id: str, clearance: str, destination: str | None) -> dict[str, Any]:
@@ -675,11 +702,14 @@ class CaptureStore:
             source="lar://lar_core/capture",
             namespace=ns,
             actor={"kind": "lar", "principal": "svc:lar_core", "surface": "api"},
-            privacy={
-                "class": "local_only",
-                "sensitivity": record_class if record_class in RANK else "personal",
-                "content_trust": "trusted",
-            },
+            privacy=_env_privacy(
+                ns,
+                {
+                    "class": "local_only",
+                    "sensitivity": record_class if record_class in RANK else "personal",
+                    "content_trust": "trusted",
+                },
+            ),
             data=data,
             subject=str(data["capture_id"]),
             data_ref=str(data["data_ref"]),

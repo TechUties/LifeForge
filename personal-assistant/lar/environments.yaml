@@ -1,0 +1,29 @@
+# Owner-owned environment profiles (item 55). A change is a pull request.
+# Unknown networks use default_unknown. Tightening is automatic.
+# Loosening needs a manual override or two high-confidence detections
+# plus a confirmation card.
+version: 1
+profiles:
+  home:
+    stance: normal
+    discovery: allowed
+    restricted_tag: null
+    clearance_override: null
+  work:
+    stance: passive
+    discovery: none
+    restricted_tag: null
+    clearance_override: {max_class_to_cloud: personal}
+  hospital:
+    stance: passive
+    discovery: none
+    restricted_tag: hospital
+    clearance_override: {max_class_to_cloud: public}
+  travel:
+    stance: passive
+    discovery: none
+    restricted_tag: travel
+    clearance_override: null
+default_unknown: passive
+signals_min_confidence: 0.7
+manual_override_ttl_h: 12
