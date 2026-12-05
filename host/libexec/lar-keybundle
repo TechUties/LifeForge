@@ -1,0 +1,289 @@
+#!/bin/sh
+# Console key bundle (item 46, outside the floor tree).
+# Human gate: root on a local TTY, no SSH, not a container.
+# Streams a fixed input list into age. No plaintext archive is written.
+# Not a recovery action. Recovery and un-freeze stay on the console script.
+set -eu
+
+refuse() {
+    printf 'lar-keybundle: %s\n' "$*" >&2
+    exit 1
+}
+
+fixture=0
+[ "${LAR_KEYBUNDLE_FIXTURE:-}" = "1" ] && fixture=1
+
+if [ -n "${SSH_CONNECTION:-}" ] || [ -n "${SSH_CLIENT:-}" ] || [ -n "${SSH_TTY:-}" ]; then
+    refuse "SSH session is not the local console"
+fi
+
+tty_path=$(tty 2>/dev/null || true)
+case "$tty_path" in
+    /dev/tty[1-6]|/dev/ttyS*) ;;
+    *) refuse "not a local console" ;;
+esac
+
+sys=${LAR_KEYBUNDLE_SYSROOT:-}
+if [ -n "$sys" ] && [ "$fixture" -ne 1 ]; then
+    refuse "test sysroot is not used for a real bundle"
+fi
+if [ -e "${sys}/.dockerenv" ]; then
+    refuse "refusing inside a container"
+fi
+comm=$(cat "${sys}/proc/1/comm" 2>/dev/null || printf '%s' missing)
+comm=$(printf '%s' "$comm" | tr -d '\n')
+case "$comm" in
+    systemd|init) ;;
+    *) refuse "pid 1 is not the host init" ;;
+esac
+
+if [ "$fixture" -eq 1 ]; then
+    euid=$(id -u)
+else
+    euid=$(/usr/bin/id -u)
+fi
+[ "$euid" -eq 0 ] || refuse "EUID must be 0"
+
+script=$(readlink -f "$0")
+sdir=$(dirname "$script")
+repo=$(CDPATH= cd -- "$sdir/../.." && pwd)
+if [ ! -f "$repo/lifeforge.sh" ]; then
+    repo=/home/srv/tu-vm
+fi
+
+if [ "$fixture" -eq 1 ]; then
+    keys=${LAR_KEYBUNDLE_KEYS_DIR:?}
+    kek=${LAR_KEYBUNDLE_KEK:?}
+    witness=${LAR_KEYBUNDLE_WITNESS_DIR:?}
+    secrets=${LAR_KEYBUNDLE_SECRETS_DIR:?}
+    envfile=${LAR_KEYBUNDLE_ENV_FILE:?}
+    outdir=${LAR_KEYBUNDLE_OUT:?}
+    recipient=${LAR_KEYBUNDLE_RECIPIENT:?}
+    date=${LAR_KEYBUNDLE_DATE:?}
+    case "$outdir" in
+        /tmp/*|/dev/shm/*) ;;
+        *) refuse "fixture mode only writes under /tmp" ;;
+    esac
+    case "$keys" in
+        /etc|/etc/*) refuse "fixture mode does not read /etc/lar/keys" ;;
+    esac
+    case "$kek" in
+        /etc|/etc/*) refuse "fixture mode does not read the KEK path" ;;
+    esac
+else
+    keys=/etc/lar/keys
+    kek=/etc/lar/secrets.kek
+    witness=/var/lib/lar-witness/keys
+    secrets=$repo/secrets
+    envfile=$repo/.env
+    outdir=/var/lib/lar/keybundle
+    recipient=/etc/lar/keybundle-recipient.pub
+    date=$(date -u +%Y-%m-%d)
+fi
+
+case "$date" in
+    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+    *) refuse "bad UTC date" ;;
+esac
+
+[ -f "$recipient" ] || refuse "recipient public key missing"
+recipient_line=$(awk 'NF && $1 !~ /^#/ { print; exit }' "$recipient")
+case "$recipient_line" in
+    *[!A-Za-z0-9+/=_-]*) refuse "recipient line is not a public token" ;;
+    *SECRET*|*PRIVATE*) refuse "recipient file looks like a private key" ;;
+    "") refuse "recipient line empty" ;;
+esac
+
+[ -f "$keys/confirm.key" ] || refuse "confirm.key is required"
+[ -f "$kek" ] || refuse "KEK is required"
+
+fingerprint() {
+    pub=""
+    if [ -f "$1.pub" ]; then
+        pub="$1.pub"
+    else
+        base=${1%.key}
+        if [ "$base" != "$1" ] && [ -f "$base.pub" ]; then
+            pub="$base.pub"
+        fi
+    fi
+    if [ -z "$pub" ] && [ "$(basename "$1")" = "confirm.key" ]; then
+        maybe=$(dirname "$(dirname "$1")")/confirm.pub
+        [ -f "$maybe" ] && pub=$maybe
+    fi
+    if [ -z "$pub" ]; then
+        printf '%s' "-"
+        return 0
+    fi
+    sum=$(sha256sum "$pub" | awk '{print $1}')
+    printf 'sha256:%s' "$sum"
+}
+
+json_inputs=""
+add_input() {
+    path=$1
+    present=$2
+    fp=$3
+    if [ "$fp" = "-" ] || [ -z "$fp" ]; then
+        fp_json=null
+    else
+        fp_json=\"$fp\"
+    fi
+    if [ "$present" = "yes" ]; then
+        pjson=true
+    else
+        pjson=false
+    fi
+    item=$(printf '{"path":"%s","present":%s,"fingerprint":%s}' "$path" "$pjson" "$fp_json")
+    if [ -z "$json_inputs" ]; then
+        json_inputs=$item
+    else
+        json_inputs=$json_inputs,$item
+    fi
+}
+
+add_input "/etc/lar/keys/confirm.key" yes "$(fingerprint "$keys/confirm.key")"
+for f in "$keys"/*; do
+    [ -f "$f" ] || continue
+    base=$(basename "$f")
+    case "$base" in
+        *.pub|confirm.key) continue ;;
+    esac
+    if [ "$base" = "restic.pass" ]; then
+        continue
+    fi
+    add_input "/etc/lar/keys/$base" yes "$(fingerprint "$f")"
+done
+if [ -f "$keys/restic.pass" ]; then
+    add_input "/etc/lar/keys/restic.pass" yes "$(fingerprint "$keys/restic.pass")"
+else
+    add_input "/etc/lar/keys/restic.pass" no -
+fi
+add_input "/etc/lar/secrets.kek" yes "$(fingerprint "$kek")"
+if [ -d "$witness" ]; then
+    add_input "/var/lib/lar-witness/keys" yes -
+else
+    add_input "/var/lib/lar-witness/keys" no -
+fi
+if [ -e "$secrets/lar_supervisor_key" ]; then
+    add_input "secrets/lar_supervisor_key" yes "$(fingerprint "$secrets/lar_supervisor_key")"
+else
+    add_input "secrets/lar_supervisor_key" no -
+fi
+if [ -d "$secrets/egress" ] || [ -f "$secrets/egress" ]; then
+    add_input "secrets/egress" yes -
+else
+    add_input "secrets/egress" no -
+fi
+identity_hit=0
+if [ -d "$secrets" ]; then
+    for f in "$secrets"/*identity* "$secrets"/*/*identity*; do
+        [ -e "$f" ] || continue
+        identity_hit=1
+        break
+    done
+fi
+if [ "$identity_hit" -eq 1 ]; then
+    add_input "secrets/identity" yes -
+else
+    add_input "secrets/identity" no -
+fi
+
+env_entries=0
+if [ -f "$envfile" ]; then
+    env_entries=$(awk '
+        /^[A-Za-z_][A-Za-z0-9_]*=/ {
+            name = $0
+            sub(/=.*/, "", name)
+            if (name ~ /^(VAPID_|WEBPUSH_|QDRANT_|LAR_QDRANT_)/) c++
+        }
+        END { print c + 0 }
+    ' "$envfile")
+    add_input ".env" yes -
+else
+    add_input ".env" no -
+fi
+
+mkdir -p "$outdir"
+agefile=$outdir/bundle-$date.age
+jsonfile=$outdir/bundle-$date.json
+rcfile=$outdir/.tar.rc
+rm -f "$agefile" "$rcfile"
+
+tar_secrets() {
+    [ -d "$secrets" ] || return 0
+    for rel in lar_supervisor_key egress; do
+        if [ -e "$secrets/$rel" ]; then
+            tar -cf - -C "$secrets" "$rel" || return 1
+        fi
+    done
+    for f in "$secrets"/*identity* "$secrets"/*.key; do
+        [ -e "$f" ] || continue
+        base=$(basename "$f")
+        [ "$base" = "lar_supervisor_key" ] && continue
+        tar -cf - -C "$secrets" "$base" || return 1
+    done
+    return 0
+}
+
+{
+    set +e
+    status=0
+    if [ "$fixture" -eq 1 ]; then
+        base=$(CDPATH= cd -- "$keys/../../.." && pwd) || status=1
+        tar -cf - -C "$base" etc/lar/keys etc/lar/secrets.kek || status=1
+    else
+        tar -cf - -C / etc/lar/keys etc/lar/secrets.kek || status=1
+    fi
+    if [ -d "$witness" ]; then
+        wparent=$(dirname "$witness")
+        wname=$(basename "$witness")
+        tar -C "$wparent" --transform "s#^${wname}#var/lib/lar-witness/keys#" -cf - "$wname" || status=1
+    fi
+    tar_secrets || status=1
+    if [ -f "$envfile" ]; then
+        # Selected lines are a tar member on stdout. No plaintext file is created.
+        python3 - "$envfile" <<'PY' || status=1
+import io, sys, tarfile
+prefixes = ("VAPID_", "WEBPUSH_", "QDRANT_", "LAR_QDRANT_")
+selected = []
+with open(sys.argv[1], "r", encoding="utf-8", errors="replace") as handle:
+    for line in handle:
+        body = line.split("=", 1)[0]
+        if body.startswith(prefixes) and body.replace("_", "").isalnum():
+            selected.append(line if line.endswith("\n") else line + "\n")
+payload = "".join(selected).encode()
+buf = io.BytesIO()
+with tarfile.open(fileobj=buf, mode="w") as archive:
+    info = tarfile.TarInfo("bundle/vapid-qdrant.env")
+    info.size = len(payload)
+    info.mode = 0o600
+    archive.addfile(info, io.BytesIO(payload))
+sys.stdout.buffer.write(buf.getvalue())
+PY
+    fi
+    printf '%s\n' "$status" >"$rcfile"
+} | age -R "$recipient" >"$agefile"
+age_rc=$?
+tar_rc=$(cat "$rcfile" 2>/dev/null || printf '%s' 1)
+rm -f "$rcfile"
+if [ "$age_rc" -ne 0 ] || [ "$tar_rc" -ne 0 ] || [ ! -s "$agefile" ]; then
+    rm -f "$agefile"
+    refuse "bundle pipeline failed"
+fi
+
+sum=$(sha256sum "$agefile" | awk '{print $1}')
+case "$sum" in
+    [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;
+    *) rm -f "$agefile"; refuse "ciphertext sha256 failed" ;;
+esac
+
+printf '{"date":"%s","recipient":"%s","sha256":"%s","env_entries":%s,"inputs":[%s]}\n' \
+    "$date" "$recipient_line" "$sum" "$env_entries" "$json_inputs" >"$jsonfile"
+chmod 0644 "$agefile" "$jsonfile"
+ln -sfn "bundle-$date.age" "$outdir/latest"
+ln -sfn "bundle-$date.json" "$outdir/latest.json"
+if [ "$fixture" -eq 0 ]; then
+    chown 0:0 "$agefile" "$jsonfile" || refuse "chown failed"
+fi
+printf 'wrote %s\n' "$agefile"

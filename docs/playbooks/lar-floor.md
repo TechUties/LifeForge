@@ -109,3 +109,80 @@ These are post-run human checks. They are not merge failures.
 - Qdrant data is still in the compose volume. Confirm `ss -ltnp` shows `10.255.0.1:6333` and `:6343` only after you start the host units, then run the snapshot move.
 - UFW on `lar0` is not applied. After the allow rule, a container should reach `10.255.0.1:6333` and a host process off `lar0` should not.
 - First live `./lifeforge.sh update` should leave containers up and write `READY.json`. Promote once from the console and confirm the floor does not freeze on the new image ids.
+
+## Air-gapped recovery (S9.4)
+
+The repo now contains `host/floor/recovery/lar-recover.sh`, the button unit, the offline volume builder, and `host/libexec/lar-keybundle`. Nothing in this change created the recovery volume, installed a unit, loaded a udev rule, generated a signing key, installed `age`, or wrote `/etc/lar/keybundle-recipient.pub`. No stack was restarted. Un-freeze was not run. Data was not restored.
+
+`lar-recover.sh` is the console tool for a second disk labelled `LARRECOVERY`, mounted read-only at `/srv/lar-recovery` (`ro,nodev,nosuid`). It has exactly three actions, and each one is a human at the machine:
+
+| Action | What the human gets | What it does not do |
+|---|---|---|
+| `freeze` | The same freeze as `host/floor/libexec/freeze.sh` | It does not leave `FROZEN` |
+| `rotate` | Decrypts `secrets/next.env.age` with an offline age identity typed at the console, replaces `.env` as a whole file, logs the set number from `secrets/SET` | It does not parse `.env` |
+| `restore-images` | Checks the signed lock, `docker load`s each `images/<service>.tar`, checks the image id, retags | It does not start a container |
+
+There is no fourth action. A hardware button, once you wire it, starts `lar-recover-freeze.service`, which runs freeze only.
+
+### Paper runbook
+
+Do this at the local console (`/dev/tty1`–`/dev/tty6` or the hypervisor serial console `/dev/ttyS*`). The script refuses SSH. Compare the public key on the machine with the copy you wrote down before you trust the volume:
+
+```bash
+sed -n '1,2p' /etc/lar/recovery.pub
+```
+
+Write the key id from the first line onto paper. This change did not generate that key. Until the public file is the one you generated offline, do not treat a signature as yours.
+
+Refresh the disk only by attaching it read-write to a trusted machine, never from this VM:
+
+```bash
+scripts/lar-recovery-volume-build.sh \
+  --dest /path/on/the/trusted/machine/LARRECOVERY \
+  --lock /path/to/signed/digests.lock \
+  --age /path/to/secrets/next.env.age \
+  --set 1 \
+  --images /path/to/docker-save-tars \
+  --key /path/to/offline.minisign.key
+```
+
+`--set` is a single integer written to `secrets/SET`. `rotate` logs that integer. It is not read from `.env`. Name each archive `images/<service>.tar` to match the service name on its lock line. If you omit `--key`, the tree is staged and signatures are not created.
+
+On this VM, after the disk is mounted read-only:
+
+```bash
+/srv/lar-recovery/lar-recover.sh freeze
+/srv/lar-recovery/lar-recover.sh rotate
+/srv/lar-recovery/lar-recover.sh restore-images
+```
+
+`rotate` asks for one line, the `AGE-SECRET-KEY-1…` identity, and does not echo it. The identity is shredded afterwards. The new `.env` is the decrypted file unchanged.
+
+`restore-images` does not bring services up. After it, a data restore is a separate human step with S8's `host/libexec/lar-restore`. That program is not floor code, it is not in this slice, and it was not run. The floor does not restore Postgres, Qdrant, or MinIO.
+
+Leaving `FROZEN` is not an action of `lar-recover.sh`. `freeze.sh unfreeze` still refuses. The 6-word code and a written reason belong to the S9.2 state machine, which is not this slice. Nothing here clears a freeze.
+
+The script appends `/var/log/lar-floor/recovery.log` and keeps no other recovery state. After you create the log, `sudo chattr +a` on it is a human step. This change did not do that.
+
+### Button, serial console, and passthrough
+
+Without a USB device, use the hypervisor serial console and run `lar-recover.sh` there. That fallback needs no extra hardware.
+
+A USB HID button is optional. `host/floor/udev/99-lar-recovery-button.rules` starts the freeze unit only when the device has `LAR_RECOVERY_BUTTON=1`. The rule does not match a real button until you add an hwdb entry and rebuild the hwdb. This change did not install the rule and did not set that variable. Example, for you to edit and apply later, not applied here:
+
+```
+evdev:input:b0003v<vendor>p<product>*
+ LAR_RECOVERY_BUTTON=1
+```
+
+Pass the button through from the hypervisor if you want it inside the VM. A GPIO LED is not this slice. The serial console is the signal when there is no LED.
+
+`lar-recover-freeze.service` is `Before=docker.service` and does not depend on Docker. It was not enabled and not started.
+
+### Key bundle (not a floor action)
+
+`host/libexec/lar-keybundle` runs as root at the local console after a key change (human step L-KEYS). It refuses SSH, a non-root user, and a container. It reads the fixed inputs (`/etc/lar/keys/` including `confirm.key`, `/etc/lar/secrets.kek`, `/etc/lar/keys/restic.pass` when present, `/var/lib/lar-witness/keys` when S13.3's parked key directory exists, `secrets/` identity, supervisor, and egress files, and the VAPID and Qdrant lines of `.env`). `confirm.key` and the KEK are required. Other missing inputs are listed as absent. It pipes `tar` into `age -R /etc/lar/keybundle-recipient.pub` and writes `/var/lib/lar/keybundle/bundle-<UTC date>.age` (mode 0644), `bundle-<date>.json` (date, public fingerprints, ciphertext sha256, recipient; no key material), and a `latest` symlink. Lar's backup, when S8.2 exists, only copies that ciphertext.
+
+This change did not install `age`, did not create a recipient key, and did not run the tool against real keys. The VM does not write the bundle onto `LARRECOVERY`. You may copy the ciphertext onto that disk only while rebuilding it offline.
+
+Check, after you have run it yourself, that `bundle-<date>.age` is newer than every file in `/etc/lar/keys/`. The weekly staged update and the refusal of an unsigned promote are unchanged.
