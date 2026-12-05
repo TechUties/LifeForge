@@ -32,6 +32,8 @@ from lar_policy import (
 )
 from lar_proposals import ProposalStore, seal_key_from
 import lar_connectors
+from lar_audience import audience_of
+from lar_delegation import AttributionError, apply_attribution, classify_grant, space_ref
 from lar_registry import load as load_registry
 
 authorized = contextvars.ContextVar("lar_gate_authorized", default=False)
@@ -199,6 +201,8 @@ class Gate:
         self.tickets: dict[str, dict[str, Any]] = {}
         self.tainted: set[str] = set()
         self.owner_lookup: Any = None
+        self.lanes: list[dict[str, Any]] = []
+        self.grants: list[dict[str, Any]] = []
         self.rates: dict[tuple[str, str], list[float]] = {}
         self.confirm_key: Any = None
         self.supervisor_key = b""
@@ -383,8 +387,13 @@ class Gate:
         if self._rate_limited(tool, principal, manifest):
             return self._deny(call_id, tool, digest, ns, manifest, cleaned, request_id, "RATE_LIMITED", kind)
         tainted = self._tainted(request_id, payload)
-        decision = self._decide(tool, manifest, kind, external, reversible, payload, principal, ns, tainted)
-        if decision["decision"] == "allow" and (
+        decision = self._decide(
+            tool, manifest, kind, external, reversible, payload, principal, ns, tainted, cleaned
+        )
+        rewritten = decision.pop("arguments", None)
+        if isinstance(rewritten, dict):
+            cleaned = rewritten
+        if decision["decision"] == "allow" and decision.get("rule_id") != "standing-delegation" and (
             (manifest.get("confirmation") or {}).get("required") == "always"
             or lar_connectors.forces_proposal(manifest, kind)
         ):
@@ -395,9 +404,13 @@ class Gate:
             self._emit_requested(call_id, tool, digest, ns, kind, payload)
         except Exception:
             return self._deny(call_id, tool, digest, ns, manifest, cleaned, request_id, "POLICY_DENIED", kind, emit=False)
+        choice = decision["decision"]
+        if choice == "deny" and decision.get("failure_class") == "AUTHORSHIP_BOUNDARY":
+            return self._authorship_block(
+                call_id, tool, digest, ns, manifest, cleaned, request_id, payload, decision
+            )
         if self.read_only and kind == "commit":
             return self._deny(call_id, tool, digest, ns, manifest, cleaned, request_id, "POLICY_DENIED", kind, emit=False)
-        choice = decision["decision"]
         if choice == "deny":
             if not self._emit_decided(call_id, ns, decision, payload, proposal_id=None, commit=(kind == "commit")):
                 return self._deny(call_id, tool, digest, ns, manifest, cleaned, request_id, "POLICY_DENIED", kind, emit=False)
@@ -975,6 +988,87 @@ class Gate:
             return {"status": 401, "detail": "NEEDS_IDENTITY"}
         return {"status": 200, "headers": {"X-Lar-Identity": token, "X-Lar-NS": ns}}
 
+    def _authorship_block(
+        self,
+        call_id: str,
+        tool: str,
+        digest: str,
+        ns: str,
+        manifest: dict[str, Any],
+        cleaned: dict[str, Any],
+        request_id: str,
+        payload: dict[str, Any],
+        decision: dict[str, Any],
+    ) -> GateResult:
+        field = str((manifest.get("communication") or {}).get("attribution_field") or "body")
+        prepared = str(cleaned.get(field) or cleaned.get("description") or cleaned.get("message") or "")
+        self._emit_decided(call_id, ns, decision, payload, proposal_id=None, commit=True)
+        self._emit_failed(call_id, ns, "AUTHORSHIP_BOUNDARY", "authorship_boundary", payload, False)
+        try:
+            self._publish(
+                self._envelope(
+                    "lar.agent.authorship.blocked",
+                    ns,
+                    _actor(payload),
+                    {},
+                    call_id=call_id,
+                    subject=call_id,
+                    failure={"class": "AUTHORSHIP_BOUNDARY", "retryable": False},
+                )
+            )
+        except Exception:
+            pass
+        _current.set({"done": True, "call_id": call_id, "ns": ns, "commit": True})
+        card = {
+            "card_id": call_id,
+            "kind": "draft",
+            "state": "needs_you",
+            "tool": tool,
+            "handoff": "draft_to_owner",
+        }
+        return GateResult(
+            arguments=cleaned,
+            error_status=403,
+            error_detail={"failure_class": "AUTHORSHIP_BOUNDARY", "handoff": "draft_to_owner", "draft": card, "prepared": prepared},
+            call_id=call_id,
+            tool=tool,
+            arguments_hash=digest,
+            ns=ns,
+            known=True,
+            commit=True,
+            request_id=request_id,
+        )
+
+    def _active_lane(self, ns: str | None, tool: str, arguments: dict[str, Any]) -> dict[str, Any] | None:
+        space = space_ref(tool, arguments)
+        if not ns or not space:
+            return None
+        for lane in self.lanes:
+            if lane.get("ns") not in (None, ns):
+                continue
+            if lane.get("space_ref") != space or lane.get("revoked_at"):
+                continue
+            allowed = lane.get("allowed_tools") or []
+            if allowed and tool not in allowed and (lane.get("tool") or "") != tool:
+                continue
+            return lane
+        return None
+
+    def _matching_grant(self, tool: str, manifest: dict[str, Any], principal: str) -> dict[str, Any] | None:
+        names = {tool, str(manifest.get("id") or ""), str(manifest.get("gateway_name") or "")}
+        names.discard("")
+        for grant in self.grants:
+            if grant.get("status") not in (None, "active") or grant.get("revoked_at"):
+                continue
+            owner = str(grant.get("sub") or grant.get("created_by") or "")
+            if owner and principal and owner != principal:
+                continue
+            tools = set(grant.get("tool_ids") or [])
+            if tools and not (tools & names):
+                continue
+            return grant
+        return None
+
     def _decide(
         self,
         tool: str,
@@ -986,10 +1080,37 @@ class Gate:
         principal: str,
         ns: str | None,
         tainted: bool,
+        arguments: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         owner = bool(ns and principal and self.is_owner(ns, principal))
         autonomy = int(os.getenv("LAR_AUTONOMY_LEVEL") or load_policy().get("autonomy_level") or 1)
-        return evaluate(
+        arguments = dict(arguments or {})
+        audience = audience_of(tool, arguments, manifest=manifest)
+        speaks = str((manifest.get("communication") or {}).get("speaks_as") or "")
+        lane = self._active_lane(ns, tool, arguments) if kind == "commit" else None
+        if lane and speaks == "owner":
+            try:
+                arguments = apply_attribution(arguments, manifest, str(lane.get("attribution") or ""))
+            except AttributionError:
+                speaks = "owner"
+            else:
+                speaks = "lar"
+        grant = self._matching_grant(tool, manifest, principal) if kind == "commit" else None
+        provenance = arguments.get("provenance")
+        try:
+            provenance_value = None if provenance is None else float(provenance)
+        except (TypeError, ValueError):
+            provenance_value = 0.0
+        classified = classify_grant(
+            grant,
+            arguments,
+            tainted=tainted,
+            provenance=provenance_value,
+            audience=audience,
+            lane_active=lane is not None,
+        )
+        urgency = bool(arguments.get("urgency")) or os.getenv("LAR_URGENCY_MODE") == "1"
+        decided = evaluate(
             {
                 "request_id": new_id(),
                 "tool": tool,
@@ -997,12 +1118,28 @@ class Gate:
                 "external": external,
                 "reversible": reversible,
                 "provider": manifest.get("provider"),
+                "speaks_as": speaks or None,
+                "audience": audience,
+                "lane": "active" if lane else None,
+                "delegation": classified["state"] if classified["state"] != "none" else None,
+                "delegation_reason": classified.get("reason"),
+                "urgency": urgency,
                 "principal": {"id": principal or "legacy", "is_ns_owner": owner, "role": "owner" if owner else "caller"},
                 "actor": {"kind": _actor_kind(payload)},
                 "run": {"tainted": tainted},
                 "context": {"autonomy_level": autonomy, "time": _now()},
             }
         )
+        decided["arguments"] = arguments
+        if "require_attribution" in decided.get("obligations") or []:
+            prefix = str((lane or {}).get("attribution") or "")
+            field = str((manifest.get("communication") or {}).get("attribution_field") or "body")
+            if prefix and prefix not in str(decided["arguments"].get(field) or ""):
+                decided["decision"] = "deny"
+                decided["failure_class"] = "AUTHORSHIP_BOUNDARY"
+                decided["rule_id"] = "authorship-boundary"
+                decided["handoff"] = "draft_to_owner"
+        return decided
 
     def _arm_execute(
         self,
@@ -1180,6 +1317,8 @@ class Gate:
         *,
         call_id: str | None,
         seq: int | None = None,
+        subject: str | None = None,
+        failure: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         privacy = {"class": "local_only", "sensitivity": "personal", "content_trust": "untrusted", "tags": []}
         correlation = {"call_id": call_id} if call_id else None
@@ -1192,6 +1331,8 @@ class Gate:
             data=data,
             correlation=correlation,
             seq=seq,
+            subject=subject,
+            failure=failure,
             idempotency_key=f"{event_type}.{call_id or new_id()}"[:128],
         )
 

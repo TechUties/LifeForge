@@ -31,3 +31,7 @@ verification:
 emits:
   - lar.agent.tool.call.*
   - lar.agent.proposal.*
+communication:
+  speaks_as: system
+  audience_fn: vikunja.project_members
+  attribution_field: description

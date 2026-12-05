@@ -385,6 +385,8 @@ class ActivityLog:
     def _opens(self, event_type: str, data: dict[str, Any]) -> bool:
         if event_type.startswith("lar.agent.tool.call.") or event_type.startswith("lar.agent.proposal."):
             return True
+        if event_type in {"lar.agent.delegation.executed", "lar.agent.delegation.clawed_back"}:
+            return True
         if event_type == "lar.trust.confidence.signalled" and (data.get("call_id") or True):
             return bool(data.get("call_id"))
         return False
@@ -454,6 +456,18 @@ class ActivityLog:
         elif event_type == "lar.agent.proposal.executed":
             if row.get("outcome") != "failed":
                 row["outcome"] = "succeeded"
+        elif event_type == "lar.agent.delegation.executed":
+            row["outcome"] = "succeeded"
+            row["side_effect_class"] = "commit"
+            row["actor"] = row.get("actor") or "lar"
+            tool = _code(data.get("tool"))
+            if tool:
+                row["action"] = tool
+            row["undo"] = {"available": True}
+        elif event_type == "lar.agent.delegation.clawed_back":
+            if row.get("outcome") is None:
+                row["outcome"] = "succeeded"
+            row["undo"] = {"available": False}
         elif event_type == "lar.trust.confidence.signalled":
             report = accept(envelope.get("trust"))
             if report is not None:

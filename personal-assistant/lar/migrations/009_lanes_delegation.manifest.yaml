@@ -1,0 +1,21 @@
+id: "009_lanes_delegation"
+version: 1
+domain: registry
+kind: sql
+depends_on:
+  - "001_bus"
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT lane_id FROM lar.lanes WHERE ns IS NULL"
+    - "SELECT grant_id FROM lar.delegations WHERE ns IS NULL"
+invariants:
+  - "lanes_ns_rls"
+  - "delegations_ns_rls"
+emits: true

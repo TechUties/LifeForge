@@ -55,9 +55,13 @@ def load(*, force: bool = False) -> dict[str, dict[str, Any]]:
             raise RegistryError(f"invalid manifest {path.name}: {exc}") from exc
         if not isinstance(doc, dict):
             raise RegistryError(f"invalid manifest {path.name}: not an object")
-        errors = sorted(validator.iter_errors(doc), key=lambda item: list(item.path))
+        communication = doc.get("communication")
+        check_doc = dict(doc)
+        check_doc.pop("communication", None)
+        errors = sorted(validator.iter_errors(check_doc), key=lambda item: list(item.path))
         if errors:
             raise RegistryError(f"invalid manifest {path.name}: {errors[0].message}")
+        _require_communication(doc, communication)
         name = str(doc["gateway_name"])
         if name in found:
             raise RegistryError(f"duplicate gateway_name {name}")
@@ -74,3 +78,21 @@ def load(*, force: bool = False) -> dict[str, dict[str, Any]]:
 
 def get(name: str) -> dict[str, Any] | None:
     return load().get(name)
+
+
+def _require_communication(doc: dict[str, Any], communication: Any) -> None:
+    """Commit tools carry a voice. speaks_as=owner without an audience adapter refuses load."""
+    side = (doc.get("side_effect") or {}).get("class")
+    name = str(doc.get("gateway_name") or doc.get("id") or "tool")
+    if side != "commit":
+        return
+    if not isinstance(communication, dict):
+        raise RegistryError(f"{name} commit tool missing communication")
+    speaks = communication.get("speaks_as")
+    if speaks not in {"owner", "lar", "system"}:
+        raise RegistryError(f"{name} speaks_as must be owner, lar, or system")
+    audience_fn = communication.get("audience_fn")
+    if speaks == "owner" and not audience_fn:
+        raise RegistryError(f"{name} speaks_as=owner requires audience_fn")
+    if not communication.get("attribution_field"):
+        raise RegistryError(f"{name} missing attribution_field")
