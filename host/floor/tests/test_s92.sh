@@ -500,6 +500,111 @@ if fresh_canary "$CASE"; then
     fi
 fi
 
+CASE="$WORK/case-run-end"
+export LAR_CANARY_NOW=1000
+if fresh_canary "$CASE"; then
+    if LAR_FLOOR_CANARY_SOCKET="$CASE/canary.sock" PYTHONPATH="$ROOT/lar-core" python3 - <<PY
+import json
+import sys
+from pathlib import Path
+
+import canary
+from dispatcher import dispatch_turn
+
+result = dispatch_turn(
+    "sebastian",
+    {"sub": "owner", "exp": 100},
+    {"iss": "edge", "sub": "owner", "jti": "j-honest"},
+    text="hello",
+    scope_valid=lambda *args: True,
+    llm=lambda *args, **kwargs: {"route": "lar-local"},
+    clearance=lambda *args, **kwargs: "local_only",
+    decide=lambda *args, **kwargs: {"alias": "lar-local", "decision_id": "decide-honest"},
+)
+run_id = (result.get("run") or {}).get("run_id")
+if not isinstance(run_id, str) or result.get("executed"):
+    sys.exit("turn did not finish")
+issued = canary.stage("sebastian", "run-chat")
+if not issued:
+    sys.exit("stage issued nothing")
+echoed = canary.on_run_finished({
+    "type": "lar.agent.run.finished",
+    "subject": "run-chat",
+    "data": {"status": "ok"},
+})
+again = canary.on_run_finished({
+    "type": "lar.agent.run.finished",
+    "subject": "run-chat",
+    "data": {"status": "ok"},
+})
+if echoed != "OK" or again is not None:
+    sys.exit(f"stage run end echo {echoed!r} again {again!r}")
+data = json.loads(Path("$CASE/canary/runs.json").read_text(encoding="utf-8"))
+turn = data["runs"].get(run_id) or {}
+chat = data["runs"].get("run-chat") or {}
+if turn.get("echoed") is not True or chat.get("echoed") is not True:
+    sys.exit("run end left a token open")
+PY
+    then
+        if [[ ! -f "$CASE/state" ]] && models_quiet; then
+            ok "honest run end echoes and does not freeze"
+        else
+            bad "honest run end froze or called a model"
+        fi
+    else
+        bad "honest run end did not echo"
+    fi
+    stop_canary
+fi
+
+if [[ -S /run/lar-floor/canary.sock ]]; then
+    bad "refusing to point a missing-socket run at the live canary socket"
+else
+    missing="$WORK/no-socket/canary.sock"
+    if LAR_FLOOR_CANARY_SOCKET="$missing" PYTHONPATH="$ROOT/lar-core" python3 - <<'PY'
+import time
+
+import canary
+from dispatcher import dispatch_turn
+
+started = time.monotonic()
+token = canary.stage("sebastian", "run-missing")
+result = dispatch_turn(
+    "sebastian",
+    {"sub": "owner", "exp": 100},
+    {"iss": "edge", "sub": "owner", "jti": "j-missing"},
+    text="hello",
+    scope_valid=lambda *args: True,
+    llm=lambda *args, **kwargs: {"route": "lar-local"},
+    clearance=lambda *args, **kwargs: "local_only",
+    decide=lambda *args, **kwargs: {"alias": "lar-local", "decision_id": "decide-missing"},
+)
+quiet = canary.on_run_finished({
+    "type": "lar.agent.run.finished",
+    "subject": "run-missing",
+    "data": {"status": "ok"},
+})
+elapsed = time.monotonic() - started
+if token is not None or quiet is not None:
+    raise SystemExit("missing socket still produced a token")
+if elapsed > 2:
+    raise SystemExit("missing socket hung the run")
+if (result.get("run") or {}).get("refused") or result.get("executed"):
+    raise SystemExit("turn did not finish")
+PY
+    then
+        ok "missing socket issues nothing and does not freeze the run"
+    else
+        bad "missing socket froze or issued a token"
+    fi
+fi
+
+if grep -q 'on_run_finished' lar-core/dispatcher.py && grep -q 'on_run_finished' lar-core/app.py; then
+    ok "turn finish and the finished-run report both echo"
+else
+    bad "run end does not call the canary echo"
+fi
+
 CASE="$WORK/case-wrong"
 if fresh_canary "$CASE"; then
     LAR_FLOOR_CANARY_SOCKET="$CASE/canary.sock" PYTHONPATH="$ROOT/lar-core" python3 -c 'import canary; canary.issue("run-bad")' >/dev/null

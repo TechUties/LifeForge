@@ -145,6 +145,12 @@ def create_app(
         privacy["content_trust"] = "untrusted"
         envelope = dict(envelope)
         envelope["privacy"] = privacy
+        try:
+            from canary import on_run_finished
+
+            on_run_finished(envelope)
+        except Exception:
+            pass
         sender = app.state.publish
         if sender is None:
             from lar_bus import publish as sender
