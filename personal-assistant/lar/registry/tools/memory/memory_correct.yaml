@@ -31,3 +31,7 @@ verification:
 emits:
   - lar.agent.tool.call.*
   - lar.agent.proposal.*
+communication:
+  speaks_as: lar
+  audience_fn: internal.private
+  attribution_field: note

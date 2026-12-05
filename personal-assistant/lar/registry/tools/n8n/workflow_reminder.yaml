@@ -31,3 +31,7 @@ verification:
 emits:
   - lar.agent.tool.call.*
   - lar.agent.proposal.*
+communication:
+  speaks_as: system
+  audience_fn: n8n.webhook
+  attribution_field: body

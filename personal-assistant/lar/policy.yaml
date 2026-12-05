@@ -2,15 +2,33 @@ apiVersion: lar.policy/v1
 defaults: {decision: deny}
 autonomy_level: 1
 rules:
+  - id: authorship-boundary
+    hard: true
+    match: {side_effect: commit, communication.speaks_as: owner, audience: [shared, public]}
+    decision: deny
+    failure_class: AUTHORSHIP_BOUNDARY
+    handoff: draft_to_owner
+  - id: declared-lane
+    hard: true
+    match: {side_effect: commit, audience: [shared], lane: active}
+    decision: allow_as_proposal
+    obligations: [require_attribution, log_activity]
+  - id: standing-delegation
+    match: {side_effect: commit, delegation: inside}
+    decision: allow
+    obligations: [log_activity, clawback_ready, digest]
+  - id: delegation-outside
+    match: {side_effect: commit, delegation: outside}
+    decision: allow_as_proposal
+  - id: tainted-run-commits
+    match: {side_effect: commit, run.tainted: true}
+    decision: allow_as_proposal
   - id: reads
     match: {side_effect: read}
     decision: allow
   - id: drafts-and-proposals
     match: {side_effect: [draft, propose]}
     decision: allow
-  - id: tainted-run-commits
-    match: {side_effect: commit, run.tainted: true}
-    decision: allow_as_proposal
   - id: external-or-irreversible
     match: {side_effect: commit, any: [{external: true}, {reversible: false}]}
     decision: allow_as_proposal

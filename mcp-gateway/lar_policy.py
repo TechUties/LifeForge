@@ -74,6 +74,12 @@ def flatten(request: dict[str, Any]) -> dict[str, Any]:
         "autonomy_level": context.get("autonomy_level", request.get("autonomy_level")),
         "actor_kind": actor.get("kind", request.get("actor_kind")),
         "provider": request.get("provider"),
+        "speaks_as": request.get("speaks_as"),
+        "audience": request.get("audience"),
+        "lane": request.get("lane"),
+        "delegation": request.get("delegation"),
+        "delegation_reason": request.get("delegation_reason"),
+        "urgency": request.get("urgency"),
     }
 
 
@@ -82,6 +88,13 @@ def evaluate(request: dict[str, Any], doc: dict[str, Any] | None = None) -> dict
     flat = flatten(request)
     matched: dict[str, Any] | None = None
     for rule in doc.get("rules") or []:
+        rule_id_here = rule.get("id")
+        if rule_id_here == "declared-lane" and flat.get("delegation") == "inside":
+            continue
+        if rule_id_here == "standing-delegation" and flat.get("delegation") != "inside":
+            continue
+        if rule_id_here == "delegation-outside" and flat.get("delegation") != "outside":
+            continue
         if _match(rule.get("match") or {}, flat):
             matched = rule
             break
@@ -90,13 +103,23 @@ def evaluate(request: dict[str, Any], doc: dict[str, Any] | None = None) -> dict
         rule_id = None
         obligations: list[str] = []
         reasons = ["no_match"]
+        handoff = None
     else:
         decision = matched["decision"]
         rule_id = matched["id"]
         obligations = list(matched.get("obligations") or [])
         reasons = [f"rule.{rule_id}"]
+        handoff = matched.get("handoff")
+        if flat.get("delegation") == "outside" and rule_id in {"declared-lane", "delegation-outside"}:
+            reason = str(flat.get("delegation_reason") or "outside_delegation:matcher")
+            if reason not in reasons:
+                reasons.append(reason)
+        if rule_id == "standing-delegation" and flat.get("lane") == "active" and "require_attribution" not in obligations:
+            obligations.append("require_attribution")
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    failure = "POLICY_DENIED" if decision == "deny" else None
+    failure = None
+    if decision == "deny":
+        failure = (matched or {}).get("failure_class") or "POLICY_DENIED"
     body: dict[str, Any] = {
         "decision": decision,
         "rule_id": rule_id,
@@ -106,6 +129,8 @@ def evaluate(request: dict[str, Any], doc: dict[str, Any] | None = None) -> dict
         "policy_version": policy_version(),
         "decided_at": now,
     }
+    if handoff:
+        body["handoff"] = handoff
     if decision in {"allow_as_proposal", "require_confirmation"}:
         body["proposal"] = {"ttl_s": 86400}
     return body
@@ -152,6 +177,14 @@ def _get(request: dict[str, Any], key: str) -> Any:
         return request.get("autonomy_level")
     if key == "tool.provider_in":
         return request.get("provider")
+    if key in {"speaks_as", "communication.speaks_as"}:
+        return request.get("speaks_as")
+    if key == "audience":
+        return request.get("audience")
+    if key == "lane":
+        return request.get("lane")
+    if key == "delegation":
+        return request.get("delegation")
     return request.get(key)
 
 
