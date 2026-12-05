@@ -70,6 +70,8 @@ backups/**
 *.zip
 *.7z
 *.sql
+# Lar schema migrations stay tracked. Other *.sql dumps stay ignored.
+!personal-assistant/lar/migrations/**/*.sql
 *.dump
 
 ##############################
