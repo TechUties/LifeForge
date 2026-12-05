@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Lar</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/192.png">
+  <link rel="apple-touch-icon" href="/icons/192.png">
+  <style>
+    body { margin: 0; background: #0b0d10; color: #f4f7fb; font-family: system-ui, sans-serif; }
+    main { max-width: 40rem; margin: 0 auto; padding: 1.5rem; }
+    button, input { font: inherit; }
+    button { background: #d7c4a3; color: #0b0d10; border: 0; padding: 0.5rem 0.8rem; }
+    input { background: #15181d; color: #f4f7fb; border: 1px solid #d7c4a3; padding: 0.4rem; }
+    section { margin-top: 1.5rem; }
+    #lar-ios-hint { border: 1px solid #d7c4a3; padding: 0.8rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Lar</h1>
+      <button type="button" id="lar-install" hidden>Install Lar</button>
+    </header>
+    <p id="lar-ios-hint" hidden>On iPhone or iPad, use Share, then Add to Home Screen. Notifications work only after that, and only on iOS 16.4 or later.</p>
+    <section id="lar-live" aria-label="Live">
+      <h2>Live</h2>
+      <p>The Live panel stays on the dashboard. This window installs Lar and receives notifications. Card text loads after you open one.</p>
+    </section>
+    <section id="lar-push" aria-label="Notifications">
+      <h2>Notifications</h2>
+      <button type="button" id="lar-push-enable">Enable notifications</button>
+      <button type="button" id="lar-push-test" hidden>Send a test</button>
+      <ul id="lar-push-list"></ul>
+      <p id="lar-push-status" role="status"></p>
+    </section>
+    <section id="lar-profile" aria-label="Profile">
+      <h2>Profile</h2>
+      <form id="lar-profile-toggle">
+        <label for="lar-profile-target">Profile</label>
+        <input id="lar-profile-target" name="target_principal" autocomplete="username" required>
+        <button type="submit">Switch profile</button>
+        <p id="lar-profile-status" role="status"></p>
+      </form>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

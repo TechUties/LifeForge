@@ -8,3 +8,6 @@ pynacl>=1.5,<2
 cryptography>=42,<47
 python-ulid>=2,<4
 httpx>=0.27,<1
+pywebpush==2.0.3
+py-vapid==1.9.6
+http-ece==1.2.1
