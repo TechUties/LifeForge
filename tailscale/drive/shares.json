@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "apply": "never",
+  "human_gate": "admin_console_policy",
+  "note": "Owner step only. Applying tailscale/policy.example.hujson and sharing these two directories is item 1's human gate. This file does not mount or share anything.",
+  "shares": [
+    {
+      "name": "lar-inbox",
+      "path": "/srv/lar/inbox",
+      "access": "rw",
+      "human_gate": "required"
+    },
+    {
+      "name": "lar-outbox",
+      "path": "/srv/lar/outbox",
+      "access": "ro",
+      "human_gate": "required"
+    }
+  ],
+  "deny": [
+    "/home/srv/tu-vm",
+    ".env",
+    "ssl/",
+    "vpn/",
+    "volumes"
+  ]
+}

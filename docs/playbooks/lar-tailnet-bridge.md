@@ -1,6 +1,6 @@
 # Lar tailnet bridge
 
-Tagged Tailscale Serve nodes for Open WebUI and the Lar edge. The host `tailscaled` exit node, Pi-hole, Gluetun and UFW stay as they are. Nothing in this playbook installs an auth key, changes host `tailscaled`, or applies a tailnet ACL. Those are owner steps.
+Tagged Tailscale Serve nodes for Open WebUI and the Lar edge. The host `tailscaled` exit node, Pi-hole, Gluetun and UFW stay as they are. Nothing in this playbook installs an auth key, changes host `tailscaled`, applies a tailnet ACL, or shares a Taildrive directory. Those are owner steps.
 
 Human gates:
 
@@ -75,6 +75,14 @@ BASE_URL=https://lar.<tailnet>.ts.net:8443 KEY=sk-... ./scripts/lar-route-check.
 
 On a tailnet device, `https://lar.<tailnet>.ts.net/` should show the Open WebUI login. `tailscale serve status` on the node should list 443 and 8443 and no Funnel. The node should carry `tag:lf-edge`.
 
+`scripts/check-tailnet-exposure.sh` also checks Taildrive. The committed share file must be exactly `lar-inbox` (`/srv/lar/inbox`, rw) and `lar-outbox` (`/srv/lar/outbox`, ro), with `apply` set to `never`. The repo checkout, `.env`, `ssl/`, `vpn/`, and `volumes` stay on the deny list.
+
+## Taildrive (S1.4)
+
+The shares live on the host `tailscaled` (node `lf-host`), not on `ts_lar` or `ts_lar_app`. `tailscale/drive/shares.json` records them and does not mount them. `tailscale/policy.example.hujson` grants `lar-inbox` as rw and `lar-outbox` as ro to `group:lar-owner` on `lf-host` only.
+
+A writable share without `human_gate: required`, or any share with `apply` other than `never`, fails the exposure guard. Do not add a compose volume, a `DRIVE` env var, or a `tailscale drive share` command. Creating the directories, sharing them, and applying the ACL are owner steps (L-S1.4).
+
 ## Rollback
 
 ```bash
@@ -96,3 +104,13 @@ These need a real tailnet, real keys, or the running stack. They are not part of
 - `ollama.lf.lan` from a client that is not on the control allowlist gets the denied page.
 - Exit node, the lf.lan dashboard and Pi-hole DNS are unchanged.
 - Open WebUI's admin connections show LiteLLM and no direct Ollama base URL.
+- L-S1.4. After the owner applies `tailscale/policy.example.hujson` in the admin console, on the host (not in CI, and not from `ts_lar`):
+
+  ```bash
+  sudo install -d -m 0750 /srv/lar/inbox /srv/lar/outbox
+  sudo tailscale drive share lar-inbox /srv/lar/inbox
+  sudo tailscale drive share lar-outbox /srv/lar/outbox
+  tailscale drive list
+  ```
+
+  Expected: the list is only `lar-inbox` and `lar-outbox`. From an owner device, a write to `lar-inbox` succeeds and a write to `lar-outbox` is refused. `/home/srv/tu-vm`, `.env`, `ssl/`, `vpn/`, and Docker volume paths are absent. Undo with `sudo tailscale drive unshare lar-inbox` and `sudo tailscale drive unshare lar-outbox`, then remove the drive grant from the tailnet policy.
