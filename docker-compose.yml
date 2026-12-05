@@ -1455,6 +1455,28 @@ services:
       - 172.20.0.16
   # <<< lar:S8
   # >>> lar:S11
+  # Throwaway onboarding sandbox (item 51). Profile lar-sandbox, no volumes,
+  # untrusted x-lar-egress anchor, internal lar_egress_net only. 192 MB, 60s.
+  # The single-host allowlist is lar_sandbox in network_policy.yaml
+  # (LAR_SANDBOX_PORTAL_HOST). Live portal login stays an owner step.
+  lar_sandbox:
+    <<: *lar-egress-untrusted-fetchers
+    image: python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+    container_name: lar_sandbox
+    profiles: ["lar-sandbox"]
+    restart: "no"
+    entrypoint: ["/lar/proxy-env.sh", "python", "-c", "import time; time.sleep(60)"]
+    networks:
+      lar_egress_net: {}
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+          cpus: "0.25"
   # <<< lar:S11
 
 volumes:
