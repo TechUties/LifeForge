@@ -1,0 +1,22 @@
+id: "005_identity_graph"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "004_memory"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT principal_id FROM lar.identities WHERE ns IS NULL"
+    - "SELECT id FROM lar.relationship_edges WHERE ns IS NULL"
+invariants:
+  - "identities_ns_rls"
+  - "relationship_edges_ns_rls"
+  - "identity_link_needs_confirm"
+  - "one_active_edge_per_lineage"
+emits: true
