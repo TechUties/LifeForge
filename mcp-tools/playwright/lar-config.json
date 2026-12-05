@@ -1,0 +1,12 @@
+{
+  "browser": {
+    "launchOptions": {
+      "proxy": {
+        "server": "http://lar_egress:3128",
+        "username": "mcp-playwright",
+        "password": ""
+      },
+      "credentialPath": "/run/secrets/egress_mcp_playwright"
+    }
+  }
+}

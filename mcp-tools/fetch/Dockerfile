@@ -6,6 +6,7 @@ RUN apk add --no-cache python3 py3-pip && \
 
 EXPOSE 3002
 
+ENTRYPOINT ["/lar/proxy-env.sh"]
 CMD ["npx", "supergateway", \
      "--stdio", "python3 -m mcp_server_fetch", \
      "--port", "3002"]
