@@ -1,0 +1,19 @@
+id: "014b_location"
+version: 1
+domain: net
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT ns FROM lar.location_state WHERE ns IS NULL"
+    - "SELECT ns FROM lar.location_grants WHERE ns IS NULL"
+invariants:
+  - "location_state_ns_rls"
+emits: true

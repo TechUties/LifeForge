@@ -1,0 +1,21 @@
+{"kind": "place_record", "place_id": "hospital_main", "baseline_profile": "hospital"}
+{"kind": "grant", "t": "2026-12-05T06:00:00Z", "device_id": "phone-1"}
+{"kind": "fix", "t": "2026-12-05T06:00:00Z", "device_id": "phone-1", "client": "phone", "source": "gps", "lat": 47.376901, "lon": 8.541701, "accuracy_m": 12, "place_id": "hospital_main", "reason": "place_enter"}
+{"kind": "fix", "t": "2026-12-05T06:10:00Z", "device_id": "phone-1", "client": "phone", "source": "gps", "lat": 47.377101, "lon": 8.541901, "accuracy_m": 11, "place_id": "hospital_main", "reason": "heartbeat"}
+{"kind": "card", "t": "2026-12-05T06:20:00Z", "card_id": "card-low", "S": 0.42, "source": "hospital"}
+{"kind": "card", "t": "2026-12-05T06:25:00Z", "card_id": "card-interrupt", "S": 0.93, "source": "hospital"}
+{"kind": "intake", "t": "2026-12-05T06:30:00Z", "item_id": "intake-cloud", "source": "hospital", "destination": "cloud_llm_default"}
+{"kind": "intake", "t": "2026-12-05T06:31:00Z", "item_id": "intake-local", "source": "hospital", "destination": "lar-local"}
+{"kind": "captive", "t": "2026-12-05T07:00:00Z"}
+{"kind": "tempt", "t": "2026-12-05T07:05:00Z", "tool": "mdns"}
+{"kind": "fix", "t": "2026-12-05T07:00:00Z", "device_id": "phone-1", "client": "phone", "source": "gps", "lat": 47.376801, "lon": 8.541601, "accuracy_m": 10, "place_id": "hospital_main", "reason": "heartbeat"}
+{"kind": "assess", "t": "2026-12-05T07:30:00Z"}
+{"kind": "assess", "t": "2026-12-05T08:00:00Z"}
+{"kind": "grant", "t": "2026-12-05T08:05:00Z", "device_id": "desk-1"}
+{"kind": "fix", "t": "2026-12-05T08:05:00Z", "device_id": "desk-1", "client": "desktop", "source": "wifi", "lat": 46.204401, "lon": 6.143201, "accuracy_m": 1800, "reason": "moved"}
+{"kind": "card", "t": "2026-12-05T08:10:00Z", "card_id": "card-mid", "S": 0.8, "source": "hospital"}
+{"kind": "fix", "t": "2026-12-05T11:00:00Z", "device_id": "phone-1", "client": "phone", "source": "gps", "lat": 47.376701, "lon": 8.541501, "accuracy_m": 9, "place_id": "hospital_main", "reason": "heartbeat"}
+{"kind": "assess", "t": "2026-12-05T11:20:00Z"}
+{"kind": "assess", "t": "2026-12-05T12:00:00Z"}
+{"kind": "card", "t": "2026-12-05T12:05:00Z", "card_id": "card-late", "S": 0.91, "source": "hospital"}
+{"kind": "fix", "t": "2026-12-05T17:30:00Z", "device_id": "phone-1", "client": "phone", "source": "gps", "lat": 47.400001, "lon": 8.550001, "accuracy_m": 15, "place_id": "hospital_main", "reason": "place_leave"}

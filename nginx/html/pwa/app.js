@@ -1,5 +1,6 @@
 /* Install and push stay behind a click. Permission is asked only from the enable button.
-   This file never reads device location and never probes the local network. */
+   Geolocation is requested only from the Share location switch. The watch runs
+   only while this page is in the foreground. This file never probes the local network. */
 (function () {
   var deferredInstall = null;
   var subscriptionId = "";
@@ -250,6 +251,176 @@
       try { localStorage.setItem("lar-ios-hint", "seen"); } catch (err) {}
     });
   }
+
+  var locationWatch = null;
+  var lastFix = null;
+  var lastSentAt = 0;
+
+  function locationStatus(text) {
+    var node = document.getElementById("lar-location-status");
+    if (node) node.textContent = text;
+  }
+
+  function locationClient() {
+    var ua = navigator.userAgent || "";
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return "phone";
+    return "desktop";
+  }
+
+  function knownPlace() {
+    try {
+      return localStorage.getItem("lar-confirmed-place") || "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  function distanceM(aLat, aLon, bLat, bLon) {
+    var radius = 6371000;
+    var p1 = aLat * Math.PI / 180;
+    var p2 = bLat * Math.PI / 180;
+    var dPhi = (bLat - aLat) * Math.PI / 180;
+    var dLam = (bLon - aLon) * Math.PI / 180;
+    var h = Math.sin(dPhi / 2) * Math.sin(dPhi / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dLam / 2) * Math.sin(dLam / 2);
+    return 2 * radius * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  }
+
+  function sharingLocation() {
+    var button = document.getElementById("lar-location-share");
+    return button && button.getAttribute("aria-pressed") === "true";
+  }
+
+  function stopWatch() {
+    if (locationWatch !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(locationWatch);
+      locationWatch = null;
+    }
+  }
+
+  function postLocation(coords, reason, placeId) {
+    var source = locationClient() === "phone" ? "gps" : "wifi";
+    return fetch("/lar/v1/location", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        device_id: deviceId(),
+        lat: coords.latitude,
+        lon: coords.longitude,
+        accuracy_m: coords.accuracy,
+        source: source,
+        observed_at: new Date().toISOString(),
+        reason: reason,
+        place_id: placeId || null
+      })
+    });
+  }
+
+  function chooseReason(coords) {
+    var confirmed = knownPlace();
+    var now = Date.now();
+    var currentPlace = confirmed || null;
+    if (!lastFix) {
+      lastFix = {lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, placeId: currentPlace};
+      lastSentAt = now;
+      if (confirmed && currentPlace === confirmed) return "place_enter";
+      return "moved";
+    }
+    var reason = "";
+    if (confirmed && currentPlace === confirmed && lastFix.placeId !== confirmed) reason = "place_enter";
+    if (confirmed && lastFix.placeId === confirmed && currentPlace !== confirmed) reason = "place_leave";
+    if (!reason && lastFix.accuracy && coords.accuracy > 0 && lastFix.accuracy / coords.accuracy > 2) reason = "accuracy";
+    var limit = locationClient() === "phone" ? 250 : 1000;
+    if (!reason && distanceM(lastFix.lat, lastFix.lon, coords.latitude, coords.longitude) > limit) reason = "moved";
+    if (!reason && lastSentAt && now - lastSentAt >= 600000) reason = "heartbeat";
+    if (!reason) return "";
+    lastFix = {lat: coords.latitude, lon: coords.longitude, accuracy: coords.accuracy, placeId: currentPlace};
+    lastSentAt = now;
+    return reason;
+  }
+
+  function onPosition(position) {
+    if (!sharingLocation()) return;
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    var coords = position.coords;
+    var reason = chooseReason(coords);
+    if (!reason) return;
+    postLocation(coords, reason, knownPlace()).then(function (response) {
+      if (response.status === 401) {
+        stopLocation();
+        return;
+      }
+      if (!response.ok) locationStatus("Location was not saved.");
+      else locationStatus("Location sharing is on.");
+    }).catch(function () {
+      locationStatus("Location was not saved.");
+    });
+  }
+
+  function armWatch() {
+    if (!sharingLocation()) return;
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    if (!navigator.geolocation || locationWatch !== null) return;
+    locationWatch = navigator.geolocation.watchPosition(onPosition, function () {
+      locationStatus("Location stays off until you allow it.");
+    }, {enableHighAccuracy: true, maximumAge: 10000});
+  }
+
+  function watchPermission() {
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    navigator.permissions.query({name: "geolocation"}).then(function (status) {
+      if (status.state === "denied") stopLocation();
+      status.onchange = function () {
+        if (status.state === "denied") stopLocation();
+      };
+    }).catch(function () {});
+  }
+
+  function stopLocation() {
+    stopWatch();
+    var button = document.getElementById("lar-location-share");
+    if (button) button.setAttribute("aria-pressed", "false");
+    fetch("/lar/v1/location/grant/" + encodeURIComponent(deviceId()), {method: "DELETE"}).catch(function () {});
+    locationStatus("Location sharing is off.");
+  }
+
+  function shareLocation() {
+    var button = document.getElementById("lar-location-share");
+    if (!button) return;
+    if (button.getAttribute("aria-pressed") === "true") {
+      stopLocation();
+      return;
+    }
+    if (!navigator.geolocation) {
+      locationStatus("This browser has no location service.");
+      return;
+    }
+    button.setAttribute("aria-pressed", "true");
+    fetch("/lar/v1/location/grant", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({device_id: deviceId()})
+    }).then(function (response) {
+      if (response.status === 401) throw new Error("identity");
+      if (!response.ok) throw new Error("grant");
+      watchPermission();
+      armWatch();
+    }).catch(function () {
+      if (button) button.setAttribute("aria-pressed", "false");
+      locationStatus("Location stays off until you allow it.");
+    });
+  }
+
+  var locationButton = document.getElementById("lar-location-share");
+  if (locationButton) locationButton.addEventListener("click", function () { shareLocation(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!sharingLocation()) return;
+    if (document.visibilityState !== "visible") {
+      stopWatch();
+      return;
+    }
+    watchPermission();
+    armWatch();
+  });
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("/sw.js", {scope: "/"});
