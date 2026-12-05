@@ -88,6 +88,23 @@ lar_s2_arm() {
 trap lar_s2_arm DEBUG
 # <<< lar:S2
 # >>> lar:S3
+python3 - <<'PY'
+import os
+import sys
+from pathlib import Path
+
+root = Path(os.environ.get("ROOT_DIR", "."))
+sys.path.insert(0, str(root / "lar-core"))
+from projector import lint_reduced_motion
+
+text = (root / "nginx/html/index.html").read_text(encoding="utf-8")
+start = text.index("<!-- >>> lar:S3 -->")
+end = text.index("<!-- <<< lar:S3 -->", start)
+errors = lint_reduced_motion(text[start:end])
+if errors:
+    print("\n".join(errors))
+    raise SystemExit(1)
+PY
 # <<< lar:S3
 # >>> lar:S4
 # <<< lar:S4

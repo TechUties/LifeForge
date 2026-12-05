@@ -1,0 +1,18 @@
+id: "003b_attention_queue"
+version: 1
+domain: bus
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.attention_queue WHERE ns IS NULL"
+invariants:
+  - "attention_queue_ns_rls"
+emits: true
