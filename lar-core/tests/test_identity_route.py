@@ -1,6 +1,7 @@
 """Identity, route/check placeholders, and llm.call fail-closed."""
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
@@ -119,12 +120,17 @@ def test_route_check_placeholders_and_stage_swap(tmp_path: Path):
         get("witness_sign")("sebastian", b"")
 
 
-def test_llm_call_stays_local_until_clearance_lands():
+def test_llm_call_uses_clearance_and_keeps_secret_local():
     install(load_stages())
-    result = call("sebastian", "chat", "lar-default", [{"role": "user", "content": "secret text"}], [{"class": "public"}])
-    assert result["clearance_decision"] == "local_only"
-    assert result["route"] == "lar-local"
-    assert result["text"] is None
+    public = call("sebastian", "chat", "lar-default", [{"role": "user", "content": "weather"}], [{"class": "public"}])
+    assert public["clearance_decision"] == "cloud_ok"
+    assert public["route"] == "lar-default"
+    assert public["text"] is None
+    secret = call("sebastian", "chat", "lar-default", [{"role": "user", "content": "secret text"}], [{"class": "secret"}])
+    assert secret["clearance_decision"] == "block"
+    assert secret["route"] == "lar-local"
+    assert secret["text"] is None
+    assert "secret text" not in json.dumps(secret)
 
 
 def test_http_route_and_bus(monkeypatch: pytest.MonkeyPatch):
@@ -147,7 +153,10 @@ def test_http_route_and_bus(monkeypatch: pytest.MonkeyPatch):
     assert client.get("/lar/health").json()["status"] == "ok"
     stages = client.get("/lar/v1/health/stages").json()["slots"]
     assert {item["slot"] for item in stages} == {"clearance", "routing", "local_queue", "canary", "witness_sign"}
-    assert all(item["placeholder"] for item in stages)
+    by_slot = {item["slot"]: item for item in stages}
+    assert by_slot["clearance"]["placeholder"] is False
+    assert by_slot["clearance"]["impl_module"] == "stages.s11_clearance"
+    assert all(by_slot[slot]["placeholder"] for slot in by_slot if slot != "clearance")
     assert client.post("/lar/v1/route/check", json={"model": "lar-fast", "spans": [{"class": "public"}]}).status_code == 401
     litellm, _payload = _token(pairs["svc:litellm"][0], iss="svc:litellm", jti="lite-1")
     headers = {"X-Lar-Identity": litellm, "X-Lar-NS": "sebastian"}
