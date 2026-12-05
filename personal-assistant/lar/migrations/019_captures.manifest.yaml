@@ -1,0 +1,22 @@
+id: "019_captures"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "001a_secrets"
+  - "004_memory"
+  - "016_classification"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.captures WHERE ns IS NULL"
+invariants:
+  - "captures_ns_rls"
+  - "captures_clearance_ceiling"
+emits: true
