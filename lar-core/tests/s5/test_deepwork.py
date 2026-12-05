@@ -239,7 +239,11 @@ def test_dockerfile_allowlist_and_migration_shape():
     assert "USING (lar.ns_visible(ns))" in sql
     assert (migrations / "006b_deepwork.down.sql").is_file()
     assert (migrations / "006b_deepwork.manifest.yaml").is_file()
-    assert list(migrations.glob("011*")) == []
+    assert sorted(path.name for path in migrations.glob("011*")) == [
+        "011_circadian.down.sql",
+        "011_circadian.manifest.yaml",
+        "011_circadian.sql",
+    ]
     assert "deep_work_jobs" not in (migrations / "006_sched.sql").read_text(encoding="utf-8")
 
 

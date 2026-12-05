@@ -217,6 +217,84 @@ def emit_scored(
     }
 
 
+def interrupt_cost(
+    context_cost: float,
+    when: datetime,
+    *,
+    rhythm: dict[str, Any] | None = None,
+    last_activity: datetime | None = None,
+) -> float:
+    """max(context_cost, circ(t)). Sleep is 1.0, wind-down and wake buffer 0.7."""
+    from circadian import circ
+
+    return max(float(context_cost), float(circ(when, rhythm, last_activity)))
+
+
+def emit_deferred(
+    ns: str,
+    *,
+    delivery_id: str | None = None,
+    publish: Callable[[dict[str, Any]], Any] | None = None,
+) -> dict[str, Any]:
+    """Content-free marker. The frozen schema admits no data fields."""
+    if not ns:
+        raise ValueError("namespace required")
+    from lar_bus import new_envelope, validate_envelope
+
+    event = new_envelope(
+        type="lar.sched.delivery.deferred",
+        source="lar://core/scheduler",
+        namespace=ns,
+        actor={"kind": "scheduler", "principal": "svc:lar_core"},
+        privacy={"class": "local_only", "sensitivity": "personal", "content_trust": "trusted"},
+        data={},
+        subject=delivery_id,
+    )
+    validate_envelope(event)
+    if publish is not None:
+        publish(event)
+    return event
+
+
+def judge(
+    features: dict[str, Any],
+    *,
+    now: datetime,
+    context_cost: float,
+    weights: Any = None,
+    standing: dict[str, Any] | None = None,
+    expires_at: datetime | None = None,
+    rhythm: dict[str, Any] | None = None,
+    last_activity: datetime | None = None,
+    ns: str | None = None,
+    delivery_id: str | None = None,
+    publish: Callable[[dict[str, Any]], Any] | None = None,
+) -> dict[str, Any]:
+    """Sleep pushes only at S >= 0.85 and urgency >= 0.9. Else the wake digest."""
+    from circadian import circ
+    from circadian import phase as circadian_phase
+    from circadian import wake_digest_at
+
+    feats = dict(features)
+    feats["interrupt_cost"] = interrupt_cost(context_cost, now, rhythm=rhythm, last_activity=last_activity)
+    scored = decide(feats, now=now, weights=weights, standing=standing, expires_at=expires_at)
+    current = circadian_phase(now, rhythm, last_activity)
+    scored["phase"] = current
+    scored["circ"] = float(circ(now, rhythm, last_activity))
+    scored["deferred_until"] = None
+    scored["deferred_event"] = None
+    if current == "sleep":
+        urgency = scored["features"]["urgency"]
+        if not (scored["S"] >= QUIET_PUSH_S and urgency >= QUIET_PUSH_URGENCY):
+            scored["decision"] = "digest"
+            scored["held"] = True
+            due = wake_digest_at(now, rhythm)
+            scored["deferred_until"] = due
+            if ns:
+                scored["deferred_event"] = emit_deferred(ns, delivery_id=delivery_id, publish=publish)
+    return scored
+
+
 def persist_weights(conn: Any, ns: str, weights: Any) -> None:
     """Store the weight vector on lar.namespaces.settings. Numbers only."""
     if conn is None or not ns:
