@@ -1,0 +1,14 @@
+[Unit]
+Description=Lar floor: hardware-button freeze only
+Before=docker.service
+ConditionPathExists=/srv/lar-recovery/lar-recover.sh
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sh -c 'exec /usr/bin/minisign -Vm /srv/lar-recovery/lar-recover.sh -p /etc/lar/recovery.pub'
+ExecStartPre=/bin/sh -c 'cd /srv/lar-recovery && exec /usr/bin/sha256sum -c SHA256SUMS'
+ExecStart=/bin/bash /usr/local/libexec/lar-floor/freeze.sh --trigger button
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes

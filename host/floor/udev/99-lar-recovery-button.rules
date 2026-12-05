@@ -1,0 +1,5 @@
+# USB HID button -> lar-recover-freeze.service (freeze only).
+# The rule does not match a device until the owner sets LAR_RECOVERY_BUTTON=1
+# in a hwdb entry for the passed-through button. That install is a human step.
+# Freeze only. No image load, no listener, and no way back from FROZEN.
+ACTION=="add", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEY}=="1", ENV{LAR_RECOVERY_BUTTON}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}="lar-recover-freeze.service"
