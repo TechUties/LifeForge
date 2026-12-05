@@ -1,15 +1,28 @@
-"""Route prefixes (§17.0). Routers wait for BUS.1; S1.1 mounts lar_core prefixes on the edge."""
+"""Route prefixes (§17.0). Section routers stay absent; BUS.1 mounts the platform routes."""
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PREFIXES = ("/lar/v1/", "/lar/health", "/health", "/bus/v1/events")
 LAR_CORE_UPSTREAM = "http://172.20.0.40:8000"
+_DECORATOR = re.compile(r"@(?:app|router)\.(?:get|post|put|delete|patch)\(\s*[\"']([^\"']+)")
 
 
 def test_routers_are_absent_and_edge_lar_prefixes_preserve_uri():
-    routers = list((ROOT / "lar-core/routers").glob("*.py")) if (ROOT / "lar-core/routers").exists() else []
-    assert routers == []
+    router_dir = ROOT / "lar-core/routers"
+    section = list(router_dir.glob("s*.py")) if router_dir.is_dir() else []
+    assert section == []
+    app_py = (ROOT / "lar-core/app.py").read_text(encoding="utf-8")
+    paths = _DECORATOR.findall(app_py)
+    assert paths
+    for path in paths:
+        assert (
+            path.startswith("/lar/v1/")
+            or path in {"/lar/health", "/health"}
+            or path.startswith("/bus/v1/")
+        ), path
+    for prefix in PREFIXES:
+        assert prefix in app_py
     nginx = (ROOT / "nginx/conf.d/default.conf").read_text(encoding="utf-8")
     assert "location /lar/" in nginx
     assert "location /d/" in nginx

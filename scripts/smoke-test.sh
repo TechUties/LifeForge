@@ -12,6 +12,46 @@ cd "$ROOT_DIR"
 source "$ROOT_DIR/scripts/lar-compose-env.sh"
 # <<< lar:coordinator
 # >>> lar:S0
+python3 -m py_compile \
+    "$ROOT_DIR"/lar-core/*.py \
+    "$ROOT_DIR"/lar-core/stages/*.py \
+    "$ROOT_DIR"/lar-core/routers/*.py \
+    "$ROOT_DIR"/lar-core/lar_migrate/*.py \
+    "$ROOT_DIR"/mcp-gateway/lar_bus.py \
+    "$ROOT_DIR"/langgraph-supervisor/lar_bus.py
+ROOT_DIR="$ROOT_DIR" python3 - <<'PY'
+import json
+import os
+from pathlib import Path
+from jsonschema import Draft202012Validator
+from jsonschema.validators import RefResolver
+
+root = Path(os.environ["ROOT_DIR"])
+store = {}
+for path in (root / "personal-assistant/lar/schemas").rglob("*.json"):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if "$id" in data:
+        store[data["$id"]] = data
+schema = store["lar://schemas/envelope/1"]
+sample = {
+    "specversion": "lar.1",
+    "id": "01ARZ3NDEKTSV4RRFFQ69G5FAV",
+    "type": "lar.ops.stage.loaded",
+    "source": "lar://core/boot",
+    "time": "2026-01-01T00:00:00Z",
+    "namespace": "system:ops",
+    "actor": {"kind": "system", "principal": "svc:lar_core"},
+    "privacy": {"class": "local_only", "sensitivity": "personal", "content_trust": "trusted"},
+    "data": {
+        "slot": "clearance",
+        "impl_module": "stages.placeholders",
+        "sha256": "sha256:" + ("ab" * 32),
+    },
+}
+validator = Draft202012Validator(schema, resolver=RefResolver.from_schema(schema, store=store))
+validator.validate(sample)
+Draft202012Validator(store["lar://schemas/events/lar.ops.stage.loaded/1"]).validate(sample["data"])
+PY
 # <<< lar:S0
 # >>> lar:S1
 lar_s1_phase_a() {

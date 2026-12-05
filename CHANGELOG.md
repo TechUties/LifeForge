@@ -5,6 +5,7 @@ All notable changes to the LifeForge project will be documented in this file.
 ## [Unreleased]
 
 <!-- >>> lar:S0 -->
+- BUS.1: Postgres outbox, dedicated lar_bus, and the lar_core relay skeleton.
 <!-- <<< lar:S0 -->
 <!-- >>> lar:S1 -->
 - S1.1: tailnet edge (ts_lar Serve, no Funnel) and Ollama aliases lar-local / lar-default in the LiteLLM routing table.

@@ -1235,6 +1235,60 @@ services:
       - 172.20.0.16
 
   # >>> lar:S0
+  lar_bus:
+    image: redis@sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80
+    container_name: lar_bus
+    restart: unless-stopped
+    command: redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy noeviction
+    volumes:
+      - lar_bus_data:/data
+    networks:
+      ai_network:
+        ipv4_address: 172.20.0.41
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
+    dns:
+      - 172.20.0.16
+  lar_core:
+    <<: *lar-egress-internal-clients
+    build:
+      context: ./lar-core
+    container_name: lar_core
+    restart: unless-stopped
+    entrypoint: ["/lar/proxy-env.sh", "python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
+    volumes:
+      - ./compose/lar/proxy-env.sh:/lar/proxy-env.sh:ro
+      - ./personal-assistant/lar/schemas:/opt/lar/schemas:ro
+      - ./personal-assistant/lar/services.yaml:/opt/lar/services.yaml:ro
+      - ./secrets/identity/pub:/run/secrets/lar_identity_pub:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      lar_bus:
+        condition: service_healthy
+    networks:
+      ai_network:
+        ipv4_address: 172.20.0.40
+    secrets:
+      - lar_identity_lar_core
+      - lar_secrets_kek
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+          cpus: "1.0"
+        reservations:
+          memory: 1024M
+    dns:
+      - 172.20.0.16
   # <<< lar:S0
   # >>> lar:S1
   # Tagged userspace Serve sidecars. No host ports, no Funnel, no /dev/net/tun.

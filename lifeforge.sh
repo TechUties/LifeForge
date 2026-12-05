@@ -28,6 +28,139 @@ lar_migrate_cmd() {
     compose_cmd=$(get_docker_compose_cmd)
     "$compose_cmd" --profile lar-ops run --rm lar_migrate "$@"
 }
+
+lar_s0_compose_file_line() {
+    local root="$SCRIPT_DIR"
+    local files="$root/compose/lar/FILES"
+    local compose=""
+    local line
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        case "$line" in
+            ''|\#*) continue ;;
+        esac
+        if [[ -z "$compose" ]]; then
+            compose="$root/$line"
+        else
+            compose="${compose}:$root/$line"
+        fi
+    done < "$files"
+    printf '%s' "$compose"
+}
+
+lar_s0_write_compose_env() {
+    local envf="${ENV_FILE:-$SCRIPT_DIR/.env}"
+    [[ -f "$envf" ]] || return 0
+    local compose
+    compose="$(lar_s0_compose_file_line)"
+    local tmp
+    tmp="$(mktemp)"
+    grep -v -E '^(COMPOSE_FILE|COMPOSE_PATH_SEPARATOR)=' "$envf" > "$tmp" || true
+    printf 'COMPOSE_FILE=%s\nCOMPOSE_PATH_SEPARATOR=:\n' "$compose" >> "$tmp"
+    cat "$tmp" > "$envf"
+    rm -f "$tmp"
+    chmod 600 "$envf"
+}
+
+lar_s0_identity_keys() {
+    local root="$SCRIPT_DIR"
+    local dir="$root/secrets/identity"
+    mkdir -p "$dir/pub"
+    chmod 700 "$dir"
+    python3 - "$dir" <<'PY'
+import base64
+import sys
+from pathlib import Path
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+dest = Path(sys.argv[1])
+names = (
+    "lar_core",
+    "mcp_gateway",
+    "langgraph_supervisor",
+    "litellm",
+    "n8n",
+    "lar_egress",
+)
+for name in names:
+    key_path = dest / f"{name}.key"
+    pub_path = dest / "pub" / f"{name}.pub"
+    if not key_path.is_file():
+        key = Ed25519PrivateKey.generate()
+        key_path.write_bytes(
+            key.private_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PrivateFormat.PKCS8,
+                encryption_algorithm=serialization.NoEncryption(),
+            )
+        )
+        pub_path.write_bytes(
+            key.public_key().public_bytes(
+                encoding=serialization.Encoding.PEM,
+                format=serialization.PublicFormat.SubjectPublicKeyInfo,
+            )
+        )
+    key_path.chmod(0o400)
+    if pub_path.is_file():
+        pub_path.chmod(0o444)
+kek = dest / "lar_secrets.key"
+if not kek.is_file():
+    kek.write_bytes(__import__("os").urandom(32))
+kek.chmod(0o400)
+n8n_env = dest / "n8n.env"
+if not n8n_env.is_file():
+    pem = (dest / "n8n.key").read_bytes()
+    n8n_env.write_text("LAR_N8N_IDENTITY_KEY=" + base64.b64encode(pem).decode("ascii") + "\n", encoding="utf-8")
+n8n_env.chmod(0o400)
+PY
+    local envf="${ENV_FILE:-$root/.env}"
+    if [[ -f "$envf" ]]; then
+        python3 - "$envf" "$dir/lar_core.key" "$dir/lar_secrets.key" <<'PY'
+import sys
+from pathlib import Path
+env_path, key_path, kek_path = sys.argv[1:]
+text = Path(env_path).read_text(encoding="utf-8")
+lines = [line for line in text.splitlines() if not line.startswith(("LAR_IDENTITY_LAR_CORE_FILE=", "LAR_SECRETS_KEK_FILE="))]
+lines.append(f"LAR_IDENTITY_LAR_CORE_FILE={key_path}")
+lines.append(f"LAR_SECRETS_KEK_FILE={kek_path}")
+Path(env_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+        chmod 600 "$envf"
+    fi
+    lar_s0_write_compose_env
+}
+
+_lar_s0_maybe_wrap_secrets() {
+    if [[ -n "${LAR_S0_SECRETS_WRAPPED:-}" ]]; then
+        return 0
+    fi
+    if ! declare -F generate_secrets >/dev/null 2>&1; then
+        return 0
+    fi
+    LAR_S0_SECRETS_WRAPPED=1
+    local src
+    src="$(declare -f generate_secrets)"
+    eval "${src/generate_secrets/generate_secrets_lar_s0_orig}"
+    generate_secrets() {
+        generate_secrets_lar_s0_orig "$@"
+        lar_s0_identity_keys
+    }
+}
+
+_lar_s0_debug() {
+    if declare -F _lar_s1_try_install >/dev/null 2>&1 && [[ -z "${LAR_S0_CHAINED:-}" ]]; then
+        LAR_S0_CHAINED=1
+        local src
+        src="$(declare -f _lar_s1_try_install)"
+        eval "${src/_lar_s1_try_install/_lar_s1_try_install_s0orig}"
+        _lar_s1_try_install() {
+            _lar_s0_maybe_wrap_secrets
+            _lar_s1_try_install_s0orig "$@"
+        }
+    fi
+    return 0
+}
+trap _lar_s0_debug DEBUG
 # <<< lar:S0
 # >>> lar:S1
 # Shared-file region is at load time. show_help and validate_security are defined

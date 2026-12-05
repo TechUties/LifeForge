@@ -1,0 +1,19 @@
+id: "001_bus"
+version: 1
+domain: bus
+kind: sql
+depends_on:
+  - "000_ledger"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.events WHERE ns IS NULL"
+invariants:
+  - "events_ns_rls"
+  - "origin_jti_replay_cache"
+emits: true

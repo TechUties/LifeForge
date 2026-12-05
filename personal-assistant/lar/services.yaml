@@ -1,0 +1,6 @@
+apiVersion: lar.services/v1
+description: >
+  Deny-all service bindings. The owner adds bindings such as
+  svc:n8n to a namespace in human step L-GATE. There is no default
+  namespace. A service with no binding is denied.
+bindings: {}

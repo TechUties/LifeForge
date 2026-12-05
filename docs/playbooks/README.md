@@ -66,6 +66,7 @@ Quick anchors for links from the landing dashboard:
 2. `.env`: `VPN_*` / `WIREGUARD_*` (never commit). Then `./lifeforge.sh start-provider-vpn` and `./lifeforge.sh enable-exit-node`.
 
 <!-- >>> lar:S0 -->
+- Lar bus: `lar_core` is 172.20.0.40 and `lar_bus` is 172.20.0.41. `personal-assistant/lar/services.yaml` is deny-all until the owner adds bindings (L-GATE).
 <!-- <<< lar:S0 -->
 <!-- >>> lar:S1 -->
 - [Lar tailnet bridge](./lar-tailnet-bridge.md) — tagged Serve nodes for Open WebUI and LiteLLM `/v1/` (profile `tailnet`). Auth keys and the tailnet policy are an owner step.
