@@ -39,7 +39,7 @@ KEPT = (
     "envprofile.py", "export.py", "correction.py", "deepwork.py", "model_select.py",
     "dissent.py", "urgency.py", "lar_delegation.py", "location.py", "artifacts.py", "lang.py",
 )
-ABSENT = ("witness.py", "prep.py", "simulate.py", "road.py")
+ABSENT = ("prep.py", "simulate.py", "road.py")
 
 
 def _docker() -> None:

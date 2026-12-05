@@ -1,0 +1,19 @@
+id: "026_witness"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT witness_id FROM lar.witness_records WHERE ns IS NULL"
+    - "SELECT category FROM lar.witness_opt_ins WHERE ns IS NULL"
+invariants:
+  - "witness_ns_rls"
+emits: true
