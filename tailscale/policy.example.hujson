@@ -1,0 +1,27 @@
+// Reference tailnet policy for the owner to apply in the admin console.
+// Replacing an allow-all policy is breaking. This file is not installed by the repo.
+// Human gate (item 1): the owner reviews and applies it. Do not add a "funnel" nodeAttr.
+{
+  "groups": { "group:lar-owner": ["<your-tailnet-login>"] },
+  "tagOwners": { "tag:lf-edge": ["group:lar-owner"] },
+  "hosts": { "lf-host": "<TAILSCALE_IP of the VM>" },
+  "grants": [
+    { "src": ["group:lar-owner"], "dst": ["tag:lf-edge"], "ip": ["tcp:443", "tcp:8443"] },
+    {
+      "src": ["group:lar-owner"],
+      "dst": ["tag:lf-edge"],
+      "app": { "techuties.com/cap/lar": [{ "role": "owner", "surfaces": ["chat", "dashboard", "api"] }] }
+    },
+    // Keep the exit-node playbook working. Do not drop owner to host DNS or HTTPS.
+    { "src": ["group:lar-owner"], "dst": ["lf-host"], "ip": ["tcp:443", "tcp:8443", "tcp:53", "udp:53"] },
+    { "src": ["group:lar-owner"], "dst": ["autogroup:internet"], "ip": ["*"] }
+  ],
+  "nodeAttrs": [
+    { "target": ["lf-host"], "attr": ["drive:share"] },
+    { "target": ["group:lar-owner"], "attr": ["drive:access"] }
+  ],
+  "tests": [
+    { "src": "<your-tailnet-login>", "accept": ["tag:lf-edge:443", "tag:lf-edge:8443"] },
+    { "src": "tag:lf-edge", "deny": ["lf-host:443", "lf-host:22"] }
+  ]
+}

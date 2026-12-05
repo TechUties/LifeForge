@@ -68,6 +68,7 @@ Quick anchors for links from the landing dashboard:
 <!-- >>> lar:S0 -->
 <!-- <<< lar:S0 -->
 <!-- >>> lar:S1 -->
+- [Lar tailnet bridge](./lar-tailnet-bridge.md) — tagged Serve nodes for Open WebUI and LiteLLM `/v1/` (profile `tailnet`). Auth keys and the tailnet policy are an owner step.
 <!-- <<< lar:S1 -->
 <!-- >>> lar:S2 -->
 <!-- <<< lar:S2 -->
