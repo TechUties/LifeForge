@@ -1,0 +1,21 @@
+id: "025_lang"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.lang_people WHERE ns IS NULL"
+    - "SELECT id FROM lar.lang_intents WHERE ns IS NULL"
+    - "SELECT id FROM lar.lang_overrides WHERE ns IS NULL"
+    - "SELECT id FROM lar.lang_drafts WHERE ns IS NULL"
+invariants:
+  - "lang_ns_rls"
+emits: true
