@@ -1,0 +1,34 @@
+# S5.3 leaderboard snapshot. Beta prior is alpha = 1 + p*n0, beta = 1 + (1-p)*n0.
+# Synthetic priors only. Real cases are not stored here.
+snapshot: "2026-12-05"
+n0: 10
+priors:
+  - task_type: summarize_mail
+    model: lar-default
+    p: 0.75
+    privacy: cloud_ok
+    latency_ms: 900
+    cost_eur: 0.002
+    local: false
+  - task_type: summarize_mail
+    model: lar-fast
+    p: 0.5
+    privacy: cloud_ok
+    latency_ms: 400
+    cost_eur: 0.001
+    local: false
+  - task_type: summarize_mail
+    model: lar-local
+    p: 0.5
+    privacy: local_only
+    latency_ms: 2000
+    cost_eur: 0
+    local: true
+    size_mb: 900
+  - task_type: draft_reply
+    model: lar-deep
+    p: 0.75
+    privacy: cloud_ok
+    latency_ms: 2500
+    cost_eur: 0.01
+    local: false
