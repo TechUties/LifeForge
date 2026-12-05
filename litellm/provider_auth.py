@@ -19,7 +19,8 @@ HERE = Path(__file__).resolve().parent
 FAIL_CLOSED_MODEL = "lar-local"
 
 # Per-surface virtual keys. The owner mints these in LiteLLM and sets a budget.
-# helper_index still uses the master key: helper/** is not an S1 write path.
+# helper_index chat is lar-fast via compose/lar/s1.yml. The master key stays
+# until the owner mints LAR_HELPER_LITELLM_KEY. helper/** is not an S1 write path.
 VIRTUAL_KEYS = (
     {
         "alias": "owui",
@@ -170,7 +171,7 @@ def diff_model_info(config: Mapping[str, Any], payload: Any) -> list[str]:
             if field in got_info and got_info.get(field) != exp_info.get(field):
                 errors.append(f"{name} {field} drift")
     for name in by_config:
-        if name == "*":
+        if "*" in name:
             continue
         if name not in seen:
             errors.append(f"config alias missing from model/info: {name}")
@@ -292,8 +293,13 @@ def static_check() -> list[str]:
         if by_id.get(pid, {}).get("via_litellm") is not True:
             errors.append(f"{pid} must be a LiteLLM provider")
     names = [entry.get("model_name") for entry in config.get("model_list") or []]
-    if not names or names[-1] != "*":
-        errors.append("'*' must stay last")
+    if "*" in names:
+        errors.append("bare '*' must not be a LiteLLM route")
+    if not names or names[-1] != "openai/*":
+        errors.append("explicit openai/* must stay last so exact aliases win")
+    for name in names:
+        if isinstance(name, str) and "*" in name and name != "openai/*":
+            errors.append(f"wildcard route {name} is not the explicit openai/* prefix")
     by_name = _config_by_name(config)
     if "lar-local" not in by_name:
         errors.append("lar-local missing")
@@ -367,8 +373,9 @@ def rotation_text(environ: Mapping[str, str] | None = None) -> str:
         lines.append(json.dumps(body, indent=2))
         lines.append("")
     lines.append(
-        "helper_index is not switched off the master key in this slice. "
-        "Mint LAR_HELPER_LITELLM_KEY for a later change; its allowlist is lar-fast only."
+        "helper_index chat uses lar-fast. The master key stays until you mint "
+        "LAR_HELPER_LITELLM_KEY; its allowlist is lar-fast only. Voice uses "
+        "openai/whisper-1, which matches the explicit openai/* route."
     )
     return "\n".join(lines)
 

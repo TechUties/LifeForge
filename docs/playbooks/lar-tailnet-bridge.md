@@ -83,6 +83,16 @@ The shares live on the host `tailscaled` (node `lf-host`), not on `ts_lar` or `t
 
 A writable share without `human_gate: required`, or any share with `apply` other than `never`, fails the exposure guard. Do not add a compose volume, a `DRIVE` env var, or a `tailscale drive share` command. Creating the directories, sharing them, and applying the ACL are owner steps (L-S1.4).
 
+## Edge hardening (S1.5)
+
+`./lifeforge.sh firewall-docker` prints the `DOCKER-USER` / `LF-EDGE` rules and classifies two packets. It does not call iptables. Applying the rules is an owner step (U-EDGE-1).
+
+The rules jump to `LF-EDGE` only for TCP that conntrack marks `DNAT` on original destination ports 80, 443, and 8443. Loopback and the LAN CIDR return. `tailscale0` returns unless `LF_TAILNET_POLICY=DROP`. Anything else in that chain is dropped. A container's path to the internet is SNAT, so it does not enter `LF-EDGE`. The lines do not insert `-i tailscale0 -j ACCEPT` on `DOCKER-USER` and do not remove the `tun0` to `tailscale0` accepts that `scripts/fix-gluetun-tailscale.sh` keeps.
+
+Nginx stays published on `0.0.0.0` for ports 80, 443, and 8443. The exit-node playbook's DNS-free fallback is `https://<tailscale-ip>/` and `https://<tailscale-ip>:8443/`. Binding only `${HOST_IP}` and `127.0.0.1` would drop that path. `LF-EDGE` is the gate while those listeners stay up.
+
+`helper_index` chat uses `lar-fast`. The LiteLLM config has no bare `*` route. Callers that want an OpenAI model name it as `openai/...`, which is the last entry. A typo does not match. The helper virtual key is still an owner mint (`LAR_HELPER_LITELLM_KEY`, allowlist `lar-fast` only). The master key stays until that mint.
+
 ## Rollback
 
 ```bash

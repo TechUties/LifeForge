@@ -1,4 +1,4 @@
-"""litellm/config.yaml: lar-local has no fallback and '*' is last."""
+"""litellm/config.yaml: lar-local has no fallback and the only wildcard is last."""
 from pathlib import Path
 
 import yaml
@@ -7,16 +7,29 @@ ROOT = Path(__file__).resolve().parents[2]
 CFG = ROOT / "litellm" / "config.yaml"
 
 
+def _route(names, requested):
+    """Exact names win. openai/* matches that prefix. A bare * matches nothing here."""
+    if requested in names:
+        return requested
+    for name in names:
+        if name.endswith("/*") and requested.startswith(name[:-1]):
+            return name
+    return None
+
+
 def test_aliases_fallbacks_and_wildcard_order():
     doc = yaml.safe_load(CFG.read_text(encoding="utf-8"))
     names = [item["model_name"] for item in doc["model_list"]]
-    assert names[-1] == "*"
-    assert names.index("lar-local") < names.index("*")
-    assert names.index("lar-default") < names.index("*")
-    assert names.index("lar-fast") < names.index("*")
-    assert names.index("lar-deep") < names.index("*")
-    assert names.index("lar-batch") < names.index("*")
-    assert names.index("openai-frontier") < names.index("*")
+    assert "*" not in names
+    assert names[-1] == "openai/*"
+    prefix = names.index("openai/*")
+    for alias in ("lar-local", "lar-default", "lar-fast", "lar-deep", "lar-batch", "openai-frontier"):
+        assert names.index(alias) < prefix
+    assert _route(names, "lar-fast") == "lar-fast"
+    assert _route(names, "gpt-4o-mini") is None
+    assert _route(names, "not-a-model") is None
+    assert _route(names, "openai/gpt-4o-mini") == "openai/*"
+    assert _route(names, "openai/whisper-1") == "openai/*"
 
     by_name = {item["model_name"]: item for item in doc["model_list"]}
     local = by_name["lar-local"]
@@ -36,6 +49,7 @@ def test_aliases_fallbacks_and_wildcard_order():
     assert by_name["lar-batch"]["model_info"]["lar_cost_tier"] == "budgeted"
     assert by_name["openai-frontier"]["litellm_params"]["model"] == "openai/gpt-4o"
     assert not by_name["openai-frontier"]["model_name"].startswith("lar-")
+    assert by_name["openai/*"]["litellm_params"]["model"] == "openai/*"
 
     fallbacks = doc["router_settings"]["fallbacks"]
     assert fallbacks == [

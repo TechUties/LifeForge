@@ -37,6 +37,24 @@ def test_profiles_render():
         assert "services" in doc
 
 
+def _env_map(service: dict) -> dict:
+    env = service.get("environment") or {}
+    if isinstance(env, dict):
+        return env
+    out = {}
+    for item in env:
+        if isinstance(item, str) and "=" in item:
+            key, value = item.split("=", 1)
+            out[key] = value
+    return out
+
+
+def test_helper_chat_uses_lar_fast():
+    env = _env_map(_config()["services"]["helper_index"])
+    assert env["LIFEFORGE_CHAT_MODEL"] == "lar-fast"
+    assert env["VOICE_TRANSCRIBE_MODEL"] == "openai/whisper-1"
+
+
 def test_open_webui_goes_through_litellm():
     env = _config()["services"]["open-webui"]["environment"]
     assert "OLLAMA_BASE_URL" not in env

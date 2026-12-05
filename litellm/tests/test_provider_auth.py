@@ -50,7 +50,7 @@ def test_model_info_drift_detects_a_db_only_model():
     config = load_config()
     payload = {"data": []}
     for entry in config["model_list"]:
-        if entry["model_name"] == "*":
+        if "*" in str(entry["model_name"]):
             continue
         payload["data"].append(
             {

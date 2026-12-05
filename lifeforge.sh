@@ -182,6 +182,8 @@ _lar_s1_install() {
         echo "  start-service ts_lar       Start the tailnet edge node (profile tailnet; needs TS_LAR_AUTHKEY)"
         echo "  start-service ts_lar_app   Start the Lar app tailnet node (profile tailnet; needs TS_LAR_APP_AUTHKEY)"
         echo "  keys-rotate                Print provider-key and virtual-key steps (does not mint keys)"
+        echo "  firewall-docker            Print DOCKER-USER LF-EDGE rules (does not apply iptables)"
+        echo "  start-service agent_runner Start coding-agent runners (profile agent-runners; edit is a proposal)"
     }
     src="$(declare -f validate_security)"
     eval "${src/validate_security/validate_security_lar_s1_orig}"
@@ -208,6 +210,21 @@ _lar_s1_install() {
         main() {
             if [[ "${1:-}" == "keys-rotate" ]]; then
                 python3 "$SCRIPT_DIR/litellm/provider_auth.py" keys-rotate
+                return
+            fi
+            if [[ "${1:-}" == "firewall-docker" ]]; then
+                if [[ "${2:-}" == "--apply" || "${2:-}" == "apply" ]]; then
+                    echo "firewall-docker refuses to apply iptables. Review the dry-run, then apply on the host (U-EDGE-1)." >&2
+                    return 2
+                fi
+                if [[ -z "${LAN_CIDR:-}" ]] && declare -F get_network_prefix >/dev/null 2>&1; then
+                    local prefix
+                    prefix="$(get_network_prefix 2>/dev/null || true)"
+                    if [[ "$prefix" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                        export LAN_CIDR="${prefix}.0/24"
+                    fi
+                fi
+                python3 "$SCRIPT_DIR/tailscale/edge_firewall.py" "${@:2}"
                 return
             fi
             main_lar_s1_orig "$@"

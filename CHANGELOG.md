@@ -11,6 +11,8 @@ All notable changes to the LifeForge project will be documented in this file.
 - S1.1: tailnet edge (ts_lar Serve, no Funnel) and Ollama aliases lar-local / lar-default in the LiteLLM routing table.
 - S1.2: multi-provider registry, lar-deep and lar-batch aliases, and the Ollama hardware profile. Provider keys stay an owner step.
 - S1.4: declare Taildrive shares lar-inbox (rw) and lar-outbox (ro) under /srv/lar. Sharing stays an owner step.
+- S1.3: coding agents as tools in agent_runner. Edit is a proposal; subscription CLIs stay owner-initiated.
+- S1.5: DOCKER-USER LF-EDGE is a dry-run, and LiteLLM no longer has a bare `*` route.
 <!-- <<< lar:S1 -->
 <!-- >>> lar:S2 -->
 <!-- <<< lar:S2 -->
