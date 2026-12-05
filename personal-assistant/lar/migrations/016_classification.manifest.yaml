@@ -1,0 +1,21 @@
+id: "016_classification"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.class_records WHERE ns IS NULL"
+    - "SELECT id FROM lar.class_source_days WHERE ns IS NULL"
+    - "SELECT id FROM lar.class_quarantine WHERE ns IS NULL"
+invariants:
+  - "class_records_ns_rls"
+  - "clearance_ceiling"
+emits: true

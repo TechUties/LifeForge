@@ -1,0 +1,13 @@
+# Owner-owned clearance matrix (item 53). A change is a pull request.
+# Only the owner declassifies. Classification cannot grant a higher
+# clearance than the class the owner confirmed. Secret never leaves the box.
+destinations:
+  lar-local:            {max_class: secret,    tags_allowed: ["*"]}          # local model gets the real thing
+  tailnet_surface:      {max_class: sensitive, tags_allowed: ["restricted:*"]}
+  cloud_llm_default:    {max_class: personal,  tags_allowed: []}              # sensitive -> redacted
+  cloud_llm_zdr:        {max_class: personal,  tags_allowed: []}              # zero-data-retention provider; still no sensitive by default
+  web_push:             {max_class: personal,  tags_allowed: []}
+  external_delivery:    {max_class: personal,  tags_allowed: []}              # item 34
+rules:
+  secret_never_leaves_box: true        # hard rule, not overridable by any destination entry
+  on_exceed: redact                    # redact | block ; block for tags not allowed
