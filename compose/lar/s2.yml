@@ -9,8 +9,10 @@ services:
       LAR_IDENTITY_OWUI_KEY_FILE: /run/secrets/lar_identity_owui_key
       LAR_IDENTITY_MCP_GATEWAY_KEY_FILE: /run/secrets/lar_identity_mcp_gateway_key
       LAR_EDGE_KEY_FILE: /run/secrets/lar_edge_key
+      LAR_CATALOG_PATH: /app/catalog.v1.yaml
     volumes:
       - ./personal-assistant/lar:/app/lar:ro
+      - ./docs/connectors/catalog.v1.yaml:/app/catalog.v1.yaml:ro
     secrets:
       - lar_supervisor_key
       - lar_confirm_key

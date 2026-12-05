@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: agent.cursor.run
+gateway_name: agent.cursor.run
+connector: agent_runner
+provider: cursor
+mcp_server: null
+version: 1
+description: Owner-initiated Cursor run. An edit commit stays a proposal.
+capabilities: [agent_run]
+side_effect:
+  class: commit
+  reversible: true
+  external: false
+scopes: [agent_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: local_only
+  reads_untrusted_content: true
+confirmation:
+  required: policy
+  downgrade_to: propose
+rate_limits:
+  per_minute: 5
+  per_day: 40
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

@@ -1,9 +1,12 @@
-# Connector catalog v1. Affine stays unregistered: an empty tool list denies every call.
+# Connector catalog v1. Item 5: draft, never send; propose, never book.
+# Affine stays unregistered: an empty tool list denies every call.
+# A connector commit is a proposal or a denial. Live provider calls are not made here.
 version: "1"
 connectors:
   - id: vikunja
     kind: tasks
     status: bundled
+    intent: internal_reversible_delete_proposed
     tools:
       - tasks_list
       - tasks_due
@@ -13,12 +16,15 @@ connectors:
   - id: ntfy
     kind: notify
     status: bundled
+    intent: default_topic_allow_else_proposal
     tools:
       - notify_publish
       - notify_status
   - id: n8n
     kind: workflows
     status: bundled
+    intent: registered_webhook_only
+    allowlist_env: N8N_ALLOWED_WORKFLOW_IDS
     tools:
       - n8n_list_workflows
       - n8n_get_workflow
@@ -41,9 +47,23 @@ connectors:
       - n8n_mcp_search_templates
       - n8n_mcp_get_template
       - n8n_mcp_validate_node
+    workflows:
+      - id: ingress-webhook-to-task
+        tool: n8n.workflow.ingress-webhook-to-task
+        source: n8n-workflows/personal-os/ingress-webhook-to-task.json
+        external: true
+      - id: morning-brief
+        tool: n8n.workflow.morning-brief
+        source: n8n-workflows/personal-os/morning-brief.json
+        external: true
+      - id: task-reminder
+        tool: n8n.workflow.task-reminder
+        source: n8n-workflows/personal-os/task-reminder.json
+        external: true
   - id: kb
     kind: documents
     status: bundled
+    intent: internal_reversible
     tools:
       - kb_list_objects
       - kb_get_object
@@ -54,6 +74,7 @@ connectors:
   - id: memory
     kind: memory
     status: forwarded
+    intent: forwarded
     provider: lar_core
     tools:
       - memory.search
@@ -62,4 +83,38 @@ connectors:
   - id: affine
     kind: notes
     status: unregistered
+    intent: deny_unregistered
     tools: []
+  - id: mail
+    kind: mail
+    status: bundled
+    intent: draft_never_send
+    tools:
+      - mail.draft_create
+    absent:
+      - mail.send
+  - id: calendar
+    kind: calendar
+    status: bundled
+    intent: propose_never_book
+    tools:
+      - calendar.propose_slot
+    absent:
+      - calendar.book
+  - id: agent_runner
+    kind: agent
+    status: bundled
+    intent: owner_initiated_edit_is_proposal
+    tools:
+      - agent.claude_code.run
+      - agent.cursor.run
+    workspaces_file: personal-assistant/lar/runners.yaml
+  - id: mcp
+    kind: mcp
+    status: bundled
+    intent: drafts_only_untrusted_reads
+    write_root: /shared/lar-drafts
+    tools:
+      - mcp.filesystem_write
+      - mcp.fetch
+      - mcp.playwright

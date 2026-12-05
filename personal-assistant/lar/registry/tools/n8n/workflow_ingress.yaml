@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: n8n.workflow.ingress-webhook-to-task
+gateway_name: n8n.workflow.ingress-webhook-to-task
+connector: n8n
+provider: n8n
+mcp_server: null
+version: 1
+description: Registered ingress workflow. Calling it proposes; it does not arm the flow.
+capabilities: [n8n_workflow]
+side_effect:
+  class: commit
+  reversible: true
+  external: true
+scopes: [n8n_workflow]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: true
+confirmation:
+  required: always
+  downgrade_to: propose
+rate_limits:
+  per_minute: 10
+  per_day: 50
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

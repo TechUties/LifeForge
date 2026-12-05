@@ -43,7 +43,19 @@ def test_registry_covers_legacy_and_memory():
     }
     assert legacy <= set(manifests)
     assert {"memory.search", "memory.write_proposal", "memory.correct"} <= set(manifests)
-    assert set(manifests) == legacy | {"memory.search", "memory.write_proposal", "memory.correct"}
+    connectors = {
+        "mail.draft_create",
+        "calendar.propose_slot",
+        "agent.claude_code.run",
+        "agent.cursor.run",
+        "mcp.filesystem_write",
+        "mcp.fetch",
+        "mcp.playwright",
+        "n8n.workflow.ingress-webhook-to-task",
+        "n8n.workflow.morning-brief",
+        "n8n.workflow.task-reminder",
+    }
+    assert set(manifests) == legacy | {"memory.search", "memory.write_proposal", "memory.correct"} | connectors
     dockerfile = (ROOT / "mcp-gateway/Dockerfile").read_text(encoding="utf-8")
     assert "--workers" not in dockerfile
     with pytest.raises(RegistryError):
