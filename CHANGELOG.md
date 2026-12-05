@@ -37,6 +37,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- <<< lar:S10 -->
 <!-- >>> lar:S11 -->
 - NS.1: namespace identity, joint merges, and profile switch re-authentication.
+- S11.4: fleeting capture stays on the box until the owner promotes it. A remember or send becomes a proposal, not an active memory row. The lar-capture bucket stays the L-S8.4 human step.
 <!-- <<< lar:S11 -->
 <!-- >>> lar:S12 -->
 <!-- <<< lar:S12 -->

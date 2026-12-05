@@ -16,6 +16,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s4_persona.py": ROOT / "lar-core/routers/s4_persona.py",
     "s6_activity.py": ROOT / "lar-core/routers/s6_activity.py",
     "s10_push.py": ROOT / "lar-core/pwa_push.py",
+    "s11_capture.py": ROOT / "lar-core/routers/s11_capture.py",
 }
 _NS_ROUTE_MARKERS = (
     "/lar/v1/ns/whoami",
