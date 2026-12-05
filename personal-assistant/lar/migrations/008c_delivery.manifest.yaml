@@ -1,0 +1,16 @@
+id: "008c_delivery"
+version: 1
+domain: delivery
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 60
+checks:
+  pre: []
+  post:
+    - "SELECT link_id FROM lar.delivery_links WHERE link_id IS NULL"
+emits: true

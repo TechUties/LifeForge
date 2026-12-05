@@ -20,6 +20,9 @@ rules:
     match: {side_effect: commit, audience: [shared], lane: active}
     decision: allow_as_proposal
     obligations: [require_attribution, log_activity]
+  - id: delivery-share-external
+    match: {side_effect: commit, delivery.share_external: external}
+    decision: allow_as_proposal
   - id: standing-delegation
     match: {side_effect: commit, delegation: inside}
     decision: allow
