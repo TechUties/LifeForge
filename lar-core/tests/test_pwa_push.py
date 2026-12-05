@@ -188,7 +188,12 @@ def test_notification_permission_stays_on_a_click() -> None:
     assert app_js.count("Notification.requestPermission") == 1
     assert app_js.count("enablePush();") == 1
     assert 'addEventListener("click", function () { enablePush(); })' in app_js
-    assert "navigator.geolocation" not in app_js
+    assert app_js.count("navigator.geolocation.watchPosition") == 1
+    assert "getCurrentPosition" not in app_js
+    assert 'addEventListener("click", function () { shareLocation(); })' in app_js
+    for line in app_js.splitlines():
+        if "navigator.geolocation" in line:
+            assert line.startswith("    ")
     assert "requestPermission" not in worker
     assert "/lar/v1/ns/switch" in app_js
     assert "reauth_required" in app_js

@@ -226,13 +226,20 @@ def test_pwa_probe_and_quick_switch_keep_s10_1_gates():
     assert app_js.count("enablePush();") == 1
     assert 'addEventListener("click", function () { enablePush(); })' in app_js
     assert "/lar/v1/ns/switch" in app_js
-    assert "navigator.geolocation" not in app_js
     assert "/lar/v1/env/probe" in app_js
     assert "response.status === 204" in app_js
     assert "/lar/v1/env/override" in app_js
     assert "data-lar-env" in shell
-    for banned in ("mdns", "ssdp", "nmap", "192.168.", "navigator.geolocation"):
+    for banned in ("mdns", "ssdp", "nmap", "192.168."):
         assert banned not in app_js
+    assert 'id="lar-location-share"' in shell
+    assert "Share location with Lar" in shell
+    assert app_js.count("navigator.geolocation.watchPosition") == 1
+    assert "getCurrentPosition" not in app_js
+    assert 'addEventListener("click", function () { shareLocation(); })' in app_js
+    for line in app_js.splitlines():
+        if "navigator.geolocation" in line:
+            assert line.startswith("    ")
     dockerfile = (ROOT / "lar-core/Dockerfile").read_text(encoding="utf-8")
     copy = [line for line in dockerfile.splitlines() if line.startswith("COPY app.py")][0]
     for name in (
@@ -248,6 +255,7 @@ def test_pwa_probe_and_quick_switch_keep_s10_1_gates():
         "capture.py",
         "onboard_source.py",
         "envprofile.py",
+        "location.py",
     ):
         assert name in copy
     assert "COPY stages /app/stages" in dockerfile
