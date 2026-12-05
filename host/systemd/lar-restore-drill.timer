@@ -1,0 +1,11 @@
+[Unit]
+Description=Lar monthly restore drill
+
+[Timer]
+OnCalendar=*-*-01 05:00:00
+Timezone=Europe/Zurich
+Persistent=true
+Unit=lar-restore-drill.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,18 @@
+id: "008b_storage"
+version: 1
+domain: ops
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 60
+checks:
+  pre: []
+  post:
+    - "SELECT dataset_id FROM lar.storage_datasets WHERE dataset_id IS NULL"
+invariants:
+  - "storage_datasets_system_table"
+emits: true

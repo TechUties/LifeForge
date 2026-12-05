@@ -1,0 +1,42 @@
+{
+  "format": "lar-backup-manifest/1",
+  "created_at": "2026-12-05T23:27:34Z",
+  "ns": "shared",
+  "files": [
+    {
+      "path": "keys/k-keep",
+      "sha256": "98b1078323ee67ef429f7914e5e39b59fbb1a3e2d7946045b30042a9e3cfa9a4",
+      "bytes": 12
+    },
+    {
+      "path": "keys/k-shred",
+      "sha256": "9ae19755319662569d6657c10517f6aa38b13d9c8205762f55fcf091d74dc0e8",
+      "bytes": 13
+    },
+    {
+      "path": "postgres/lar.dump",
+      "sha256": "e93e8a1dcdb4582d3aaff0d95183391eb76e85d5b929150c1c465c4a67dbe51d",
+      "bytes": 21
+    },
+    {
+      "path": "postgres/shred_keys.dump",
+      "sha256": "bcb1efe3ce08340c90453da4d5536325423fe814c3b5da4bb219fa2bcc881ebe",
+      "bytes": 11
+    },
+    {
+      "path": "records/k-keep.blob",
+      "sha256": "3c240c84b9ae064674814c463d7a6990f4302220461ae0a6cc8285cca39e479e",
+      "bytes": 12
+    },
+    {
+      "path": "records/k-shred.blob",
+      "sha256": "0a9e7ebb282300e92998d10fd431f93598f7acf85b0393111a88a09f8225e668",
+      "bytes": 13
+    },
+    {
+      "path": "tombstones.json",
+      "sha256": "ada5bcfaf7a89e07e670bcce96bdd20ed37170516866c28528abda08113fc61d",
+      "bytes": 15
+    }
+  ]
+}

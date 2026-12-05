@@ -1,0 +1,39 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: storage.format
+gateway_name: storage.format
+connector: storage
+provider: lar_core
+mcp_server: null
+version: 1
+description: Propose formatting a blank disk. Lar does not format it.
+capabilities: [storage]
+side_effect:
+  class: commit
+  reversible: false
+  external: false
+scopes: [storage_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: local_only
+  reads_untrusted_content: false
+confirmation:
+  required: always
+  downgrade_to: propose
+rate_limits:
+  per_minute: 2
+  per_day: 8
+owner:
+  principal: owner
+  surfaces: [dashboard, api]
+verification:
+  supervisor: true
+emits:
+  - lar.ops.storage.*
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*
+privilege:
+  tier: 2
+communication:
+  speaks_as: system
+  attribution_field: description

@@ -1,0 +1,117 @@
+#!/bin/bash
+# Restore a fixture archive. Apply the newest tombstone list before any decrypt.
+# Refuse to decrypt when that list is missing. A tombstoned key fails decrypt.
+set -euo pipefail
+
+archive=""
+target=""
+tombstones=""
+keys_from=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --archive) archive="${2:-}"; shift 2 ;;
+    --target) target="${2:-}"; shift 2 ;;
+    --tombstones) tombstones="${2:-}"; shift 2 ;;
+    --keys-from-bundle) keys_from="${2:-}"; shift 2 ;;
+    *) printf '%s\n' "bad arg" >&2; exit 2 ;;
+  esac
+done
+
+if [ -z "$archive" ] || [ -z "$target" ]; then
+  printf '%s\n' "archive and target are required" >&2
+  exit 2
+fi
+if [ ! -d "$archive" ]; then
+  printf '%s\n' "archive missing" >&2
+  exit 2
+fi
+
+manifest="$archive/MANIFEST.json"
+if [ ! -f "$manifest" ]; then
+  printf '%s\n' "manifest missing" >&2
+  exit 2
+fi
+
+python3 - "$archive" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+payload = json.loads((root / "MANIFEST.json").read_text(encoding="utf-8"))
+if payload.get("format") != "lar-backup-manifest/1":
+    raise SystemExit("bad manifest")
+for item in payload.get("files") or []:
+    rel = str(item["path"])
+    if rel.startswith("/") or ".." in rel.split("/"):
+        raise SystemExit("bad path")
+    path = root / rel
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != item["sha256"]:
+        raise SystemExit("checksum mismatch")
+PY
+
+mkdir -p "$target"
+cp -a "$archive/." "$target/"
+
+resolve_list() {
+  if [ -n "$tombstones" ]; then
+    if [ -f "$tombstones" ]; then
+      printf '%s\n' "$tombstones"
+    fi
+    return
+  fi
+  best=""
+  best_m=0
+  for cand in "$archive/tombstones.json" "${LAR_TOMBSTONES_LIVE:-}"; do
+    if [ -n "$cand" ] && [ -f "$cand" ]; then
+      m=$(stat -c %Y "$cand")
+      if [ "$m" -ge "$best_m" ]; then
+        best="$cand"
+        best_m="$m"
+      fi
+    fi
+  done
+  if [ -n "$best" ]; then
+    printf '%s\n' "$best"
+  fi
+}
+
+list="$(resolve_list || true)"
+if [ -z "$list" ] || [ ! -f "$list" ]; then
+  printf '%s\n' "refuse decrypt: no tombstone list" >&2
+  exit 3
+fi
+
+mkdir -p "$target/keys" "$target/plain"
+python3 - "$list" "$target" "$keys_from" <<'PY'
+import json, sys
+from pathlib import Path
+list_path, target, keys_from = sys.argv[1:]
+payload = json.loads(Path(list_path).read_text(encoding="utf-8"))
+ids = payload.get("key_ids") or []
+key_dir = Path(target) / "keys"
+if keys_from:
+    extra = Path(keys_from)
+    if extra.is_dir():
+        for item in extra.iterdir():
+            if item.is_file():
+                dest = key_dir / item.name
+                dest.write_bytes(item.read_bytes())
+for key_id in ids:
+    if not isinstance(key_id, str) or not key_id or any(ch in key_id for ch in "/\\"):
+        raise SystemExit("bad key id")
+    (key_dir / key_id).unlink(missing_ok=True)
+records = Path(target) / "records"
+plain = Path(target) / "plain"
+failed = []
+if records.is_dir():
+    for blob in sorted(records.glob("*.blob")):
+        key_id = blob.name[: -len(".blob")]
+        marker = key_dir / key_id
+        if not marker.is_file():
+            failed.append(key_id)
+            continue
+        (plain / key_id).write_bytes(blob.read_bytes())
+if failed:
+    sys.stderr.write("decrypt failed: " + ",".join(failed) + "\n")
+    raise SystemExit(4)
+PY
