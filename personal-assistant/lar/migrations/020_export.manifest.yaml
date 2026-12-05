@@ -1,0 +1,21 @@
+id: "020_export"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001_bus"
+  - "001a_secrets"
+  - "004_memory"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT row_id FROM lar.export_rows WHERE ns IS NULL"
+invariants:
+  - "export_rows_ns_rls"
+  - "connector_disabled_needs_reauth"
+emits: true
