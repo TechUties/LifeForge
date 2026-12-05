@@ -1,0 +1,24 @@
+id: "012_dissent"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001_bus"
+  - "003_cards"
+  - "007_trust"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT dissent_id FROM lar.dissents WHERE ns IS NULL"
+    - "SELECT domain FROM lar.dissent_weights WHERE ns IS NULL"
+    - "SELECT override_id FROM lar.urgency_overrides WHERE ns IS NULL"
+invariants:
+  - "dissents_ns_rls"
+  - "dissent_weights_ns_rls"
+  - "urgency_overrides_ns_rls"
+emits: true
