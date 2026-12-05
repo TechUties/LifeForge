@@ -207,7 +207,23 @@ load_preflight_from_compose() {
     preflight_ids
 }
 
+watch_canary() {
+    # The digest unit sets this. A down canaryd is an alert, not a freeze.
+    [[ "${LAR_FLOOR_WATCH_CANARY:-}" == "1" ]] || return 0
+    local sock="${LAR_FLOOR_CANARY_SOCKET:-/run/lar-floor/canary.sock}"
+    if [[ -S "$sock" ]]; then
+        return 0
+    fi
+    local after="NORMAL" action="led_amber"
+    if [[ "$(state_now)" == "FROZEN" ]]; then
+        after="FROZEN"
+        action="none"
+    fi
+    emit_alert --source canary --severity alert --action "$action" --state-after "$after" --code canaryd_down
+}
+
 check_running() {
+    watch_canary
     if ! docker_up; then
         emit_alert --source digest --severity alert --action led_amber --state-after NORMAL --code docker_unavailable
         echo "docker unavailable"

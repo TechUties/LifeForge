@@ -1,0 +1,11 @@
+[Unit]
+Description=Lar floor: witness anchor failure alert
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/libexec/lar-floor/witness-anchor.sh --on-failure
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes

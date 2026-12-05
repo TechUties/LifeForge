@@ -1,0 +1,12 @@
+[Unit]
+Description=Lar floor: daily witness chain-head anchor
+Before=docker.service
+OnFailure=lar-floor-witness-anchor-failed.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/libexec/lar-floor/witness-anchor.sh
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes

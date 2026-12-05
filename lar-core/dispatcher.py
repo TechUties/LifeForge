@@ -323,48 +323,55 @@ def dispatch_turn(
             "events": list(board.log),
             "quick": None,
         }
-    classified = classify_turn(text, attachments, surface, ask_local=ask_local, clock=clock)
-    route = choose_route(
-        ns,
-        "turn",
-        spans,
-        classified.get("hint"),
-        latency=latency,
-        clearance=clearance,
-        decide=decide,
-    )
-    caller = llm if llm is not None else _llm
-    quick_used = None
-    if route["quick"] == "lar-fast" and route["clearance"] == "cloud_ok":
-        quick_used = "lar-fast"
-        caller(ns, "turn-quick", "lar-fast", None, spans)
-        _mark_streaming(board, ns, run["run_id"])
-    elif route["quick"] is not None:
+    _canary_open(ns, run["run_id"])
+    close_status = "error"
+    try:
+        classified = classify_turn(text, attachments, surface, ask_local=ask_local, clock=clock)
+        route = choose_route(
+            ns,
+            "turn",
+            spans,
+            classified.get("hint"),
+            latency=latency,
+            clearance=clearance,
+            decide=decide,
+        )
+        caller = llm if llm is not None else _llm
         quick_used = None
-    before_main = _now(clock)
-    caller(ns, "turn", route["route"], None, spans)
-    if (_now(clock) - before_main).total_seconds() >= PROGRESS_EVERY_S:
-        _mark_streaming(board, ns, run["run_id"])
-    joined = join_branches(branches or [], deadline_s=deadline_s)
-    for branch in joined["cancelled"]:
-        _cancel_branch(board, ns, run, branch, publish=publish, clock=clock)
-    for branch in joined["done"]:
-        _complete_branch(board, ns, run, branch)
-    _settle_answer(board, ns, run["run_id"])
-    finished = _finish_envelope(run, "ok", clock)
-    if publish is not None:
-        publish(finished)
-    board.apply(finished)
-    return {
-        "run": run,
-        "executed": False,
-        "ack_ms": ack_ms,
-        "route": route,
-        "quick": quick_used,
-        "branches": joined,
-        "events": list(board.log),
-        "first_content_ms": (_now(clock) - started).total_seconds() * 1000,
-    }
+        if route["quick"] == "lar-fast" and route["clearance"] == "cloud_ok":
+            quick_used = "lar-fast"
+            caller(ns, "turn-quick", "lar-fast", None, spans)
+            _mark_streaming(board, ns, run["run_id"])
+        elif route["quick"] is not None:
+            quick_used = None
+        before_main = _now(clock)
+        caller(ns, "turn", route["route"], None, spans)
+        if (_now(clock) - before_main).total_seconds() >= PROGRESS_EVERY_S:
+            _mark_streaming(board, ns, run["run_id"])
+        joined = join_branches(branches or [], deadline_s=deadline_s)
+        for branch in joined["cancelled"]:
+            _cancel_branch(board, ns, run, branch, publish=publish, clock=clock)
+        for branch in joined["done"]:
+            _complete_branch(board, ns, run, branch)
+        _settle_answer(board, ns, run["run_id"])
+        finished = _finish_envelope(run, "ok", clock)
+        if publish is not None:
+            publish(finished)
+        board.apply(finished)
+        close_status = "ok"
+        result = {
+            "run": run,
+            "executed": False,
+            "ack_ms": ack_ms,
+            "route": route,
+            "quick": quick_used,
+            "branches": joined,
+            "events": list(board.log),
+            "first_content_ms": (_now(clock) - started).total_seconds() * 1000,
+        }
+    finally:
+        _canary_close(run["run_id"], close_status)
+    return result
 
 
 def sign_call(run: dict[str, Any], aud: str, ns: str, signer: Callable[..., str] | None = None) -> dict[str, Any]:
@@ -431,6 +438,30 @@ def _started_envelope(run: dict[str, Any], clock: Callable[[], datetime] | None)
         correlation={"run_id": run["run_id"]},
         idempotency_key=f"run.started.{run['run_id']}",
     )
+
+
+def _canary_open(ns: str, run_id: str) -> None:
+    """Request a token at run start. A missing socket leaves the run without one."""
+    try:
+        from canary import stage
+
+        stage(ns, run_id)
+    except Exception:
+        return
+
+
+def _canary_close(run_id: str, status: str) -> None:
+    """Echo at run end. A missing socket does not raise and does not freeze this process."""
+    try:
+        from canary import on_run_finished
+
+        on_run_finished({
+            "type": "lar.agent.run.finished",
+            "subject": run_id,
+            "data": {"status": status},
+        })
+    except Exception:
+        return
 
 
 def _finish_envelope(run: dict[str, Any], status: str, clock: Callable[[], datetime] | None) -> dict[str, Any]:
@@ -579,4 +610,5 @@ def user_cancel_run(ns: str, run_id: str, *, projector: Any, publish: Callable[[
         if publish is not None:
             publish(finished)
         projector.apply(finished)
+        _canary_close(run_id, "error")
     return {"run": run, "executed": False, "events": events, "finished": finished}

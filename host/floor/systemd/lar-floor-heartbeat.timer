@@ -1,0 +1,11 @@
+[Unit]
+Description=Lar floor: heartbeat every 5 minutes
+Before=docker.service
+
+[Timer]
+OnBootSec=5min
+OnCalendar=*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target
