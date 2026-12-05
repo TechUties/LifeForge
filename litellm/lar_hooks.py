@@ -397,7 +397,24 @@ class LarHook(CustomLogger):
         if not in_scope(alias):
             return data
         result = await self.route_check(data, alias)
+        try:
+            from provider_auth import gate_route
+        except ImportError:
+            gate_route = None
+        if gate_route is not None:
+            result = gate_route(result, alias, os.environ, user_api_key_dict, data)
+        try:
+            from hardware_profile import HardwareRefusal, hardware_refusal
+        except ImportError:
+            HardwareRefusal = None
+            hardware_refusal = None
+        if hardware_refusal is not None:
+            reason = hardware_refusal(str(result.get("model") or ""))
+            if reason and HardwareRefusal is not None:
+                raise HardwareRefusal(reason)
         apply_result(data, result)
+        if result["model"] == "lar-deep" and not os.environ.get("OPENAI_API_KEY", "").strip():
+            data["fallbacks"] = []
         if result["model"] == FAIL_CLOSED_MODEL and not result.get("synthetic"):
             await self.wait_for_local_slot(result.get("local_slot"), synthetic=False)
         return data

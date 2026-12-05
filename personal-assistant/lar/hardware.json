@@ -1,0 +1,6 @@
+{
+  "ollama_mem_mb": 2048,
+  "ollama_cpus": 1.0,
+  "gpu": false,
+  "models": []
+}

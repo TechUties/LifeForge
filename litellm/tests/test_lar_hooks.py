@@ -105,7 +105,8 @@ def test_allow_applies_model_and_signed_identity(ident):
     assert "act" not in verdict["payload"]
 
 
-def test_redact_records_labels_and_canary(ident):
+def test_redact_records_labels_and_canary(ident, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "owner-supplied")
     core = FakeCore(route=_route(model="lar-fast", redactions=["[EMAIL]"], canary="MZXW6YTB"))
     hook = LarHook(transport=core)
     data = {"model": "lar-fast", "messages": [{"role": "user", "content": "a person wrote this"}]}
@@ -175,3 +176,100 @@ def test_success_event_has_digest_and_no_response_text(ident):
     Draft202012Validator(envelope).validate(event)
     Draft202012Validator(finished).validate(event["data"])
     assert store == {}
+
+
+def test_helper_request_for_lar_deep_stays_out_of_scope(ident, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    core = FakeCore()
+    hook = LarHook(transport=core)
+    data = {"model": "lar-deep", "messages": [{"role": "user", "content": "leave"}]}
+    out = _run(hook, data, alias="helper")
+    assert out["model"] == "lar-deep"
+    assert core.calls == []
+
+
+def test_missing_provider_key_fails_closed_without_frontier(ident, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    core = FakeCore(route=_route(model="lar-deep"))
+    hook = LarHook(transport=core)
+    data = {"model": "lar-deep", "messages": [{"role": "user", "content": "ping"}], "fallbacks": ["openai-frontier"]}
+    out = _run(hook, data)
+    assert out["model"] == "lar-local"
+    assert out["fallbacks"] == []
+
+
+def test_lar_deep_keeps_frontier_only_when_both_keys_exist(ident, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "owner-supplied")
+    monkeypatch.setenv("OPENAI_API_KEY", "owner-supplied")
+    core = FakeCore(route=_route(model="lar-deep"))
+    hook = LarHook(transport=core)
+    data = {"model": "lar-deep", "messages": [{"role": "user", "content": "ping"}]}
+    out = _run(hook, data)
+    assert out["model"] == "lar-deep"
+    assert "fallbacks" not in out
+
+
+def test_lar_deep_drops_frontier_when_openai_key_is_absent(ident, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "owner-supplied")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    core = FakeCore(route=_route(model="lar-deep"))
+    hook = LarHook(transport=core)
+    data = {"model": "lar-deep", "messages": [{"role": "user", "content": "ping"}]}
+    out = _run(hook, data)
+    assert out["model"] == "lar-deep"
+    assert out["fallbacks"] == []
+
+
+def test_virtual_key_allowlist_blocks_a_model_the_key_cannot_call(ident, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "owner-supplied")
+    core = FakeCore(route=_route(model="lar-deep"))
+    hook = LarHook(transport=core)
+    out = _run(hook, {"model": "lar-local", "messages": [{"role": "user", "content": "ping"}]}, alias="owui")
+    assert out["model"] == "lar-deep"
+    narrowed = {"key_alias": "owui", "models": ["lar-local", "lar-default"]}
+    out = asyncio.run(
+        hook.async_pre_call_hook(
+            narrowed,
+            None,
+            {"model": "lar-deep", "messages": [{"role": "user", "content": "ping"}]},
+            "completion",
+        )
+    )
+    assert out["model"] == "lar-local"
+    assert out["fallbacks"] == []
+
+
+def test_unlisted_trigger_does_not_keep_a_cloud_alias(ident, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "owner-supplied")
+    core = FakeCore(route=_route(model="lar-deep"))
+    hook = LarHook(transport=core)
+    data = {
+        "model": "lar-deep",
+        "messages": [{"role": "user", "content": "ping"}],
+        "metadata": {"lar_trigger": "agent"},
+    }
+    out = _run(hook, data)
+    assert out["model"] == "lar-local"
+    assert out["fallbacks"] == []
+
+
+def test_oversized_local_model_is_refused_without_a_cloud_fallback(ident, monkeypatch, tmp_path):
+    from hardware_profile import HardwareRefusal
+
+    profile = {
+        "ollama_mem_mb": 2048,
+        "ollama_cpus": 1.0,
+        "gpu": False,
+        "models": [{"name": "qwen2.5:1.5b", "size_mb": 2000}],
+    }
+    path = tmp_path / "hardware.json"
+    path.write_text(json.dumps(profile), encoding="utf-8")
+    monkeypatch.setenv("LAR_HARDWARE_PROFILE", str(path))
+    core = FakeCore(route=_route(model="lar-default"))
+    hook = LarHook(transport=core)
+    data = {"model": "lar-default", "messages": [{"role": "user", "content": "ping"}], "fallbacks": ["lar-fast"]}
+    with pytest.raises(HardwareRefusal):
+        _run(hook, data)
+    assert data["model"] == "lar-default"
+    assert "lar-fast" not in json.dumps(data.get("metadata") or {})

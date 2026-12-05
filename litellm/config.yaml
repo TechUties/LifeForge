@@ -3,11 +3,16 @@
 # (one key per consumer -> per-consumer spend, budgets and rate limits).
 # Provider keys live only here (via .env), never in the consumers.
 #
-# Lar aliases (S1.1). Exact model_name values win over the legacy "*" wildcard,
+# Lar aliases (S1.1, S1.2). Exact model_name values win over the legacy "*" wildcard,
 # which stays last. Privacy classes: lar-local is local_only and has no fallback.
 # lar-default may fall back to lar-fast. A local model must stay at or under 1.5B
 # parameters because Ollama is capped at 2G. Aliases change only by a config PR
 # (item 3). The hook fails closed to lar-local.
+#
+# S1.2 adds lar-deep (Anthropic Sonnet-class; owner supplies ANTHROPIC_API_KEY)
+# and lar-batch (API-key deployment; S5.3 replaces the primary later). openai-frontier
+# is only lar-deep's fallback, not a lar-* route. No key in this file. The hook
+# does not send a cloud alias when its provider key is unset.
 
 model_list:
   - model_name: lar-local
@@ -46,6 +51,38 @@ model_list:
       lar_locality: cloud
       lar_latency_class: fast
       lar_capabilities: [chat, stream]
+  - model_name: lar-deep
+    litellm_params:
+      model: anthropic/claude-sonnet-4-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+    model_info:
+      lar_privacy: cloud_ok
+      lar_cost_tier: high
+      lar_locality: cloud
+      lar_latency_class: medium
+      lar_capabilities: [chat, stream]
+  # Stand-in until S5.3 selects the batch deployment. Not a live selector.
+  - model_name: lar-batch
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      lar_privacy: cloud_ok
+      lar_cost_tier: budgeted
+      lar_locality: cloud
+      lar_latency_class: any
+      lar_capabilities: [chat, stream]
+  # OpenAI frontier used only as lar-deep's router fallback. Not a lar-* alias.
+  - model_name: openai-frontier
+    litellm_params:
+      model: openai/gpt-4o
+      api_key: os.environ/OPENAI_API_KEY
+    model_info:
+      lar_privacy: cloud_ok
+      lar_cost_tier: high
+      lar_locality: cloud
+      lar_latency_class: medium
+      lar_capabilities: [chat, stream]
   # Legacy pass-through. Exact names above always win. Removed in S1.5.
   - model_name: "*"
     litellm_params:
@@ -55,6 +92,8 @@ model_list:
 router_settings:
   fallbacks:
     - lar-default: [lar-fast]
+    - lar-deep: [openai-frontier]
+    - lar-batch: [lar-fast]
   num_retries: 0
 
 litellm_settings:
