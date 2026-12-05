@@ -3,7 +3,12 @@ import asyncio
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from fastapi.testclient import TestClient
+
+from app import create_app
 from dispatcher import call_decision
+from identity import IdentityVerifier
 from scheduler import (
     SUBSCRIPTION_RUNNERS,
     TICK_S,
@@ -144,3 +149,38 @@ def test_push_digest_and_silent_delivery(monkeypatch):
     assert len(sched.cards) == before
     assert sched.activity[-1]["action"] == "sched.silent"
     assert sched.activity[-1]["target"] == "01ARZ3NDEKTSV4RRFFQ69G5FB1"
+
+
+def _app():
+    verifier = IdentityVerifier({"edge": Ed25519PrivateKey.generate().public_key()})
+    return create_app(verifier=verifier, start_relay=False)
+
+
+def test_lifespan_creates_and_cancels_the_scheduler_loop(monkeypatch):
+    monkeypatch.delenv("LAR_SCHEDULER_DISABLE", raising=False)
+    from stages import load_stages
+
+    app = _app()
+    with TestClient(app) as client:
+        task = app.state.scheduler_task
+        assert isinstance(task, asyncio.Task)
+        assert task.get_name() == "lar-scheduler"
+        assert not task.done()
+        assert app.state.scheduler.tick_s == 30
+        assert client.get("/health").status_code == 200
+        assert client.get("/lar/v1/budget").status_code == 401
+        slots = client.get("/lar/v1/health/stages").json()["slots"]
+        assert any(slot["slot"] == "canary" for slot in slots)
+        load_stages()
+        assert app.state.scheduler_task is task
+        assert not task.done()
+    assert task.cancelled()
+
+
+def test_disabled_scheduler_does_not_start_a_loop(monkeypatch):
+    monkeypatch.setenv("LAR_SCHEDULER_DISABLE", "1")
+    app = _app()
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200
+        assert getattr(app.state, "scheduler_task", None) is None
+        assert getattr(app.state, "scheduler", None) is None

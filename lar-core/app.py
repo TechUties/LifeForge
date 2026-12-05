@@ -1,6 +1,7 @@
 """lar_core process. Platform routes live here; sections add s<N>_*.py routers."""
 from __future__ import annotations
 
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -52,6 +53,47 @@ def _services_path() -> Path:
     return Path("personal-assistant/lar/services.yaml")
 
 
+def _scheduler_task(app: FastAPI) -> asyncio.Task[None] | None:
+    """One loop per app. Stage modules are callables and are not a start path.
+
+    Reloading a stage file does not come through here, so it cannot start a
+    second loop. LAR_SCHEDULER_DISABLE=1 leaves the loop off for tests.
+    """
+    if os.environ.get("LAR_SCHEDULER_DISABLE") == "1":
+        return None
+    running = getattr(app.state, "scheduler_task", None)
+    if running is not None and not running.done():
+        return running
+    from scheduler import TICK_S, Scheduler
+
+    raw = os.environ.get("LAR_SCHED_TICK_S", "").strip()
+    try:
+        tick_s = float(raw) if raw else float(TICK_S)
+    except ValueError:
+        tick_s = float(TICK_S)
+    if tick_s <= 0:
+        tick_s = float(TICK_S)
+    scheduler = Scheduler(tick_s=tick_s, topic=os.environ.get("LAR_NTFY_TOPIC") or None)
+    task = asyncio.create_task(scheduler.serve(), name="lar-scheduler")
+    app.state.scheduler = scheduler
+    app.state.scheduler_task = task
+    return task
+
+
+async def _stop_scheduler(app: FastAPI, task: asyncio.Task[None] | None) -> None:
+    if task is None:
+        return
+    scheduler = getattr(app.state, "scheduler", None)
+    if scheduler is not None:
+        scheduler.stop()
+    if not task.done():
+        task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        return
+
+
 def create_app(
     *,
     registry: Any = None,
@@ -79,7 +121,11 @@ def create_app(
             thread = threading.Thread(target=relay_loop, name="lar-relay", daemon=True)
             thread.start()
             app.state.relay = thread
-        yield
+        scheduler_task = _scheduler_task(app)
+        try:
+            yield
+        finally:
+            await _stop_scheduler(app, scheduler_task)
 
     app = FastAPI(lifespan=lifespan)
     app.state.registry = loaded

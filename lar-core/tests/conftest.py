@@ -1,6 +1,7 @@
 """Ephemeral Postgres for BUS.1. Never the live stack database."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import time
@@ -8,6 +9,9 @@ from pathlib import Path
 
 import psycopg
 import pytest
+
+# The live 30s loop stays off unless a test clears this. Unset means on.
+os.environ.setdefault("LAR_SCHEDULER_DISABLE", "1")
 
 ROOT = Path(__file__).resolve().parents[2]
 PORT = "55442"
