@@ -118,3 +118,17 @@ connectors:
       - mcp.filesystem_write
       - mcp.fetch
       - mcp.playwright
+  - id: host
+    kind: host
+    status: bundled
+    intent: internal_reversible
+    tools:
+      - host.mount_volume
+      - host.unmount_volume
+      - host.own_datadir
+      - host.restart_own
+      - host.container_stats
+      - host.format_disk
+      - host.network_config
+      - host.install_package
+      - host.move_volume

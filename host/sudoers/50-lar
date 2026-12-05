@@ -1,0 +1,11 @@
+# /etc/sudoers.d/50-lar  — installed from host/sudoers/50-lar. Lar cannot edit this file (root-owned 0440; lar has no sudoedit/visudo/tee rights).
+Defaults:lar  env_reset, secure_path="/usr/local/libexec/lar:/usr/sbin:/usr/bin", !requiretty, log_output, iolog_dir=/var/log/sudo-io/lar
+# Tier 1 — self-service, no approval
+Cmnd_Alias LAR_T1 = /usr/local/libexec/lar/t1-mount-volume, /usr/local/libexec/lar/t1-unmount-volume, \
+                    /usr/local/libexec/lar/t1-own-datadir, /usr/local/libexec/lar/t1-restart-own, \
+                    /usr/local/libexec/lar/t1-container-stats
+# Tier 2 — gated: the wrapper refuses to run without an Ed25519 approval signed by the S2 proposal confirm flow
+Cmnd_Alias LAR_T2 = /usr/local/libexec/lar/t2-format-disk, /usr/local/libexec/lar/t2-network-config, \
+                    /usr/local/libexec/lar/t2-install-package, /usr/local/libexec/lar/t2-move-volume
+lar ALL=(root) NOPASSWD: LAR_T1, LAR_T2
+# Tier 3 — forbidden: no entry exists. Wrappers additionally reject /home/*, /root, /etc/shadow, /etc/sudoers*, /etc/pam.d, /etc/ssh, /boot, EFI and bootloader paths.

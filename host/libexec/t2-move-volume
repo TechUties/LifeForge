@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/_lar-guard.sh"
+volume=""
+path=""
+while [[ $# -gt 0 ]]; do
+  if lar_take_approval_flag "$1" "${2:-}"; then
+    shift 2
+    continue
+  fi
+  case "$1" in
+    --volume) volume="${2:-}"; shift 2 ;;
+    --path) path="${2:-}"; shift 2 ;;
+    *) lar_reject "bad_arg" ;;
+  esac
+done
+lar_volume "$volume"
+[[ -n "$path" ]] || lar_reject "bad_path"
+lar_allow_path "$path"
+path="$LAR_RESOLVED"
+lar_require_approval "$(printf '{"action":"move_volume","path":"%s","volume":"%s"}' "$path" "$volume")"
+if lar_execute; then
+  mkdir -p "$path"
+  mv "$LAR_DATA_ROOT/volumes/$volume" "$path/$volume"
+  printf '{"ok":true,"executed":true}\n'
+else
+  printf '{"ok":true,"executed":false}\n'
+fi

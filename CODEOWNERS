@@ -11,6 +11,8 @@
 /personal-assistant/lar/VALUES.md @techuties/tu-vm-maintainers
 # <<< lar:S6
 # >>> lar:S8
+/host/ @techuties/tu-vm-maintainers
+/personal-assistant/lar/policy.yaml @techuties/tu-vm-maintainers
 /lar-egress/ @techuties/tu-vm-maintainers
 /personal-assistant/lar/network_policy.yaml @techuties/tu-vm-maintainers
 /scripts/lar-egress-rules.sh @techuties/tu-vm-maintainers

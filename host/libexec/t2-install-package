@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/_lar-guard.sh"
+package=""
+while [[ $# -gt 0 ]]; do
+  if lar_take_approval_flag "$1" "${2:-}"; then
+    shift 2
+    continue
+  fi
+  case "$1" in
+    --package) package="${2:-}"; shift 2 ;;
+    *) lar_reject "bad_arg" ;;
+  esac
+done
+lar_package "$package"
+lar_require_approval "$(printf '{"action":"install_package","package":"%s"}' "$package")"
+if lar_execute; then
+  apt-get install -y "$package"
+  printf '{"ok":true,"executed":true}\n'
+else
+  printf '{"ok":true,"executed":false}\n'
+fi

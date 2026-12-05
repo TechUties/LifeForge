@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/_lar-guard.sh"
+volume=""
+path=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --volume) volume="${2:-}"; shift 2 ;;
+    --path) path="${2:-}"; shift 2 ;;
+    *) lar_reject "bad_arg" ;;
+  esac
+done
+lar_volume "$volume"
+if [[ -z "$path" ]]; then
+  path="$LAR_DATA_ROOT/volumes/$volume"
+fi
+lar_allow_path "$path"
+path="$LAR_RESOLVED"
+if lar_execute; then
+  umount "$path"
+  printf '{"ok":true,"executed":true}\n'
+else
+  printf '{"ok":true,"executed":false}\n'
+fi

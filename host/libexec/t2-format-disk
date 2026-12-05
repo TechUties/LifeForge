@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/_lar-guard.sh"
+device=""
+while [[ $# -gt 0 ]]; do
+  if lar_take_approval_flag "$1" "${2:-}"; then
+    shift 2
+    continue
+  fi
+  case "$1" in
+    --device) device="${2:-}"; shift 2 ;;
+    *) lar_reject "bad_arg" ;;
+  esac
+done
+[[ -n "$device" ]] || lar_reject "bad_path"
+lar_allow_path "$device"
+device="$LAR_RESOLVED"
+lar_require_approval "$(printf '{"action":"format_disk","device":"%s"}' "$device")"
+if lar_execute; then
+  mkfs.ext4 -F -L "LARDATA" "$device"
+  printf '{"ok":true,"executed":true}\n'
+else
+  printf '{"ok":true,"executed":false}\n'
+fi
