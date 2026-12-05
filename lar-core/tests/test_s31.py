@@ -578,7 +578,12 @@ def test_stream_requires_identity_and_replays(monkeypatch: pytest.MonkeyPatch):
     assert "event: card" in replay.text
     paths = set(app.openapi()["paths"])
     assert "/lar/v1/stream" in paths and "/lar/v1/cards" in paths
-    assert not any(path.startswith("/lar/v1/") and path.endswith("/confirm") and "/ns/" not in path for path in paths)
+    confirm_paths = sorted(
+        path
+        for path in paths
+        if path.startswith("/lar/v1/") and path.endswith("/confirm") and "/ns/" not in path
+    )
+    assert confirm_paths == ["/lar/v1/triggers/{trigger_id}/confirm"]
     turn = client.post(
         "/lar/v1/turns",
         headers={"X-Lar-Identity": _token(keys["edge"], iss="edge"), "X-Lar-NS": "sebastian"},

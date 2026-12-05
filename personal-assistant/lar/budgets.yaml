@@ -1,0 +1,16 @@
+# S5.1 budget envelopes. Subscription limits stay null until the owner enters them.
+currency: EUR
+api_envelopes:
+  - id: cloud-api
+    month_cap: 30.00
+    routes: [lar-fast, lar-default, lar-deep]
+    soft_pct: 0.8
+    hard_pct: 1.0
+subscription_pools:
+  - id: claude-code-max
+    runner: claude_code
+    week_starts: monday
+    owner_estimated_weekly_units: null
+  - id: cursor-plan
+    runner: cursor_cli
+    month_pool_usd: null

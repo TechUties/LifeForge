@@ -22,6 +22,7 @@ All notable changes to the LifeForge project will be documented in this file.
 - S4.3: lessons, identity links, voice, and relationship personas stay proposed until the owner confirms. Character stays an owner-edited file.
 <!-- <<< lar:S4 -->
 <!-- >>> lar:S5 -->
+- S5.1: scheduler, interruption judgment, and budget pacing. A trigger starts work only after an edge confirm; quiet hours and the monthly cloud cap stay owner-controlled.
 <!-- <<< lar:S5 -->
 <!-- >>> lar:S6 -->
 <!-- <<< lar:S6 -->

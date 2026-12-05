@@ -82,6 +82,7 @@ Quick anchors for links from the landing dashboard:
 - S4.3: edits teach through a confirmed proposal. Identity links, the voice profile, and per-relationship personas do not commit on their own. `personal-assistant/lar/character.yaml` is owner-edited.
 <!-- <<< lar:S4 -->
 <!-- >>> lar:S5 -->
+- S5.1: the scheduler ticks inside lar_core. Confirm a trigger with an edge token before its commits leave proposal state. Quiet hours default to 22:00–07:00 Europe/Zurich. The cloud envelope is EUR 30; subscription pools stay count-only until the owner enters a limit. Set `LAR_NTFY_TOPIC` for push.
 <!-- <<< lar:S5 -->
 <!-- >>> lar:S6 -->
 <!-- <<< lar:S6 -->
