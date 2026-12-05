@@ -399,6 +399,61 @@ trap _lar_s2_debug DEBUG
 # >>> lar:S7
 # <<< lar:S7
 # >>> lar:S8
+# Egress credentials stay in gitignored secrets/egress/. generate-secrets is
+# defined later, so wrap it once the function exists.
+lar_s8_egress_secrets() {
+    local root="${SCRIPT_DIR:-}"
+    local dir="$root/secrets/egress"
+    mkdir -p "$dir"
+    chmod 700 "$dir"
+    local svc file key path envf
+    for svc in litellm lar_core mcp_fetch mcp_playwright agent_runner lar_sandbox; do
+        file="$dir/$svc"
+        if [[ ! -s "$file" ]]; then
+            openssl rand -hex 32 > "$file"
+            chmod 400 "$file"
+        fi
+    done
+    envf="${ENV_FILE:-$root/.env}"
+    if [[ -f "$envf" ]]; then
+        for svc in litellm lar_core mcp_fetch mcp_playwright agent_runner lar_sandbox; do
+            key="LAR_EGRESS_SECRET_$(printf '%s' "$svc" | tr '[:lower:]' '[:upper:]')"
+            path="$dir/$svc"
+            if grep -q "^${key}=" "$envf"; then
+                sed -i "s|^${key}=.*|${key}=${path}|" "$envf"
+            else
+                printf '%s=%s\n' "$key" "$path" >> "$envf"
+            fi
+        done
+        chmod 600 "$envf"
+    fi
+}
+
+_lar_s8_wrap_secrets() {
+    if [[ -n "${LAR_S8_SECRETS_WRAPPED:-}" ]]; then
+        return 0
+    fi
+    if ! declare -F generate_secrets >/dev/null 2>&1; then
+        return 0
+    fi
+    LAR_S8_SECRETS_WRAPPED=1
+    local src
+    src="$(declare -f generate_secrets)"
+    eval "${src/generate_secrets/generate_secrets_lar_s8_orig}"
+    generate_secrets() {
+        generate_secrets_lar_s8_orig "$@"
+        lar_s8_egress_secrets
+    }
+}
+
+_lar_s8_debug() {
+    _lar_s8_wrap_secrets || true
+    if declare -F _lar_s1_try_install >/dev/null 2>&1; then
+        _lar_s1_try_install || true
+    fi
+    return 0
+}
+trap _lar_s8_debug DEBUG
 # <<< lar:S8
 # >>> lar:S9
 # S9.1: stage updates, preflight image ids, hold Qdrant outside compose until LAR_QDRANT_OUTSIDE=1.

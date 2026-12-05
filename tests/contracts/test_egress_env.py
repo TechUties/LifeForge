@@ -1,6 +1,8 @@
-"""Frozen egress profiles (§10.7). Services are not required to use them until S1.3 / EGR.1."""
+"""Frozen egress profiles (§10.7). EGR.1 applies the untrusted profile to the fetchers."""
 import yaml
 from pathlib import Path
+
+from conftest import compose_config
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRED = (
@@ -30,3 +32,44 @@ def test_profiles_and_compose_anchor():
     assert "172.20.0.21" in compose
     assert "lar_egress_net:" in compose
     assert "internal: true" in compose
+
+
+def _memory_mb(value) -> float:
+    if isinstance(value, str) and value.isdigit():
+        return int(value) / (1024 * 1024)
+    if isinstance(value, (int, float)):
+        return float(value) / (1024 * 1024)
+    raise AssertionError(value)
+
+
+def test_fetchers_use_the_untrusted_profile_and_only_egress_may_leave():
+    doc = compose_config()
+    services = doc["services"]
+    for name in ("mcp-fetch", "mcp-playwright"):
+        env = services[name]["environment"]
+        assert env["NO_PROXY"] == "localhost,127.0.0.1,::1"
+        assert env["no_proxy"] == "localhost,127.0.0.1,::1"
+        assert env["HTTPS_PROXY"] == "http://lar_egress:3128"
+        assert "NET_RAW" in (services[name].get("cap_drop") or [])
+        assert services[name]["entrypoint"][0] == "/lar/proxy-env.sh"
+    assert "/app/lar-config.json" in services["mcp-playwright"]["command"]
+    egress = services["lar_egress"]
+    assert not egress.get("ports")
+    assert _memory_mb(egress["deploy"]["resources"]["limits"]["memory"]) == 96
+    assert egress["networks"]["ai_network"]["ipv4_address"] == "172.20.0.42"
+    assert "lar_egress_net" in egress["networks"]
+    owners = []
+    for name, svc in services.items():
+        nets = svc.get("networks") or {}
+        if not isinstance(nets, dict):
+            continue
+        for cfg in nets.values():
+            if isinstance(cfg, dict) and cfg.get("ipv4_address") == "172.20.0.42":
+                owners.append(name)
+    assert owners == ["lar_egress"]
+    internal = services["lar_core"]["environment"]["NO_PROXY"]
+    for token in ("172.20.0.13", "lar-qdrant-host", "lar_core", "postgres", "lar_bus", "minio"):
+        assert token in internal
+    pihole = services["pihole"]["environment"]["FTLCONF_dns_upstreams"]
+    assert pihole == "86.54.11.13"
+    assert doc["networks"]["lar_egress_net"]["internal"] is True

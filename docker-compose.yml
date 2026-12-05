@@ -300,7 +300,7 @@ services:
     container_name: tika
     restart: unless-stopped
     environment:
-      - JAVA_TOOL_OPTIONS=-Xms512m -Xmx1536m  # More headroom for large OCR-heavy files
+      - JAVA_TOOL_OPTIONS=-Xms128m -Xmx256m  # Heap fits §10.3c 384M cgroup (EGR.1 s8.yml)
     # Newer apache/tika images parse --config as JSON; legacy tika-config/tika-config.xml
     # is kept in-repo but not mounted until converted. Defaults are fine for RAG ingest.
     networks:
@@ -1413,6 +1413,45 @@ services:
   # >>> lar:S2
   # <<< lar:S2
   # >>> lar:S8
+  lar_egress:
+    build: ./lar-egress
+    image: lar-egress:egr1
+    container_name: lar_egress
+    restart: unless-stopped
+    cap_drop:
+      - NET_RAW
+    environment:
+      LAR_NETWORK_POLICY: /policy/network_policy.yaml
+      LAR_EGRESS_SECRETS_DIR: /run/secrets
+      LAR_EGRESS_LOG: /var/log/lar-egress/connections.log
+      LAR_BUS_EVENTS_URL: http://lar_core:8000/bus/v1/events
+      LAR_EGRESS_NAMESPACE: ${LAR_EGRESS_NAMESPACE:-}
+      LAR_ISP_BASELINE_IP: ${LAR_ISP_BASELINE_IP:-}
+      GLUETUN_CONTROL_URL: ${GLUETUN_CONTROL_URL:-}
+      LAR_HEARTBEAT_HOST: ${LAR_HEARTBEAT_HOST:-}
+      LAR_PUSH_HOSTS: ${LAR_PUSH_HOSTS:-}
+      LAR_SANDBOX_PORTAL_HOST: ${LAR_SANDBOX_PORTAL_HOST:-}
+    volumes:
+      - ./personal-assistant/lar/network_policy.yaml:/policy/network_policy.yaml:ro
+      - lar_egress_log:/var/log/lar-egress
+    secrets:
+      - egress_litellm
+      - egress_lar_core
+      - egress_mcp_fetch
+      - egress_mcp_playwright
+      - egress_agent_runner
+      - egress_lar_sandbox
+    networks:
+      ai_network:
+        ipv4_address: 172.20.0.42
+      lar_egress_net: {}
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+          cpus: "0.25"
+    dns:
+      - 172.20.0.16
   # <<< lar:S8
   # >>> lar:S11
   # <<< lar:S11

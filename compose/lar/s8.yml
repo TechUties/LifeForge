@@ -1,1 +1,239 @@
-services: {}
+# EGR.1. Memory ceilings are the frozen §10.3c numbers. 172.20.0.42 belongs to
+# lar_egress; the one-shot migrate job moves off that address so only the proxy
+# may leave the host.
+services:
+  postgres:
+    deploy:
+      resources:
+        limits:
+          memory: 608M
+          cpus: "0.5"
+  redis:
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+          cpus: "0.25"
+  ollama:
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+          cpus: "1.0"
+  open-webui:
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+          cpus: "1.0"
+  tika:
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
+  minio:
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
+  n8n:
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
+  affine:
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+          cpus: "0.5"
+  affine_migration:
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.1"
+  affine_postgres:
+    deploy:
+      resources:
+        limits:
+          memory: 192M
+          cpus: "0.25"
+  affine_redis:
+    command: 'redis-server --save "" --appendonly no --tcp-keepalive 60 --maxmemory 48mb --maxmemory-policy volatile-lru'
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.1"
+  mcp_gateway:
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
+  litellm:
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+  langgraph_supervisor:
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+          cpus: "0.25"
+  browserless:
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+  n8n_mcp:
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+          cpus: "0.1"
+  pihole:
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+  nginx:
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+          cpus: "0.25"
+        reservations:
+          memory: 64M
+          cpus: "0.1"
+  helper_index:
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+          cpus: "0.25"
+  tika_minio_processor:
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+          cpus: "0.25"
+        reservations:
+          memory: 128M
+          cpus: "0.1"
+  mcp-playwright:
+    cap_drop:
+      - NET_RAW
+    entrypoint: ["/lar/proxy-env.sh", "node", "/app/start-playwright.js"]
+    command: ["npx", "@playwright/mcp", "--headless", "--port", "3000", "--host", "0.0.0.0", "--allowed-hosts", "*", "--config", "/app/lar-config.json"]
+    environment:
+      HTTPS_PROXY: "http://lar_egress:3128"
+      HTTP_PROXY: "http://lar_egress:3128"
+      https_proxy: "http://lar_egress:3128"
+      http_proxy: "http://lar_egress:3128"
+      NO_PROXY: "localhost,127.0.0.1,::1"
+      no_proxy: "localhost,127.0.0.1,::1"
+      LAR_EGRESS_SERVICE: mcp_playwright
+    volumes:
+      - ./compose/lar/proxy-env.sh:/lar/proxy-env.sh:ro
+    secrets:
+      - egress_mcp_playwright
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.5"
+  mcp-filesystem:
+    cap_drop:
+      - NET_RAW
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.1"
+  mcp-fetch:
+    cap_drop:
+      - NET_RAW
+    entrypoint: ["/lar/proxy-env.sh", "npx", "supergateway", "--stdio", "python3 -m mcp_server_fetch", "--port", "3002"]
+    environment:
+      HTTPS_PROXY: "http://lar_egress:3128"
+      HTTP_PROXY: "http://lar_egress:3128"
+      https_proxy: "http://lar_egress:3128"
+      http_proxy: "http://lar_egress:3128"
+      NO_PROXY: "localhost,127.0.0.1,::1"
+      no_proxy: "localhost,127.0.0.1,::1"
+      LAR_EGRESS_SERVICE: mcp_fetch
+    volumes:
+      - ./compose/lar/proxy-env.sh:/lar/proxy-env.sh:ro
+    secrets:
+      - egress_mcp_fetch
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+          cpus: "0.1"
+  mcp-memory:
+    cap_drop:
+      - NET_RAW
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+          cpus: "0.1"
+  vikunja:
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+          cpus: "0.25"
+  ntfy:
+    deploy:
+      resources:
+        limits:
+          memory: 48M
+          cpus: "0.1"
+  gluetun:
+    deploy:
+      resources:
+        limits:
+          memory: 160M
+          cpus: "0.25"
+  vpn_rotator:
+    deploy:
+      resources:
+        limits:
+          memory: 32M
+          cpus: "0.1"
+  pocket_id:
+    deploy:
+      resources:
+        limits:
+          memory: 96M
+          cpus: "0.1"
+  lar_migrate:
+    networks:
+      ai_network:
+        ipv4_address: 172.20.0.44
+secrets:
+  egress_litellm:
+    file: ${LAR_EGRESS_SECRET_LITELLM:-./lar-egress/placeholders/litellm}
+  egress_lar_core:
+    file: ${LAR_EGRESS_SECRET_LAR_CORE:-./lar-egress/placeholders/lar_core}
+  egress_mcp_fetch:
+    file: ${LAR_EGRESS_SECRET_MCP_FETCH:-./lar-egress/placeholders/mcp_fetch}
+  egress_mcp_playwright:
+    file: ${LAR_EGRESS_SECRET_MCP_PLAYWRIGHT:-./lar-egress/placeholders/mcp_playwright}
+  egress_agent_runner:
+    file: ${LAR_EGRESS_SECRET_AGENT_RUNNER:-./lar-egress/placeholders/agent_runner}
+  egress_lar_sandbox:
+    file: ${LAR_EGRESS_SECRET_LAR_SANDBOX:-./lar-egress/placeholders/lar_sandbox}
+volumes:
+  lar_egress_log:

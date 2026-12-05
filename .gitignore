@@ -4,6 +4,8 @@
 .env
 .env.*
 !env.example
+# Egress proxy credentials (EGR.1). Written by lifeforge.sh generate-secrets.
+secrets/egress/
 
 # SSL/certificates and private keys
 ssl/

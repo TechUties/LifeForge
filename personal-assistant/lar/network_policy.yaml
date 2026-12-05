@@ -1,0 +1,47 @@
+# Item 35 human gate. The owner edits this file and the per-service allowlists
+# by pull request. An exception is a logged lar.net.* card and is revoked by
+# reverting that change. Deny and hold open no egress route.
+apiVersion: lar.network-policy/v1
+default:
+  require_path: vpn_tunnel
+  on_unavailable: hold
+ip_map:
+  "172.20.0.40": lar_core
+  "172.20.0.28": litellm
+  "172.20.0.32": mcp_fetch
+  "172.20.0.34": mcp_playwright
+services:
+  litellm:
+    allow_hosts: [api.openai.com, api.anthropic.com]
+  lar_core:
+    allow_hosts: []
+    allow_hosts_from_env: [LAR_HEARTBEAT_HOST, LAR_PUSH_HOSTS]
+  mcp_fetch:
+    allow_any_public: true
+    deny_private: true
+  mcp_playwright:
+    allow_any_public: true
+    deny_private: true
+  agent_runner:
+    allow_hosts: [api.anthropic.com, api2.cursor.sh]
+  lar_sandbox:
+    allow_hosts: []
+    allow_hosts_from_env: [LAR_SANDBOX_PORTAL_HOST]
+    single_host: true
+rules:
+  - {id: service-allowlist, match: {host_not_in_service_allowlist: true}, decision: deny}
+  - {id: no-cleartext, match: {scheme: http}, decision: deny, except_hosts: []}
+  - {id: tailnet-direct, match: {dest_suffix: ".ts.net"}, path: tailscale_exit, decision: allow}
+  - {id: non-eu-vendor, match: {vendor_jurisdiction_not_in: [CH, EU, EEA]}, decision: warn}
+  - {id: owner-turn-degrade, match: {initiator: owner, path_available: false}, decision: warn_and_proceed}
+providers:
+  openai:
+    hosts: [api.openai.com]
+    jurisdiction: US
+    dpa: unknown
+    alternatives: [lar-local]
+  anthropic:
+    hosts: [api.anthropic.com]
+    jurisdiction: US
+    dpa: unknown
+    alternatives: [lar-local]

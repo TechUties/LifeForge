@@ -13,4 +13,7 @@ RUN apt-get update && \
 
 EXPOSE 3000
 
-CMD ["npx", "@playwright/mcp", "--headless", "--port", "3000", "--host", "0.0.0.0", "--allowed-hosts", "*"]
+COPY lar-config.json /app/lar-config.json
+COPY start-playwright.js /app/start-playwright.js
+ENTRYPOINT ["/lar/proxy-env.sh", "node", "/app/start-playwright.js"]
+CMD ["npx", "@playwright/mcp", "--headless", "--port", "3000", "--host", "0.0.0.0", "--allowed-hosts", "*", "--config", "/app/lar-config.json"]
