@@ -1,0 +1,20 @@
+id: "003_cards"
+version: 1
+domain: bus
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT card_id FROM lar.cards WHERE ns IS NULL"
+    - "SELECT body_id FROM lar.card_bodies WHERE ns IS NULL"
+invariants:
+  - "cards_ns_rls"
+  - "card_bodies_ciphertext"
+emits: true

@@ -3481,6 +3481,216 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 <!-- >>> lar:S3 -->
+<section id="lar-live" aria-labelledby="lar-live-heading" data-motion="on">
+  <div class="lar-live-bar">
+    <h2 id="lar-live-heading">Live</h2>
+    <button type="button" id="lar-live-motion">Reduce motion</button>
+  </div>
+  <div id="lar-live-cards" aria-live="polite" aria-relevant="additions"></div>
+  <p id="lar-live-status" role="status">Waiting for the house.</p>
+</section>
+<style>
+  #lar-live {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 30;
+    width: min(22rem, calc(100vw - 32px));
+    max-height: min(50vh, 28rem);
+    overflow: auto;
+    padding: 16px;
+    background: #161615;
+    color: #f3f1ea;
+    border: 1px solid rgba(243, 241, 234, 0.28);
+    border-radius: 8px;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+  }
+  #lar-live h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .lar-live-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  #lar-live button, #lar-live textarea {
+    font: inherit;
+    color: #f3f1ea;
+    background: transparent;
+    border: 1px solid rgba(243, 241, 234, 0.28);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  #lar-live button { cursor: pointer; }
+  #lar-live button:focus-visible, #lar-live textarea:focus-visible { outline: 2px solid #d7c4a3; outline-offset: 2px; }
+  #lar-live-cards { display: flex; flex-direction: column; gap: 12px; }
+  .lar-card { padding: 12px 0; border-top: 1px solid rgba(243, 241, 234, 0.12); }
+  .lar-card h3 { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .lar-card p, .lar-card li { margin: 0 0 8px; font-size: 16px; line-height: 24px; }
+  .lar-card .lar-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .lar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lar-edit { width: 100%; min-height: 4.5rem; margin-bottom: 8px; }
+  .lar-motion-pulse { animation: lar-motion-pulse 1.2s ease-in-out infinite; }
+  .lar-motion-caret { border-right: 2px solid #f3f1ea; animation: lar-motion-caret 1s step-end infinite; }
+  .lar-motion-attention-once { animation: lar-motion-attention-once 300ms ease 1; }
+  @keyframes lar-motion-pulse {
+    0% { opacity: 0.6; }
+    100% { opacity: 1; }
+  }
+  @keyframes lar-motion-caret {
+    0%, 49% { border-right-color: #f3f1ea; }
+    50%, 100% { border-right-color: transparent; }
+  }
+  @keyframes lar-motion-attention-once {
+    0% { background: #d7c4a3; color: #0c0d0f; }
+    100% { background: transparent; color: inherit; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #lar-live .lar-motion-pulse,
+    #lar-live .lar-motion-caret,
+    #lar-live .lar-motion-attention-once { animation: none; }
+  }
+  #lar-live[data-motion="off"] .lar-motion-pulse,
+  #lar-live[data-motion="off"] .lar-motion-caret,
+  #lar-live[data-motion="off"] .lar-motion-attention-once { animation: none; }
+  @media (max-width: 720px) {
+    #lar-live { right: 8px; left: 8px; width: auto; bottom: 8px; }
+  }
+</style>
+<script>
+(function () {
+  var section = document.getElementById("lar-live");
+  var list = document.getElementById("lar-live-cards");
+  var status = document.getElementById("lar-live-status");
+  var motionButton = document.getElementById("lar-live-motion");
+  var lastId = "";
+  var source = null;
+  if (!section || !list) return;
+  try {
+    if (window.localStorage && localStorage.getItem("lar-live-motion") === "off") {
+      section.setAttribute("data-motion", "off");
+      if (motionButton) motionButton.textContent = "Allow motion";
+    }
+  } catch (err) {}
+  if (motionButton) {
+    motionButton.addEventListener("click", function () {
+      var off = section.getAttribute("data-motion") !== "off";
+      section.setAttribute("data-motion", off ? "off" : "on");
+      motionButton.textContent = off ? "Allow motion" : "Reduce motion";
+      try { localStorage.setItem("lar-live-motion", off ? "off" : "on"); } catch (err) {}
+    });
+  }
+  function motionClass(token) {
+    if (token === "pulse") return "lar-motion-pulse";
+    if (token === "caret") return "lar-motion-caret";
+    if (token === "attention_once") return "lar-motion-attention-once";
+    return "";
+  }
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function postJson(url, body, nonce) {
+    var headers = {"Content-Type": "application/json", "Accept": "application/json"};
+    if (nonce) headers["X-Lar-Confirm-Nonce"] = nonce;
+    return fetch(url, {method: "POST", headers: headers, body: JSON.stringify(body || {})});
+  }
+  function confirmProposal(id, edited) {
+    return fetch("/lar/proposals/" + encodeURIComponent(id) + "/card", {headers: {"Accept": "application/json"}})
+      .then(function (res) { return res.json(); })
+      .then(function (card) {
+        var nonce = card && card.nonce;
+        return postJson("/lar/proposals/" + encodeURIComponent(id) + "/confirm", edited ? {edited_arguments: edited} : {}, nonce);
+      })
+      .then(function () { if (status) status.textContent = "Confirmation sent."; });
+  }
+  function renderCard(card) {
+    var article = document.getElementById("lar-card-" + card.card_id);
+    if (!article) {
+      article = document.createElement("article");
+      article.id = "lar-card-" + card.card_id;
+      article.className = "lar-card";
+      list.appendChild(article);
+    }
+    article.textContent = "";
+    var titleClass = card.motion === "pulse" || card.motion === "attention_once" ? motionClass(card.motion) : "";
+    article.appendChild(el("h3", titleClass, card.title || "Update"));
+    var body = el("p", "lar-body" + (card.motion === "caret" ? " lar-motion-caret" : ""), card.body_md || "");
+    article.appendChild(body);
+    if (card.progress && card.progress.label) {
+      var progress = card.progress.done + " / " + (card.progress.total == null ? "?" : card.progress.total) + " " + card.progress.label;
+      article.appendChild(el("p", "", progress));
+    }
+    (card.fields || []).forEach(function (field) {
+      article.appendChild(el("p", "", (field.label || "Field") + ": " + (field.value || "")));
+    });
+    var actions = document.createElement("div");
+    actions.className = "lar-actions";
+    (card.actions || []).forEach(function (action) {
+      var button = el("button", "", action.label || "Action");
+      button.type = "button";
+      button.addEventListener("click", function () { onAction(card, action, article); });
+      actions.appendChild(button);
+    });
+    if (actions.childNodes.length) article.appendChild(actions);
+  }
+  function onAction(card, action, article) {
+    if (action.kind === "confirm" && action.proposal_id) {
+      confirmProposal(action.proposal_id, null);
+      return;
+    }
+    if (action.kind === "dismiss" && action.proposal_id) {
+      postJson("/lar/proposals/" + encodeURIComponent(action.proposal_id) + "/reject", {});
+      if (status) status.textContent = "Dismissed.";
+      return;
+    }
+    if (action.kind === "edit" && action.proposal_id) {
+      var box = article.querySelector("textarea");
+      if (!box) {
+        box = document.createElement("textarea");
+        box.className = "lar-edit";
+        box.setAttribute("aria-label", "Edit proposal");
+        article.appendChild(box);
+        var save = el("button", "", "Save edit");
+        save.type = "button";
+        save.addEventListener("click", function () {
+          confirmProposal(action.proposal_id, {note: box.value});
+        });
+        article.appendChild(save);
+      }
+      return;
+    }
+    if (action.kind === "cancel") {
+      var url = action.call_id
+        ? "/lar/v1/calls/" + encodeURIComponent(action.call_id) + "/cancel"
+        : "/lar/v1/runs/" + encodeURIComponent(card.run_id) + "/cancel";
+      postJson(url, {});
+      if (status) status.textContent = "Cancel requested.";
+    }
+  }
+  function onPayload(raw) {
+    var payload = JSON.parse(raw);
+    if (payload.event_id) lastId = payload.event_id;
+    if (payload.card) {
+      renderCard(payload.card);
+      if (status) status.textContent = "";
+    }
+  }
+  function connect() {
+    if (typeof EventSource !== "function") {
+      if (status) status.textContent = "Live updates need a browser that supports events.";
+      return;
+    }
+    var url = "/assistant/stream";
+    if (lastId) url += "?since=" + encodeURIComponent(lastId);
+    source = new EventSource(url);
+    source.addEventListener("card", function (ev) {
+      try { onPayload(ev.data); } catch (err) { if (status) status.textContent = "A card could not be shown."; }
+    });
+    source.onerror = function () {
+      if (source) source.close();
+      window.setTimeout(connect, 2000);
+    };
+  }
+  connect();
+})();
+</script>
 <!-- <<< lar:S3 -->
 <!-- >>> lar:S6 -->
 <!-- <<< lar:S6 -->
