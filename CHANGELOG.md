@@ -44,6 +44,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- >>> lar:S12 -->
 <!-- <<< lar:S12 -->
 <!-- >>> lar:S13 -->
+- S13.3: accountable witness. Opt-in per category, owner-only retrieval, hash chain signed through lar-witness-sign. Witness key generation and the lar-witness user stay parked.
 <!-- <<< lar:S13 -->
 
 - Public name is LifeForge. `./lifeforge.sh` is the control script; `./tu-vm.sh` forwards to it.

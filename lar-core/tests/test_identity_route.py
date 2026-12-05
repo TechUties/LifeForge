@@ -158,7 +158,13 @@ def test_http_route_and_bus(monkeypatch: pytest.MonkeyPatch):
     assert by_slot["clearance"]["impl_module"] == "stages.s11_clearance"
     assert by_slot["canary"]["placeholder"] is False
     assert by_slot["canary"]["impl_module"] == "stages.s9_canary"
-    assert all(by_slot[slot]["placeholder"] for slot in by_slot if slot not in {"clearance", "canary"})
+    assert by_slot["witness_sign"]["placeholder"] is False
+    assert by_slot["witness_sign"]["impl_module"] == "stages.s13_witness"
+    assert all(
+        by_slot[slot]["placeholder"]
+        for slot in by_slot
+        if slot not in {"clearance", "canary", "witness_sign"}
+    )
     assert client.post("/lar/v1/route/check", json={"model": "lar-fast", "spans": [{"class": "public"}]}).status_code == 401
     litellm, _payload = _token(pairs["svc:litellm"][0], iss="svc:litellm", jti="lite-1")
     headers = {"X-Lar-Identity": litellm, "X-Lar-NS": "sebastian"}

@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Tier-1 witness signer (item 66).
+
+lar_core asks this program to sign a content-free witness record. The
+witness private key is not read and is not created here. Key generation
+and the lar-witness user are a parked human step: until that key exists,
+a call without LAR_WITNESS_FAKE=1 returns WITNESS_KEY_PARKED and writes
+nothing.
+
+A signature is produced only when the record hash extends the last hash in
+this program's log. Once anchors.jsonl has a line for the namespace, that
+line must verify with the floor anchor public key (minisign -Vm) and its
+head hash must already be in the log. Before the first verified anchor,
+the signature is marked unanchored.
+
+The head copy is {"ns","seq","head_hash","ts"} with no record prose.
+Tests point LAR_WITNESS_HEAD_DIR, LAR_WITNESS_LOG, LAR_WITNESS_ANCHORS,
+and LAR_WITNESS_ANCHOR_PUB at a temp directory. The default paths are the
+host paths from roadmap §15.5, and a fake signature refuses to touch them.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+RATE_PER_HOUR = 60
+RATE_WINDOW_S = 3600
+KEY_ID = "fake-witness"
+FAKE_MAC = b"lar-witness-fake-v1"
+GENESIS = b"lar-witness-genesis\n"
+REAL_ROOTS = (
+    "/var/lib/lar-witness",
+    "/var/lib/lar-floor",
+    "/etc/lar-floor",
+    "/etc/lar/keys",
+    "/var/lib/lar-witness/keys",
+)
+NS_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+HASH_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+WITNESS_RE = re.compile(r"^wr_[0-9A-HJKMNP-TV-Z]{26}$")
+ID_RE = re.compile(r"^[A-Za-z0-9_.:/-]{1,128}$")
+TIME_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+REF_RE = re.compile(r"^lar://[a-z_]+/[0-9A-Za-z_-]+(#[0-9A-Za-z_.-]+)?$")
+CATEGORIES = {"financial>1000", "medical", "legal", "employment", "housing"}
+CLASSES = {"public", "personal", "sensitive", "secret"}
+CONFIDENCE = {"low", "medium", "high"}
+CHOICE_BY = {"owner", "lar"}
+OWNER_CHOICE = {"proceed", "revise"}
+TOP_KEYS = {
+    "witness_id",
+    "ns",
+    "decision_id",
+    "category",
+    "decided_at",
+    "information_available",
+    "recommendation",
+    "dissent",
+    "simulation_ref",
+    "choice",
+    "road_not_taken_refs",
+    "prev_hash",
+    "hash",
+}
+
+
+def fail(code: str) -> None:
+    sys.stdout.write(json.dumps({"ok": False, "code": code}) + "\n")
+    raise SystemExit(2)
+
+
+def canonical(body: dict) -> bytes:
+    return json.dumps(body, separators=(",", ":"), sort_keys=True, ensure_ascii=True).encode("utf-8")
+
+
+def content_hash(record: dict) -> str:
+    body = {key: value for key, value in record.items() if key != "hash"}
+    return "sha256:" + hashlib.sha256(canonical(body)).hexdigest()
+
+
+def genesis_hash(ns: str) -> str:
+    return "sha256:" + hashlib.sha256(GENESIS + ns.encode("utf-8") + b"\n").hexdigest()
+
+
+def fake_signature(ns: str, payload: bytes) -> str:
+    mac = hmac.new(FAKE_MAC, ns.encode("utf-8") + b"\0" + payload, hashlib.sha256).digest()
+    return base64.b64encode(mac).decode("ascii")
+
+
+def _now() -> float:
+    raw = os.environ.get("LAR_WITNESS_NOW", "").strip()
+    if raw:
+        return float(raw)
+    return time.time()
+
+
+def _stamp(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _real(path: Path) -> bool:
+    text = str(path.resolve())
+    for root in REAL_ROOTS:
+        if text == root or text.startswith(root + "/"):
+            return True
+    return False
+
+
+def _paths() -> tuple[Path, Path, Path, Path]:
+    head = Path(os.environ.get("LAR_WITNESS_HEAD_DIR", "/var/lib/lar-witness/head"))
+    log = Path(os.environ.get("LAR_WITNESS_LOG", "/var/lib/lar-witness/log/signatures.jsonl"))
+    anchors = Path(os.environ.get("LAR_WITNESS_ANCHORS", "/var/lib/lar-floor/witness/anchors.jsonl"))
+    pub = Path(os.environ.get("LAR_WITNESS_ANCHOR_PUB", "/etc/lar-floor/anchor.pub"))
+    return head, log, anchors, pub
+
+
+def _plain(value: object, depth: int = 0) -> bool:
+    if depth > 6:
+        return False
+    if isinstance(value, str):
+        return " " not in value and "\n" not in value and len(value) <= 256
+    if isinstance(value, bool) or isinstance(value, int):
+        return True
+    if isinstance(value, dict):
+        return all(isinstance(key, str) and _plain(key) and _plain(item, depth + 1) for key, item in value.items())
+    if isinstance(value, list):
+        return len(value) <= 32 and all(_plain(item, depth + 1) for item in value)
+    return False
+
+
+def _valid_record(record: dict, ns: str) -> None:
+    if set(record) - TOP_KEYS or not _plain(record):
+        fail("NOT_A_RECORD")
+    if record.get("ns") != ns or not NS_RE.fullmatch(ns) or ns in {".", ".."} or ns.startswith("."):
+        fail("NOT_A_RECORD")
+    witness_id = record.get("witness_id")
+    decision_id = record.get("decision_id")
+    category = record.get("category")
+    prev_hash = record.get("prev_hash")
+    digest = record.get("hash")
+    if not isinstance(witness_id, str) or not WITNESS_RE.fullmatch(witness_id):
+        fail("NOT_A_RECORD")
+    if not isinstance(decision_id, str) or not ID_RE.fullmatch(decision_id):
+        fail("NOT_A_RECORD")
+    if category not in CATEGORIES:
+        fail("NOT_A_RECORD")
+    if not isinstance(prev_hash, str) or not HASH_RE.fullmatch(prev_hash):
+        fail("NOT_A_RECORD")
+    if not isinstance(digest, str) or digest != content_hash(record):
+        fail("CHAIN_REJECTED")
+    decided = record.get("decided_at")
+    if decided is not None and (not isinstance(decided, str) or not TIME_RE.fullmatch(decided)):
+        fail("NOT_A_RECORD")
+    _valid_info(record.get("information_available"))
+    _valid_recommendation(record.get("recommendation"))
+    _valid_choice(record.get("choice"))
+    _valid_dissent(record.get("dissent"))
+    simulation = record.get("simulation_ref")
+    if simulation is not None and (not isinstance(simulation, str) or not ID_RE.fullmatch(simulation)):
+        fail("NOT_A_RECORD")
+    roads = record.get("road_not_taken_refs")
+    if roads is not None:
+        if not isinstance(roads, list) or any(not isinstance(item, str) or not ID_RE.fullmatch(item) for item in roads):
+            fail("NOT_A_RECORD")
+
+
+def _valid_info(items: object) -> None:
+    if items is None:
+        return
+    if not isinstance(items, list):
+        fail("NOT_A_RECORD")
+    for item in items:
+        if not isinstance(item, dict) or set(item) - {"ref", "summary_ref", "class", "sha256"}:
+            fail("NOT_A_RECORD")
+        if not isinstance(item.get("ref"), str) or not ID_RE.fullmatch(item["ref"]):
+            fail("NOT_A_RECORD")
+        if not isinstance(item.get("sha256"), str) or not HASH_RE.fullmatch(item["sha256"]):
+            fail("NOT_A_RECORD")
+        summary = item.get("summary_ref")
+        if summary is not None and (not isinstance(summary, str) or not REF_RE.fullmatch(summary)):
+            fail("NOT_A_RECORD")
+        kind = item.get("class")
+        if kind is not None and kind not in CLASSES:
+            fail("NOT_A_RECORD")
+
+
+def _valid_recommendation(body: object) -> None:
+    if body is None:
+        return
+    if not isinstance(body, dict) or set(body) - {"by", "text_ref", "confidence", "ref"}:
+        fail("NOT_A_RECORD")
+    if body.get("by") not in (None, "lar"):
+        fail("NOT_A_RECORD")
+    text_ref = body.get("text_ref")
+    if text_ref is not None and (not isinstance(text_ref, str) or not REF_RE.fullmatch(text_ref)):
+        fail("NOT_A_RECORD")
+    confidence = body.get("confidence")
+    if confidence is not None and confidence not in CONFIDENCE:
+        fail("NOT_A_RECORD")
+    ref = body.get("ref")
+    if ref is not None and (not isinstance(ref, str) or not ID_RE.fullmatch(ref)):
+        fail("NOT_A_RECORD")
+
+
+def _valid_choice(body: object) -> None:
+    if body is None:
+        return
+    if not isinstance(body, dict) or set(body) - {"by", "text_ref", "ref"}:
+        fail("NOT_A_RECORD")
+    if body.get("by") not in CHOICE_BY:
+        fail("NOT_A_RECORD")
+    text_ref = body.get("text_ref")
+    if text_ref is not None and (not isinstance(text_ref, str) or not REF_RE.fullmatch(text_ref)):
+        fail("NOT_A_RECORD")
+    ref = body.get("ref")
+    if ref is not None and (not isinstance(ref, str) or not ID_RE.fullmatch(ref)):
+        fail("NOT_A_RECORD")
+
+
+def _valid_dissent(items: object) -> None:
+    if items is None:
+        return
+    if not isinstance(items, list):
+        fail("NOT_A_RECORD")
+    for item in items:
+        if not isinstance(item, dict) or set(item) - {"dissent_id", "raised", "owner_choice"}:
+            fail("NOT_A_RECORD")
+        if not isinstance(item.get("dissent_id"), str) or not ID_RE.fullmatch(item["dissent_id"]):
+            fail("NOT_A_RECORD")
+        if not isinstance(item.get("raised"), bool):
+            fail("NOT_A_RECORD")
+        choice = item.get("owner_choice")
+        if choice is not None and choice not in OWNER_CHOICE:
+            fail("NOT_A_RECORD")
+
+
+def _read_log(path: Path, ns: str) -> list[dict]:
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            fail("CHAIN_REJECTED")
+        if isinstance(row, dict) and row.get("ns") == ns:
+            rows.append(row)
+    return rows
+
+
+def _minisign() -> str:
+    env = os.environ.get("LAR_FLOOR_MINISIGN", "").strip()
+    if env:
+        return env
+    found = shutil.which("minisign")
+    if found:
+        return found
+    fallback = Path.home() / ".local/bin/minisign"
+    if fallback.is_file():
+        return str(fallback)
+    return "minisign"
+
+
+def _verify_anchor(row: dict, pub: Path) -> bool:
+    sig = str(row.get("sig") or "")
+    if "_" not in sig or not pub.is_file():
+        return False
+    left, right = sig.split("_", 1)
+    if not left or not right or "_" in left or "_" in right:
+        return False
+    try:
+        payload = f"{row['ns']}|{row['seq']}|{row['head_hash']}|{row['ts']}".encode("ascii")
+    except (KeyError, UnicodeEncodeError):
+        return False
+    minisig = (
+        "untrusted comment: signature from minisign secret key\n"
+        f"{left}\n"
+        "trusted comment: lar-floor-anchor\n"
+        f"{right}\n"
+    )
+    with tempfile.TemporaryDirectory() as temp:
+        body = Path(temp) / "anchor.txt"
+        signature = Path(temp) / "anchor.minisig"
+        body.write_bytes(payload)
+        signature.write_text(minisig, encoding="utf-8")
+        proc = subprocess.run(
+            [_minisign(), "-Vm", str(body), "-x", str(signature), "-p", str(pub)],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+    return proc.returncode == 0
+
+
+def _last_anchor(path: Path, ns: str) -> dict | None:
+    if not path.is_file():
+        return None
+    found = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            fail("ANCHOR_UNVERIFIED")
+        if isinstance(row, dict) and row.get("ns") == ns:
+            found = row
+    return found
+
+
+def _write_head(directory: Path, ns: str, seq: int, head_hash: str, stamp: str) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    text = f'{{"ns":"{ns}","seq":{seq},"head_hash":"{head_hash}","ts":"{stamp}"}}\n'
+    target = directory / f"{ns}.json"
+    temporary = directory / f".{ns}.tmp"
+    temporary.write_text(text, encoding="utf-8")
+    os.chmod(temporary, 0o644)
+    os.replace(temporary, target)
+    os.chmod(target, 0o644)
+
+
+def _append_log(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
+    os.chmod(path, 0o644)
+
+
+def _sign(ns: str, payload: bytes) -> None:
+    if os.environ.get("LAR_WITNESS_FAKE") != "1":
+        fail("WITNESS_KEY_PARKED")
+    head_dir, log_path, anchors, pub = _paths()
+    if any(_real(path) for path in (head_dir, log_path, anchors, pub)):
+        fail("HOST_PATH_REFUSED")
+    try:
+        record = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        fail("NOT_A_RECORD")
+    if not isinstance(record, dict):
+        fail("NOT_A_RECORD")
+    _valid_record(record, ns)
+    rows = _read_log(log_path, ns)
+    now = _now()
+    recent = [row for row in rows if float(row.get("epoch") or 0) >= now - RATE_WINDOW_S]
+    if len(recent) >= RATE_PER_HOUR:
+        fail("RATE_LIMITED")
+    if rows:
+        if record["prev_hash"] != rows[-1].get("hash"):
+            fail("CHAIN_REJECTED")
+        seq = int(rows[-1].get("seq") or 0) + 1
+    else:
+        if record["prev_hash"] != genesis_hash(ns):
+            fail("CHAIN_REJECTED")
+        seq = 1
+    anchor = _last_anchor(anchors, ns)
+    if anchor is None:
+        unanchored = True
+    else:
+        if not _verify_anchor(anchor, pub):
+            fail("ANCHOR_UNVERIFIED")
+        if anchor.get("head_hash") not in {row.get("hash") for row in rows}:
+            fail("CHAIN_REJECTED")
+        unanchored = False
+    signature = fake_signature(ns, payload)
+    stamp = _stamp(now)
+    _append_log(
+        log_path,
+        {
+            "epoch": int(now),
+            "hash": record["hash"],
+            "key_id": KEY_ID,
+            "ns": ns,
+            "prev_hash": record["prev_hash"],
+            "seq": seq,
+            "sig": signature,
+            "ts": stamp,
+            "unanchored": unanchored,
+            "witness_id": record["witness_id"],
+        },
+    )
+    _write_head(head_dir, ns, seq, record["hash"], stamp)
+    sys.stdout.write(
+        json.dumps(
+            {
+                "ok": True,
+                "sig": signature,
+                "key_id": KEY_ID,
+                "unanchored": unanchored,
+                "seq": seq,
+                "head_hash": record["hash"],
+            },
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+        + "\n"
+    )
+
+
+def _verify(ns: str, payload: bytes, sig: str, key_id: str) -> int:
+    if key_id != KEY_ID or not sig or "\n" in sig:
+        return 1
+    expect = fake_signature(ns, payload)
+    return 0 if hmac.compare_digest(expect, sig) else 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--ns", required=True)
+    parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--sig", default="")
+    parser.add_argument("--key-id", default="")
+    args = parser.parse_args(argv)
+    payload = sys.stdin.buffer.read(256 * 1024 + 1)
+    if len(payload) > 256 * 1024:
+        if args.verify:
+            return 1
+        fail("NOT_A_RECORD")
+    if args.verify:
+        return _verify(args.ns, payload, args.sig, args.key_id)
+    _sign(args.ns, payload)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except SystemExit:
+        raise
+    except Exception:
+        fail("WITNESS_UNAVAILABLE")

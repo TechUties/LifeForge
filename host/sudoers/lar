@@ -1,3 +1,7 @@
 # Owned by S8. CONTRACT.0 only marks the S13 region.
 # >>> lar:S13
+# Tier 1 witness signer. No wildcard. The private key is not on this line.
+# Installed as /usr/local/libexec/lar/lar-witness-sign from host/libexec/lar-witness-sign.
+# Parked human step: create user lar-witness and the witness key. This line does not.
+lar ALL=(lar-witness) NOPASSWD: /usr/local/libexec/lar/lar-witness-sign
 # <<< lar:S13

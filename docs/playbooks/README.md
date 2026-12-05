@@ -100,4 +100,5 @@ Quick anchors for links from the landing dashboard:
 <!-- >>> lar:S12 -->
 <!-- <<< lar:S12 -->
 <!-- >>> lar:S13 -->
+- S13.3 accountable witness. The lar-witness user and witness key generation stay a parked owner step.
 <!-- <<< lar:S13 -->

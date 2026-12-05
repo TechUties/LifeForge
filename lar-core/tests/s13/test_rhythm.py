@@ -65,7 +65,7 @@ KEPT = (
     "artifacts.py",
     "rhythm.py",
 )
-ABSENT = ("witness.py", "prep.py", "simulate.py", "road.py")
+ABSENT = ("prep.py", "simulate.py", "road.py")
 
 
 def _docker() -> None:
@@ -511,4 +511,3 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     assert "DROP FUNCTION" not in (migrations / "023_rhythm.down.sql").read_text(encoding="utf-8")
     nginx = (ROOT / "nginx/conf.d/default.conf").read_text(encoding="utf-8")
     assert "proxy_pass http://172.20.0.40:8000;" in nginx
-    assert "witness.py" not in text
