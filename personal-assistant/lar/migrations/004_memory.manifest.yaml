@@ -1,0 +1,21 @@
+id: "004_memory"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "001a_secrets"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.memory_records WHERE ns IS NULL"
+invariants:
+  - "memory_records_ns_rls"
+  - "memory_records_append_only"
+  - "one_active_per_lineage"
+emits: true

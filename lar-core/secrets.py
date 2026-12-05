@@ -194,3 +194,28 @@ def shred_key(conn: psycopg.Connection, ns: str, key_id: str) -> None:
         )
         if updated.rowcount != 1:
             raise SecretError("shred key not found")
+
+
+def load_shred_key(conn: psycopg.Connection, ns: str, key_id: str, kek: bytes) -> bytes:
+    """Unwrap a per-record key. A shredded key cannot decrypt its ciphertext."""
+    with conn.transaction():
+        _assume(conn, ns)
+        row = conn.execute(
+            """
+            SELECT wrapped, shredded_at
+            FROM lar.shred_keys
+            WHERE id = %s AND ns = %s
+            """,
+            (key_id, ns),
+        ).fetchone()
+    if row is None or row[1] is not None or not row[0]:
+        raise SecretError("shred key shredded")
+    return _unwrap_dek(bytes(row[0]), kek)
+
+
+def seal_with_key(plaintext: bytes, key: bytes, aad: bytes) -> tuple[bytes, bytes]:
+    return _seal(plaintext, key, aad)
+
+
+def open_with_key(ciphertext: bytes, nonce: bytes, key: bytes, aad: bytes) -> bytes:
+    return _open(ciphertext, nonce, key, aad)
