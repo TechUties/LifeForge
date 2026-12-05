@@ -33,6 +33,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s13_lang.py": ROOT / "lar-core/routers/s13_lang.py",
     "s2_delegation.py": ROOT / "lar-core/routers/s2_delegation.py",
     "s8_health.py": ROOT / "lar-core/routers/s8_health.py",
+    "s8_delivery.py": ROOT / "lar-core/routers/s8_delivery.py",
     "s12_shutdown.py": ROOT / "lar-core/routers/s12_shutdown.py",
 }
 _NS_ROUTE_MARKERS = (
@@ -54,6 +55,8 @@ def test_section_routers_mount_and_edge_lar_prefixes_preserve_uri():
         paths = _DECORATOR.findall(route_source.read_text(encoding="utf-8"))
         assert paths, name
         for path in paths:
+            if name == "s8_delivery.py" and path.startswith("/d/"):
+                continue
             assert path.startswith("/lar/v1/"), (name, path)
 
     core = str(ROOT / "lar-core")
