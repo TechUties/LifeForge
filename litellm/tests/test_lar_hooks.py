@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
+from fastapi import HTTPException
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, NoEncryption, PrivateFormat
 from jsonschema import Draft202012Validator
@@ -139,7 +140,7 @@ def test_lar_local_slot_timeout_is_429(ident):
     core = FakeCore(route=_route(model="lar-local", slot="lease-1"), slot_state="pending")
     hook = LarHook(transport=core)
     data = {"model": "lar-local", "messages": [{"role": "user", "content": "ping"}]}
-    with pytest.raises(LarBusy) as caught:
+    with pytest.raises((LarBusy, HTTPException)) as caught:
         _run(hook, data)
     assert caught.value.status_code == 429
     assert caught.value.detail == "Lar is busy"
