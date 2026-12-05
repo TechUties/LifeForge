@@ -1,0 +1,77 @@
+#!/bin/bash
+# Nightly backup. Copies a pre-built bundle file. Does not build or decrypt one.
+# The off-box target is a parked human step. This script does not install units.
+set -euo pipefail
+
+staging="${LAR_BACKUP_STAGING:-/var/lib/lar/backup/staging}"
+target="${LAR_BACKUP_TARGET:-}"
+bundle_dir="${LAR_KEYBUNDLE_DIR:-/var/lib/lar/keybundle}"
+rotation="${LAR_KEY_ROTATION_DATE:-}"
+fixture="${LAR_BACKUP_FIXTURE:-0}"
+
+if [ -z "$target" ]; then
+  printf '%s\n' "backup target is parked" >&2
+  if [ "$fixture" != "1" ]; then
+    exit 0
+  fi
+  target="${LAR_BACKUP_STAGING:?}/target"
+fi
+
+mkdir -p "$staging/postgres" "$staging/minio" "$staging/cards" "$target/keys"
+
+cat > "$staging/PLAN.txt" <<EOF
+pg_dump -Fc --username=lar_backup --dbname=lar --file=${staging}/postgres/lar.dump
+pg_dump -Fc --username=lar_backup --dbname=lar --table=lar.shred_keys --file=${staging}/postgres/shred_keys.dump
+mc mirror --overwrite src/lar-docs ${staging}/minio/lar-docs
+mc mirror --overwrite src/lar-capture ${staging}/minio/lar-capture
+mc mirror --overwrite src/lar-delivery ${staging}/minio/lar-delivery
+mc mirror --overwrite src/kb-private/lar ${staging}/minio/kb-private/lar
+http_proxy=http://lar_egress:3128 https_proxy=http://lar_egress:3128 restic -r ${target} backup --tag data ${staging}/postgres/lar.dump ${staging}/minio
+http_proxy=http://lar_egress:3128 https_proxy=http://lar_egress:3128 restic -r ${target} backup --tag shred_keys ${staging}/postgres/shred_keys.dump
+http_proxy=http://lar_egress:3128 https_proxy=http://lar_egress:3128 restic -r ${target} forget --tag data --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+http_proxy=http://lar_egress:3128 https_proxy=http://lar_egress:3128 restic -r ${target} forget --tag shred_keys --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+EOF
+
+# Fixture mode writes the plan and copies the bundle. It does not contact a database.
+if [ "$fixture" != "1" ]; then
+  printf '%s\n' "live backup is parked; plan written" >&2
+fi
+
+shopt -s nullglob
+files=("$bundle_dir"/bundle-*.age)
+if [ "${#files[@]}" -eq 0 ]; then
+  printf '%s\n' '{"state":"needs_you","title_code":"backup.bundle_missing","sentence":"key bundle missing or older than the newest rotation","reason":"missing"}' > "$staging/cards/bundle.json"
+  exit 0
+fi
+
+newest="$(printf '%s\n' "${files[@]}" | sort | tail -n 1)"
+base="$(basename "$newest" .age)"
+date="${base#bundle-}"
+cp -p "$newest" "$target/keys/${base}.age"
+if [ -f "$bundle_dir/${base}.json" ]; then
+  cp -p "$bundle_dir/${base}.json" "$target/keys/${base}.json"
+else
+  printf '%s\n' '{"state":"needs_you","title_code":"backup.bundle_missing_receipt","sentence":"key bundle missing or older than the newest rotation","reason":"missing_receipt"}' > "$staging/cards/bundle.json"
+fi
+if [ -n "$rotation" ] && [[ "$date" < "$rotation" ]]; then
+  printf '%s\n' '{"state":"needs_you","title_code":"backup.bundle_stale","sentence":"key bundle missing or older than the newest rotation","reason":"stale"}' > "$staging/cards/bundle.json"
+fi
+
+python3 - "$staging" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+files = []
+for path in sorted(root.rglob("*")):
+    if not path.is_file() or path.name == "MANIFEST.json":
+        continue
+    rel = path.relative_to(root).as_posix()
+    files.append({"path": rel, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size})
+payload = {
+    "format": "lar-backup-manifest/1",
+    "created_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "ns": "shared",
+    "files": files,
+}
+(root / "MANIFEST.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+PY

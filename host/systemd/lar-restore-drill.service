@@ -1,0 +1,12 @@
+[Unit]
+Description=Lar monthly restore drill
+After=docker.service
+
+[Service]
+Type=oneshot
+User=root
+Environment=LAR_ROOT=/srv/lar/app
+ExecStartPre=/bin/bash -c 'set -euo pipefail; mkdir -p /run/lar-drill; : > /run/lar-drill/was-running; if [ -f "$LAR_ROOT/scripts/lar-compose-env.sh" ]; then set -a; . "$LAR_ROOT/scripts/lar-compose-env.sh"; set +a; fi; docker compose ps --status running --services | grep -E "^(browserless|mcp-playwright)$" > /run/lar-drill/was-running || true'
+ExecStartPre=/bin/bash -c 'set -euo pipefail; if [ -f "$LAR_ROOT/scripts/lar-compose-env.sh" ]; then set -a; . "$LAR_ROOT/scripts/lar-compose-env.sh"; set +a; fi; docker compose stop browserless mcp-playwright'
+ExecStart=/usr/local/libexec/lar/lar-restore --archive /var/lib/lar/backup/latest --target /srv/lar/drill
+ExecStopPost=/bin/bash -c 'set -euo pipefail; if [ -f "$LAR_ROOT/scripts/lar-compose-env.sh" ]; then set -a; . "$LAR_ROOT/scripts/lar-compose-env.sh"; set +a; fi; if [ -f /run/lar-drill/was-running ]; then while IFS= read -r svc; do [ -n "$svc" ] || continue; docker compose start "$svc"; done < /run/lar-drill/was-running; fi'

@@ -63,6 +63,9 @@ def test_registry_covers_legacy_and_memory():
         "host.network_config",
         "host.install_package",
         "host.move_volume",
+        "storage.purge",
+        "storage.format",
+        "storage.cold_tier",
     }
     assert set(manifests) == legacy | {"memory.search", "memory.write_proposal", "memory.correct"} | connectors
     dockerfile = (ROOT / "mcp-gateway/Dockerfile").read_text(encoding="utf-8")

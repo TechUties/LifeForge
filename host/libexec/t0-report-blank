@@ -1,0 +1,10 @@
+#!/bin/bash
+# Report a blank disk into the discovery spool. Never formats.
+set -euo pipefail
+dev="${1:-}"
+case "$dev" in
+  ""|*[!A-Za-z0-9]*) printf '%s\n' "bad device" >&2; exit 2 ;;
+esac
+spool="${LAR_STORAGE_SPOOL:-/run/lar/storage-events}"
+mkdir -p "$spool"
+printf '{"kind":"blank","dev":"%s","fs_type":""}\n' "$dev" > "$spool/blank-${dev}.json"

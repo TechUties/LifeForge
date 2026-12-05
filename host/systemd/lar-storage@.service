@@ -1,0 +1,11 @@
+[Unit]
+Description=Mount a LARDATA volume and spool discovery
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/lar/lar-storage-mount %I
+
+[Install]
+WantedBy=local-fs.target

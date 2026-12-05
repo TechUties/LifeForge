@@ -132,3 +132,11 @@ connectors:
       - host.network_config
       - host.install_package
       - host.move_volume
+  - id: storage
+    kind: storage
+    status: bundled
+    intent: internal_reversible
+    tools:
+      - storage.purge
+      - storage.format
+      - storage.cold_tier
