@@ -1,5 +1,6 @@
-"""Route prefixes (§17.0). Section routers stay absent; BUS.1 mounts the platform routes."""
+"""Route prefixes (§17.0). Platform routes in app.py; merged section routers mount via discover()."""
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -7,11 +8,41 @@ PREFIXES = ("/lar/v1/", "/lar/health", "/health", "/bus/v1/events")
 LAR_CORE_UPSTREAM = "http://172.20.0.40:8000"
 _DECORATOR = re.compile(r"@(?:app|router)\.(?:get|post|put|delete|patch)\(\s*[\"']([^\"']+)")
 
+# Wave-0 stub: only routers for slices merged on this branch may exist; others stay absent.
+MOUNTED_SECTION_ROUTERS = {
+    "s11_namespaces.py": ROOT / "lar-core/namespaces.py",
+}
+_NS_ROUTE_MARKERS = (
+    "/lar/v1/ns/whoami",
+    "/lar/v1/ns/switch",
+    "/lar/v1/ns/merge-proposals",
+)
 
-def test_routers_are_absent_and_edge_lar_prefixes_preserve_uri():
+
+def test_section_routers_mount_and_edge_lar_prefixes_preserve_uri():
     router_dir = ROOT / "lar-core/routers"
-    section = list(router_dir.glob("s*.py")) if router_dir.is_dir() else []
-    assert section == []
+    section = sorted(p.name for p in router_dir.glob("s*.py")) if router_dir.is_dir() else []
+    assert set(section) <= set(MOUNTED_SECTION_ROUTERS)
+    for name in MOUNTED_SECTION_ROUTERS:
+        assert (router_dir / name).is_file(), f"missing mounted router {name}"
+
+    for name in section:
+        route_source = MOUNTED_SECTION_ROUTERS.get(name, router_dir / name)
+        paths = _DECORATOR.findall(route_source.read_text(encoding="utf-8"))
+        assert paths, name
+        for path in paths:
+            assert path.startswith("/lar/v1/"), (name, path)
+
+    core = ROOT / "lar-core"
+    if str(core) not in sys.path:
+        sys.path.insert(0, str(core))
+    from app import create_app
+
+    app = create_app(start_relay=False)
+    app_paths = set(app.openapi()["paths"])
+    for marker in _NS_ROUTE_MARKERS:
+        assert marker in app_paths, marker
+
     app_py = (ROOT / "lar-core/app.py").read_text(encoding="utf-8")
     paths = _DECORATOR.findall(app_py)
     assert paths
