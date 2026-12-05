@@ -1,0 +1,18 @@
+id: "013_pwa"
+version: 1
+domain: ops
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.push_subscriptions WHERE ns IS NULL"
+invariants:
+  - "push_subscriptions_ns_rls"
+emits: true

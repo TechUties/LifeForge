@@ -3817,6 +3817,40 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- <<< lar:S6 -->
 <!-- >>> lar:S10 -->
+<p><a id="lar-install" href="/">Install Lar</a></p>
+<form id="lar-profile-toggle">
+  <label for="lar-profile-target">Profile <input id="lar-profile-target" name="target_principal" autocomplete="username" required></label>
+  <button type="submit">Switch profile</button>
+  <p id="lar-profile-status" role="status"></p>
+</form>
+<script>
+document.getElementById("lar-profile-toggle").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var status = document.getElementById("lar-profile-status");
+  var target = document.getElementById("lar-profile-target").value;
+  var device = "dashboard";
+  try {
+    device = localStorage.getItem("lar-device-id") || device;
+    if (!localStorage.getItem("lar-device-id")) localStorage.setItem("lar-device-id", device);
+  } catch (err) {}
+  fetch("/lar/v1/ns/switch", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({target_principal: target, device_id: device})
+  }).then(function (res) {
+    return res.json().then(function (body) { return {ok: res.ok, body: body || {}}; });
+  }).then(function (result) {
+    var body = result.body || {};
+    if (body.status === "reauth_required" || body.switched !== true) {
+      status.textContent = "Re-authentication is required before the profile changes.";
+      return;
+    }
+    status.textContent = "Profile switched.";
+  }).catch(function () {
+    status.textContent = "Profile switch was refused.";
+  });
+});
+</script>
 <!-- <<< lar:S10 -->
 </body>
 </html>
