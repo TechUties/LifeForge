@@ -1,0 +1,26 @@
+[Unit]
+Description=Qdrant outside compose (Open WebUI). Binary must match the pinned image digest in docker-compose.yml.
+Before=docker.service
+Requires=lar-floor-lar0.service
+After=lar-floor-lar0.service
+
+[Service]
+Type=simple
+User=qdrant
+Group=qdrant
+Environment=QDRANT__SERVICE__HOST=10.255.0.1
+Environment=QDRANT__SERVICE__HTTP_PORT=6333
+Environment=QDRANT__SERVICE__GRPC_PORT=6334
+Environment=QDRANT__STORAGE__STORAGE_PATH=/var/lib/qdrant
+EnvironmentFile=/etc/qdrant/env
+ExecStart=/bin/sh -c 'exec /usr/local/bin/qdrant'
+Restart=on-failure
+StateDirectory=qdrant
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/qdrant
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

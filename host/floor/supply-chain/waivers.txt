@@ -1,0 +1,2 @@
+# id expiry-utc
+# A critical finding with a fix available fails the gate once the expiry has passed.
