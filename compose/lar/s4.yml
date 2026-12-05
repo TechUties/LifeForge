@@ -1,1 +1,5 @@
-services: {}
+# S4.1 memory. Lar's vectors live on lar-qdrant, not Open WebUI's Qdrant.
+services:
+  lar_core:
+    environment:
+      QDRANT_URL: http://lar-qdrant-host:6343
