@@ -37,7 +37,7 @@ KEPT = (
     "envprofile.py", "export.py", "correction.py", "deepwork.py", "model_select.py",
     "dissent.py", "urgency.py", "lar_delegation.py", "location.py", "artifacts.py", "semdiff.py",
 )
-ABSENT = ("witness.py", "rhythm.py", "lang.py", "prep.py", "simulate.py", "road.py")
+ABSENT = ("witness.py", "prep.py", "simulate.py", "road.py")
 
 
 def _docker() -> None:
@@ -410,7 +410,7 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     assert sql.count("USING (lar.ns_visible(ns))") == 5
     assert "CREATE FUNCTION" not in sql
     assert "DROP FUNCTION" not in (migrations / "024_semdiff.down.sql").read_text(encoding="utf-8")
-    for stem in ("008a", "011", "015", "021"):
+    for stem in ("011", "015"):
         assert list(migrations.glob(f"{stem}*")) == []
     nginx = (ROOT / "nginx/conf.d/default.conf").read_text(encoding="utf-8")
     assert "proxy_pass http://172.20.0.40:8000;" in nginx

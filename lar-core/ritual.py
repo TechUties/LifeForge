@@ -58,7 +58,11 @@ _state["trace"] = []
 
 
 def reset() -> None:
-    """Clear ritual process state. Tests call this between cases."""
+    """Open intake and leases and clear queued, tracked, and other ritual state.
+
+    create_app calls this before the scheduler and before any boot so a new
+    app does not inherit a closed intake. Tests call it between cases.
+    """
     _state.clear()
     _state.update(
         {

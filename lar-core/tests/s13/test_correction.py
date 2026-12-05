@@ -1,6 +1,7 @@
 """S13.1: a correction changes the next turn at once and memory only after confirm."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -566,7 +567,14 @@ def test_dockerfile_keeps_existing_modules_and_does_not_add_021():
     assert (migrations / "022_corrections.down.sql").is_file()
     assert (migrations / "022_corrections.manifest.yaml").is_file()
     assert not (migrations / "021_reflection.sql").exists()
-    assert list(migrations.glob("021*")) == []
+    spec = importlib.util.spec_from_file_location(
+        "ns_rls_s131", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    resilience = (migrations / "021_resilience.sql").read_text(encoding="utf-8")
+    assert module.lint(resilience) == []
     sql = (migrations / "022_corrections.sql").read_text(encoding="utf-8")
     assert "ns text NOT NULL" in sql
     assert "USING (lar.ns_visible(ns))" in sql

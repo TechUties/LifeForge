@@ -259,7 +259,8 @@ def test_static_contracts():
     assert (migrations / "021_resilience.down.sql").is_file()
     assert (migrations / "021_resilience.manifest.yaml").is_file()
     assert "handoff_notes" not in (migrations / "006_sched.sql").read_text(encoding="utf-8")
-    assert list(migrations.glob("008a*")) == []
+    health_sql = (migrations / "008a_health.sql").read_text(encoding="utf-8")
+    assert module.lint(health_sql) == []
     assert list(migrations.glob("011*")) == []
     assert list(migrations.glob("015*")) == []
 

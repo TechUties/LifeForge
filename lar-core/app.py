@@ -134,6 +134,9 @@ def create_app(
     publish: Any = None,
     start_relay: bool = False,
 ) -> FastAPI:
+    from ritual import reset
+
+    reset()
     loaded = registry or load_stages()
     install(loaded)
     identity = verifier or _build_verifier(bindings, redis, conn_factory)
