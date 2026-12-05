@@ -1,0 +1,19 @@
+id: "001b_namespaces"
+version: 1
+domain: ops
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.ns_sessions WHERE ns IS NULL"
+invariants:
+  - "namespaces_system_table"
+  - "ns_sessions_rls"
+emits: true

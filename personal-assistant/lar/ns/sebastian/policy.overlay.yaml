@@ -1,0 +1,5 @@
+apiVersion: lar.policy.overlay/v1
+rules:
+  - id: ns-cross-boundary-deny
+    match: {capability: ns.merge, principal.is_ns_owner: false}
+    decision: deny
