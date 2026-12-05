@@ -37,7 +37,7 @@ KINDS = (
 AUTHORITIES = ("owner_stated", "owner_confirmed", "inferred")
 PRIVACY = ("local_only", "tailnet", "cloud_ok")
 SENSITIVITY = ("public", "personal", "sensitive", "secret")
-REASONS = ("corrected", "changed_in_world", "merged", "expired")
+REASONS = ("corrected", "changed_in_world", "merged", "expired", "refuted")
 GATED_KINDS = frozenset({"person", "standing_decision"})
 AUTHORITY_RANK = {"inferred": 0, "owner_confirmed": 1, "owner_stated": 2}
 AUTHORITY_WEIGHT = {"owner_stated": 1.0, "owner_confirmed": 0.75, "inferred": 0.4}
@@ -502,6 +502,13 @@ class Store:
             blocked = current is not None and AUTHORITY_RANK[authority] < AUTHORITY_RANK[current["authority"]]
             if blocked:
                 status = "proposed"
+            retiring = (
+                current is not None
+                and str(reason) in {"refuted", "expired"}
+                and not blocked
+            )
+            if retiring:
+                status = "expired" if str(reason) == "expired" else "superseded"
             vector = self.embed_fn(statement)
             conflict = None
             if status == "active":
@@ -517,21 +524,25 @@ class Store:
             record_id = str(ULID())
             key_id = str(ULID())
             moment = self.now()
-            if status == "active" and current is not None and current["status"] in {"active", "proposed"}:
+            close_previous = current is not None and current["status"] in {"active", "proposed"} and (
+                status == "active" or retiring
+            )
+            if close_previous:
+                previous_status = "expired" if retiring and str(reason) == "expired" else "superseded"
                 self.conn.execute(
                     """
                     UPDATE lar.memory_records
-                    SET status = 'superseded',
+                    SET status = %s,
                         valid_to = %s,
                         superseded_by = %s,
                         supersession_reason = %s
                     WHERE id = %s
                     """,
-                    (moment, record_id, str(reason), current["id"]),
+                    (previous_status, moment, record_id, str(reason), current["id"]),
                 )
                 if current["embedding_id"]:
                     self.index.delete(memory_collection(ns), current["embedding_id"])
-                current["status"] = "superseded"
+                current["status"] = previous_status
                 self._emit("lar.memory.record.superseded", current, content_trust)
             embedding_id = record_id if status == "active" else None
             statement_ct, structured_ct, dek = self._seal_new(
@@ -734,7 +745,13 @@ class Store:
             "version": int(record["version"]),
             "kind": record["kind"],
             "authority": record["authority"],
-            "status": "superseded" if event_type.endswith(".superseded") else record["status"],
+            "status": (
+                record["status"]
+                if event_type.endswith(".superseded") and record.get("status") in {"superseded", "expired"}
+                else "superseded"
+                if event_type.endswith(".superseded")
+                else record["status"]
+            ),
         }
         if set(data) != set(EVENT_DATA_KEYS):
             raise MemoryStoreError("event_data_not_content_free", 500)
