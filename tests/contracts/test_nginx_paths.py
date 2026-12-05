@@ -13,6 +13,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s11_namespaces.py": ROOT / "lar-core/namespaces.py",
     "s3_stream.py": ROOT / "lar-core/routers/s3_stream.py",
     "s4_memory.py": ROOT / "lar-core/routers/s4_memory.py",
+    "s6_activity.py": ROOT / "lar-core/routers/s6_activity.py",
 }
 _NS_ROUTE_MARKERS = (
     "/lar/v1/ns/whoami",

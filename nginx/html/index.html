@@ -3693,6 +3693,128 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 <!-- <<< lar:S3 -->
 <!-- >>> lar:S6 -->
+<section id="lar-activity" aria-labelledby="lar-activity-heading">
+  <div class="lar-activity-bar">
+    <h2 id="lar-activity-heading">Activity</h2>
+    <button type="button" id="lar-activity-sentence">Show every reason</button>
+  </div>
+  <div id="lar-activity-chips" role="toolbar" aria-label="Filter by failure class"></div>
+  <div id="lar-activity-list" aria-live="polite"></div>
+  <p id="lar-activity-status" role="status">Activity waits for a signed session.</p>
+</section>
+<style>
+  #lar-activity {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(243, 241, 234, 0.28);
+  }
+  #lar-activity h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .lar-activity-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  #lar-activity-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  #lar-activity button {
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    color: #0c0d0f;
+    background: #d7c4a3;
+    border: 1px solid #0c0d0f;
+    border-radius: 8px;
+    padding: 4px 8px;
+    cursor: pointer;
+  }
+  #lar-activity button[aria-pressed="true"] { background: #f3f1ea; }
+  #lar-activity button:focus-visible { outline: 2px solid #d7c4a3; outline-offset: 2px; }
+  .lar-activity-row { padding: 8px 0; border-top: 1px solid rgba(243, 241, 234, 0.12); }
+  .lar-activity-row p { margin: 0 0 4px; font-size: 16px; line-height: 24px; }
+</style>
+<script>
+(function () {
+  var panel = document.getElementById("lar-activity");
+  var live = document.getElementById("lar-live");
+  var list = document.getElementById("lar-activity-list");
+  var chips = document.getElementById("lar-activity-chips");
+  var status = document.getElementById("lar-activity-status");
+  var sentence = document.getElementById("lar-activity-sentence");
+  var classes = ["POLICY_DENIED","NEEDS_CONFIRMATION","TOOL_UNAVAILABLE","TIMEOUT","RATE_LIMITED","BUDGET_EXHAUSTED","PROVIDER_ERROR","VERIFICATION_FAILED","PRIVACY_BLOCKED","INPUT_INVALID","PROMPT_INJECTION_SUSPECTED","PRIVILEGE_FORBIDDEN","NETWORK_UNPROTECTED","MIGRATION_BLOCKED","STORAGE_PRESSURE","AUTHORSHIP_BOUNDARY","CONTEXT_INSUFFICIENT","UNKNOWN"];
+  var filter = "";
+  var force = false;
+  if (live && panel && panel.parentNode !== live) live.appendChild(panel);
+  function el(tag, text) {
+    var node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    return node;
+  }
+  function chip(label, value) {
+    var button = el("button", label);
+    button.type = "button";
+    button.setAttribute("aria-pressed", value === filter ? "true" : "false");
+    button.addEventListener("click", function () {
+      filter = value;
+      load();
+    });
+    chips.appendChild(button);
+  }
+  if (chips) {
+    chip("All", "");
+    classes.forEach(function (name) { chip(name, name); });
+  }
+  if (sentence) {
+    sentence.addEventListener("click", function () {
+      force = !force;
+      sentence.setAttribute("aria-pressed", force ? "true" : "false");
+      sentence.textContent = force ? "Reasons are shown" : "Show every reason";
+      load();
+    });
+  }
+  function render(rows) {
+    list.textContent = "";
+    if (!rows.length) {
+      if (status) status.textContent = "No activity in this filter.";
+      return;
+    }
+    if (status) status.textContent = rows.length + " activities.";
+    rows.forEach(function (row) {
+      var item = el("article");
+      item.className = "lar-activity-row";
+      var line = (row.action || "action") + " " + (row.outcome || "");
+      item.appendChild(el("p", line));
+      if (row.failure_class) item.appendChild(el("p", row.failure_class));
+      if (row.why) item.appendChild(el("p", row.why));
+      if (row.undo && row.undo.available && row.undo.proposal_id) {
+        item.appendChild(el("p", "Undo proposal " + row.undo.proposal_id));
+      }
+      list.appendChild(item);
+    });
+  }
+  function load() {
+    var url = "/lar/v1/activity";
+    var query = [];
+    if (filter) query.push("failure_class=" + encodeURIComponent(filter));
+    if (force) query.push("force_sentence=1");
+    if (query.length) url += "?" + query.join("&");
+    fetch(url, {headers: {"Accept": "application/json"}})
+      .then(function (res) {
+        if (res.status === 401) {
+          if (status) status.textContent = "Sign in on the tailnet to review activity.";
+          return null;
+        }
+        if (!res.ok) {
+          if (status) status.textContent = "Activity could not be loaded.";
+          return null;
+        }
+        return res.json();
+      })
+      .then(function (body) {
+        if (!body) return;
+        render(body.activity || []);
+      })
+      .catch(function () {
+        if (status) status.textContent = "Activity could not be loaded.";
+      });
+  }
+  load();
+})();
+</script>
 <!-- <<< lar:S6 -->
 <!-- >>> lar:S10 -->
 <!-- <<< lar:S10 -->

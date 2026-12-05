@@ -1,0 +1,20 @@
+id: "007_trust"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT activity_id FROM lar.activity WHERE ns IS NULL"
+    - "SELECT task_type FROM lar.calibration WHERE ns IS NULL"
+invariants:
+  - "activity_ns_rls"
+  - "calibration_ns_rls"
+emits: true

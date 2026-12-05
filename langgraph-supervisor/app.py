@@ -203,8 +203,10 @@ def node_execution_verification(state: SupervisorState) -> SupervisorState:
         if STRICT_VERIFY and not verified:
             state["claimed"] = False
             state["status"] = "unverified"
+            _lar_s6_signal(state)
             return state
     state["verified"] = True
+    _lar_s6_signal(state)
     return state
 
 
@@ -439,3 +441,70 @@ async def _gateway_invoke(payload: ExecutePayload) -> dict[str, Any]:
         raise HTTPException(status_code=resp.status_code, detail=f"Gateway invoke failed: {resp.text[:500]}")
     return resp.json()
 # <<< lar:S2
+
+# S6.1 confidence signal. The graph edges are unchanged. A missing namespace
+# skips the bus (no default namespace). Basis is tool_verified 1 or 0.
+_lar_s6_signalled: list[dict[str, Any]] = []
+
+
+def _lar_s6_namespace() -> str | None:
+    try:
+        token = _lar_s2_inbound.get()
+    except Exception:
+        return None
+    parts = str(token or "").split(".")
+    if len(parts) != 3 or parts[0] != "v1" or not parts[1]:
+        return None
+    import base64
+
+    pad = "=" * (-len(parts[1]) % 4)
+    try:
+        body = json.loads(base64.urlsafe_b64decode(parts[1] + pad))
+    except Exception:
+        return None
+    ns = body.get("ns") if isinstance(body, dict) else None
+    if isinstance(ns, str) and ns:
+        return ns
+    return None
+
+
+def _lar_s6_trust(verified: bool) -> dict[str, Any]:
+    value = 1.0 if verified else 0.0
+    band = "high" if value >= 0.85 else "abstain"
+    return {
+        "value": value,
+        "band": band,
+        "show": "hidden" if band == "high" else "sentence",
+        "basis": [{"kind": "tool_verified", "value": value, "weight": 1.0}],
+        "weakest_link": "tool_verified",
+        "calibration_model": "identity",
+        "abstain": band == "abstain",
+    }
+
+
+def _lar_s6_signal(state: SupervisorState) -> None:
+    """Publish lar.trust.confidence.signalled. Failures stay off the graph result."""
+    try:
+        trust = _lar_s6_trust(bool(state.get("verified")))
+        _lar_s6_signalled.append(trust)
+        ns = _lar_s6_namespace()
+        if not ns:
+            return
+        import lar_bus
+
+        envelope = lar_bus.new_envelope(
+            type="lar.trust.confidence.signalled",
+            source="lar://supervisor/verification",
+            namespace=ns,
+            actor={"kind": "system", "principal": "svc:langgraph_supervisor"},
+            privacy={"class": "local_only", "sensitivity": "personal", "content_trust": "untrusted", "tags": []},
+            data={},
+        )
+        envelope["trust"] = trust
+        lar_bus.validate_envelope(envelope)
+        _lar_s6_signalled.append(envelope)
+        if lar_bus.database_url():
+            lar_bus.publish(envelope)
+    except Exception:
+        logger.exception("confidence signal skipped")
+
