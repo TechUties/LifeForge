@@ -1282,6 +1282,7 @@ services:
       - ./compose/lar/proxy-env.sh:/lar/proxy-env.sh:ro
       - ./personal-assistant/lar/schemas:/opt/lar/schemas:ro
       - ./personal-assistant/lar/services.yaml:/opt/lar/services.yaml:ro
+      - ./personal-assistant/lar/character.yaml:/opt/lar/character.yaml:ro
       - ./secrets/identity/pub:/run/secrets/lar_identity_pub:ro
     depends_on:
       postgres:

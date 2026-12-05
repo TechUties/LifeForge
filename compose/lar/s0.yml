@@ -41,6 +41,7 @@ services:
       LAR_BUS_URL: redis://lar_bus:6379/0
       LAR_SCHEMA_DIR: /opt/lar/schemas
       LAR_SERVICES_FILE: /opt/lar/services.yaml
+      LAR_CHARACTER_FILE: /opt/lar/character.yaml
       LAR_RELAY: "1"
       LAR_EGRESS_SERVICE: lar_core
       LAR_IDENTITY_KEY_FILE: /run/secrets/lar_identity_lar_core
