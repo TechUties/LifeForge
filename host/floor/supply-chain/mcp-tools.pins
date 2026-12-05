@@ -1,0 +1,10 @@
+# Image IDs for mcp_fetch, mcp_playwright, mcp_filesystem and mcp_memory are
+# recorded as local lines in digests.lock when those images are built.
+# The Dockerfiles under mcp-tools/ still install @latest. Those paths are owned
+# by S8 and are outside this slice's write set, so the package pins are not
+# edited here.
+mcp_fetch mcp-server-fetch UNPINNED
+mcp_playwright @playwright/mcp UNPINNED
+mcp_filesystem @modelcontextprotocol/server-filesystem UNPINNED
+mcp_memory @modelcontextprotocol/server-memory UNPINNED
+supergateway UNPINNED

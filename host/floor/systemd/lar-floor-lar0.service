@@ -1,0 +1,11 @@
+[Unit]
+Description=Lar floor: dummy interface lar0 (10.255.0.1/32)
+Before=docker.service qdrant.service lar-qdrant.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh /usr/local/libexec/lar-floor/lar0-up.sh
+
+[Install]
+WantedBy=multi-user.target

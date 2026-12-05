@@ -1,0 +1,10 @@
+[Unit]
+Description=Lar floor: freeze (ufw deny, DOCKER-USER drop, stop containers)
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/libexec/lar-floor/freeze.sh --trigger console
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+PrivateTmp=yes

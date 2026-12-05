@@ -1,1 +1,16 @@
-services: {}
+# Qdrant outside compose (roadmap §11.5), behind LAR_QDRANT_OUTSIDE=1.
+# Until that flag is set, the lar:S9 region of lifeforge.sh exports the holdback
+#   COMPOSE_PROFILES=...,legacy-qdrant
+#   LAR_QDRANT_URI=http://qdrant:6333
+# so this file does not move a running stack by itself.
+# Direct docker compose does not source that holdback. Export the same two
+# variables until the snapshot move in docs/playbooks/lar-floor.md is done.
+services:
+  qdrant:
+    profiles: ["legacy-qdrant"]
+  open-webui:
+    environment:
+      QDRANT_URI: ${LAR_QDRANT_URI:-http://lar-qdrant-host:6333}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+    extra_hosts:
+      - "lar-qdrant-host:10.255.0.1"

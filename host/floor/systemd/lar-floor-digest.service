@@ -1,0 +1,13 @@
+[Unit]
+Description=Lar floor: container digest drift check
+Before=docker.service
+ConditionPathExists=/srv/lar-recovery/digests.lock
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sh -c 'exec /usr/bin/minisign -Vm /srv/lar-recovery/digests.lock -p /etc/lar/recovery.pub'
+ExecStart=/bin/bash /usr/local/libexec/lar-floor/digest-check.sh
+ProtectSystem=strict
+ReadWritePaths=/var/log/lar-floor /var/lib/lar-floor
+NoNewPrivileges=yes
+PrivateTmp=yes

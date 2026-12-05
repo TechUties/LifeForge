@@ -81,6 +81,47 @@ trap _lar_s1_try_install DEBUG
 # >>> lar:S8
 # <<< lar:S8
 # >>> lar:S9
+# S9.1: stage updates, preflight image ids, hold Qdrant outside compose until LAR_QDRANT_OUTSIDE=1.
+if [[ "${LAR_QDRANT_OUTSIDE:-0}" != "1" ]]; then
+    case ":${COMPOSE_PROFILES:-}:" in
+        *:legacy-qdrant:*) ;;
+        *) COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}legacy-qdrant" ;;
+    esac
+    export COMPOSE_PROFILES
+    if [[ -z "${LAR_QDRANT_URI:-}" ]]; then
+        export LAR_QDRANT_URI="http://qdrant:6333"
+    fi
+fi
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    case "${1:-}" in
+        update)
+            shift
+            if [[ "${1:-}" == "promote" ]]; then
+                shift
+                exec "$SCRIPT_DIR/scripts/weekly-stack-update.sh" promote "$@"
+            fi
+            if [[ "${1:-}" == "--apply-now" ]]; then
+                shift
+                exec "$SCRIPT_DIR/scripts/weekly-stack-update.sh" --apply-now "$@"
+            fi
+            exec "$SCRIPT_DIR/scripts/weekly-stack-update.sh" --stage "$@"
+            ;;
+        update-rollback)
+            shift
+            exec "$SCRIPT_DIR/scripts/weekly-stack-update.sh" rollback "$@"
+            ;;
+        start|portable|server|restart)
+            "$SCRIPT_DIR/host/floor/libexec/digest-check.sh" --preflight-compose || exit $?
+            ;;
+        start-service)
+            if [[ "${LAR_QDRANT_OUTSIDE:-0}" == "1" && "${2:-}" == "qdrant" ]]; then
+                echo "qdrant is outside compose; start qdrant.service at the console (docs/playbooks/lar-floor.md)" >&2
+                exit 1
+            fi
+            "$SCRIPT_DIR/host/floor/libexec/digest-check.sh" --preflight-service "${2:-}" || exit $?
+            ;;
+    esac
+fi
 # <<< lar:S9
 # >>> lar:S10
 # <<< lar:S10
