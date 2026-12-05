@@ -30,6 +30,7 @@ verification:
   supervisor: false
 emits:
   - lar.ops.privilege.*
+  - lar.agent.tool.call.*
 privilege:
   tier: 1
   wrapper: /usr/local/libexec/lar/t1-mount-volume

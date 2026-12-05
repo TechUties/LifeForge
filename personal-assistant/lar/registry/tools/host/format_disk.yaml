@@ -30,6 +30,8 @@ verification:
   supervisor: true
 emits:
   - lar.ops.privilege.*
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*
 privilege:
   tier: 2
   wrapper: /usr/local/libexec/lar/t2-format-disk
