@@ -14,6 +14,24 @@ source "$ROOT_DIR/scripts/lar-compose-env.sh"
 # >>> lar:S0
 # <<< lar:S0
 # >>> lar:S1
+lar_s1_phase_a() {
+    compose_cmd --profile tailnet config --quiet || exit 1
+    compose_cmd --profile ollama config --quiet || exit 1
+    compose_cmd --profile agent-runners config --quiet || exit 1
+    bash -n "$ROOT_DIR/scripts/check-tailnet-exposure.sh" || exit 1
+    bash -n "$ROOT_DIR/scripts/lar-route-check.sh" || exit 1
+    bash -n "$ROOT_DIR/scripts/lar-nginx-test.sh" || exit 1
+    "$ROOT_DIR/scripts/check-tailnet-exposure.sh" || exit 1
+}
+
+lar_s1_arm() {
+    [[ "${BASH_COMMAND:-}" == 'echo "[smoke] Phase A — compose + shell syntax"' ]] || return 0
+    trap - DEBUG
+    lar_s1_phase_a
+    return 0
+}
+
+trap lar_s1_arm DEBUG
 # <<< lar:S1
 # >>> lar:S2
 # <<< lar:S2

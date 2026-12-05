@@ -30,6 +30,41 @@ lar_migrate_cmd() {
 }
 # <<< lar:S0
 # >>> lar:S1
+# Shared-file region is at load time. show_help and validate_security are defined
+# later, so install the S1 help line and the exposure guard once both exist.
+_lar_s1_try_install() {
+    if declare -F show_help >/dev/null 2>&1 && declare -F validate_security >/dev/null 2>&1; then
+        trap - DEBUG
+        _lar_s1_install
+    fi
+    return 0
+}
+
+_lar_s1_install() {
+    local src
+    src="$(declare -f show_help)"
+    eval "${src/show_help/show_help_lar_s1_orig}"
+    show_help() {
+        show_help_lar_s1_orig "$@"
+        echo "  start-service ts_lar       Start the tailnet edge node (profile tailnet; needs TS_LAR_AUTHKEY)"
+        echo "  start-service ts_lar_app   Start the Lar app tailnet node (profile tailnet; needs TS_LAR_APP_AUTHKEY)"
+    }
+    src="$(declare -f validate_security)"
+    eval "${src/validate_security/validate_security_lar_s1_orig}"
+    validate_security() {
+        local rc=0
+        validate_security_lar_s1_orig "$@" || rc=$?
+        if [[ -f "$SCRIPT_DIR/scripts/check-tailnet-exposure.sh" ]]; then
+            if ! "$SCRIPT_DIR/scripts/check-tailnet-exposure.sh"; then
+                warn "  - tailnet exposure guard failed (scripts/check-tailnet-exposure.sh)"
+                rc=1
+            fi
+        fi
+        return "$rc"
+    }
+}
+
+trap _lar_s1_try_install DEBUG
 # <<< lar:S1
 # >>> lar:S2
 # <<< lar:S2

@@ -1,1 +1,24 @@
-services: {}
+# S1 compose override. nginx is not an S1-owned service; attaching it to lar_edge
+# is a network change, so it lives here (roadmap §2.3a). The lar_edge network is
+# top-level and cannot sit inside the services-scoped lar:S1 marker.
+services:
+  nginx:
+    networks:
+      lar_edge:
+        ipv4_address: 172.29.0.2
+  litellm:
+    volumes:
+      - ./litellm/lar_hooks.py:/app/lar_hooks.py:ro
+
+networks:
+  lar_edge:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.0.0/28
+          gateway: 172.29.0.1
+
+volumes:
+  ts_lar_state:
+  ts_lar_app_state:

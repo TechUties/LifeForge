@@ -7,6 +7,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- >>> lar:S0 -->
 <!-- <<< lar:S0 -->
 <!-- >>> lar:S1 -->
+- S1.1: tailnet edge (ts_lar Serve, no Funnel) and Ollama aliases lar-local / lar-default in the LiteLLM routing table.
 <!-- <<< lar:S1 -->
 <!-- >>> lar:S2 -->
 <!-- <<< lar:S2 -->
