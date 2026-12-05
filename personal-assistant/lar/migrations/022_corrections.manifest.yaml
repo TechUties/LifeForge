@@ -1,0 +1,19 @@
+id: "022_corrections"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "004_memory"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.corrections WHERE ns IS NULL"
+invariants:
+  - "corrections_ns_rls"
+emits: true
