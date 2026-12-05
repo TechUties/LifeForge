@@ -12,9 +12,20 @@ def _config(profile: str | None = None) -> dict:
     env["AFFINE_DB_PASSWORD"] = env.get("AFFINE_DB_PASSWORD") or "dummy"
     # Do not load a developer .env. Compose still reads a project .env if one
     # exists; this worktree must not carry one. The dummy above is enough.
-    cmd = ["bash", "-lc", 'source scripts/lar-compose-env.sh && docker compose config --format json']
+    # s9.yml profiles qdrant. The locked compose helper cannot append the
+    # holdback, and a CLI --profile drops COMPOSE_PROFILES on Compose 2.40.
+    holdback = (
+        'if [ "${LAR_QDRANT_OUTSIDE:-0}" != 1 ]; then '
+        'COMPOSE_FILE="${COMPOSE_FILE}:${PWD}/compose/lar/s9-holdback.yml"; '
+        "export COMPOSE_FILE; fi"
+    )
+    cmd = ["bash", "-lc", f"source scripts/lar-compose-env.sh && {holdback} && docker compose config --format json"]
     if profile:
-        cmd = ["bash", "-lc", f'source scripts/lar-compose-env.sh && docker compose --profile {profile} config --format json']
+        cmd = [
+            "bash",
+            "-lc",
+            f"source scripts/lar-compose-env.sh && {holdback} && docker compose --profile {profile} config --format json",
+        ]
     result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     return json.loads(result.stdout)

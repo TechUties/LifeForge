@@ -91,6 +91,14 @@ if [[ "${LAR_QDRANT_OUTSIDE:-0}" != "1" ]]; then
     if [[ -z "${LAR_QDRANT_URI:-}" ]]; then
         export LAR_QDRANT_URI="http://qdrant:6333"
     fi
+    # Compose treats a CLI --profile as the whole set and drops COMPOSE_PROFILES.
+    # The locked compose helper cannot append this. Clearing the profile keeps
+    # qdrant in the project until LAR_QDRANT_OUTSIDE=1.
+    case ":${COMPOSE_FILE:-}:" in
+        *"/compose/lar/s9-holdback.yml:"*) ;;
+        *) COMPOSE_FILE="${COMPOSE_FILE}:${SCRIPT_DIR}/compose/lar/s9-holdback.yml" ;;
+    esac
+    export COMPOSE_FILE
 fi
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     case "${1:-}" in

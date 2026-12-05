@@ -1,12 +1,12 @@
 # Qdrant outside compose (roadmap §11.5), behind LAR_QDRANT_OUTSIDE=1.
-# Until that flag is set, the lar:S9 region of lifeforge.sh and
-# scripts/lar-compose-env.sh export the holdback
+# Until that flag is set, the lar:S9 region of lifeforge.sh exports the holdback
 #   COMPOSE_PROFILES=...,legacy-qdrant
 #   LAR_QDRANT_URI=http://qdrant:6333
-# so this file does not move a running stack by itself.
-# A raw docker compose that does not source the helper does not see that
-# holdback. Export the same two variables until the snapshot move in
-# docs/playbooks/lar-floor.md is done.
+# and appends compose/lar/s9-holdback.yml. scripts/lar-compose-env.sh is
+# contract-locked, so it cannot append that file. A CLI --profile replaces
+# COMPOSE_PROFILES; the holdback file clears this profile so qdrant stays
+# in the project. Export the same variables, and append the holdback file,
+# until the snapshot move in docs/playbooks/lar-floor.md is done.
 services:
   qdrant:
     profiles: ["legacy-qdrant"]

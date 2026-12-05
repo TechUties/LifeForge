@@ -2,13 +2,15 @@
 
 The repo now contains the floor units, `freeze.sh`, and the digest-lock tooling. Nothing in this change installed them. No unit was enabled, no file was written under `/etc`, auditd was not loaded, signing keys were not generated, and the running Qdrant was not moved.
 
-`compose/lar/s9.yml` is the Qdrant-outside-compose override. It is inactive for `./lifeforge.sh` until you set `LAR_QDRANT_OUTSIDE=1` after the snapshot move below. Until then, `lifeforge.sh` and `scripts/lar-compose-env.sh` keep profile `legacy-qdrant` enabled, `scripts/lar-compose-env.sh` appends `compose/lar/s9-holdback.yml` so a CLI `--profile` cannot drop Qdrant, and `QDRANT_URI` stays `http://qdrant:6333`.
+`compose/lar/s9.yml` is the Qdrant-outside-compose override. It is inactive for `./lifeforge.sh` until you set `LAR_QDRANT_OUTSIDE=1` after the snapshot move below. Until then, `lifeforge.sh` keeps profile `legacy-qdrant` enabled and appends `compose/lar/s9-holdback.yml` so a CLI `--profile` cannot drop Qdrant. `QDRANT_URI` stays `http://qdrant:6333`. `scripts/lar-compose-env.sh` is contract-locked and does not apply this holdback.
 
-A raw `docker compose` that does not source `scripts/lar-compose-env.sh` does not see that holdback. Before any such command, export:
+A `docker compose` that only sources `scripts/lar-compose-env.sh` does not see that holdback. Source the helper first, then export. The holdback file is what keeps Qdrant present when the command also passes `--profile`, because Compose 2.40 drops `COMPOSE_PROFILES` in that case:
 
 ```bash
+source scripts/lar-compose-env.sh
 export COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}legacy-qdrant"
 export LAR_QDRANT_URI=http://qdrant:6333
+export COMPOSE_FILE="${COMPOSE_FILE}:${PWD}/compose/lar/s9-holdback.yml"
 ```
 
 ## Human install (do this at the console; the merge does not)

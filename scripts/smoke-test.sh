@@ -48,6 +48,16 @@ trap lar_s1_arm DEBUG
 # >>> lar:S8
 # <<< lar:S8
 # >>> lar:S9
+if [[ "${LAR_QDRANT_OUTSIDE:-0}" != "1" ]]; then
+    case ":${COMPOSE_FILE:-}:" in
+        *"/compose/lar/s9-holdback.yml:"*) ;;
+        *) COMPOSE_FILE="${COMPOSE_FILE}:${ROOT_DIR}/compose/lar/s9-holdback.yml" ;;
+    esac
+    export COMPOSE_FILE
+    if [[ -z "${LAR_QDRANT_URI:-}" ]]; then
+        export LAR_QDRANT_URI="http://qdrant:6333"
+    fi
+fi
 # <<< lar:S9
 # >>> lar:S10
 # <<< lar:S10
