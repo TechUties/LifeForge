@@ -1,0 +1,32 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: memory.memory_write_proposal
+gateway_name: memory.write_proposal
+connector: memory
+provider: lar_core
+mcp_server: null
+version: 1
+description: Draft a memory record. Nothing is stored until the owner confirms.
+capabilities: [memory]
+side_effect:
+  class: draft
+  reversible: true
+  external: false
+scopes: [memory_draft]
+data:
+  sensitivity: sensitive
+  privacy_class_out: local_only
+  reads_untrusted_content: false
+confirmation:
+  required: policy
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*

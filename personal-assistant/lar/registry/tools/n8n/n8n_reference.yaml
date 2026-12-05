@@ -1,0 +1,32 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: n8n.n8n_reference
+gateway_name: n8n_reference
+connector: n8n
+provider: n8n
+mcp_server: null
+version: 1
+description: Read tool n8n_reference.
+capabilities: [n8n]
+side_effect:
+  class: read
+  reversible: true
+  external: false
+scopes: [n8n_read]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: never
+  downgrade_to: propose
+rate_limits:
+  per_minute: 60
+  per_day: 2000
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*

@@ -78,6 +78,13 @@ lar_s1_arm() {
 trap lar_s1_arm DEBUG
 # <<< lar:S1
 # >>> lar:S2
+lar_s2_arm() {
+    if [[ "${BASH_COMMAND:-}" == 'echo "[smoke] Phase A — compose + shell syntax"' ]]; then
+        "$ROOT_DIR/scripts/lar-gate-check.sh" || exit 1
+    fi
+    declare -F lar_s1_arm >/dev/null && lar_s1_arm
+}
+trap lar_s2_arm DEBUG
 # <<< lar:S2
 # >>> lar:S3
 # <<< lar:S3

@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: n8n.n8n_activate_workflow
+gateway_name: n8n_activate_workflow
+connector: n8n
+provider: n8n
+mcp_server: null
+version: 1
+description: External n8n commit n8n_activate_workflow.
+capabilities: [n8n]
+side_effect:
+  class: commit
+  reversible: true
+  external: true
+scopes: [n8n_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: always
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: true
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

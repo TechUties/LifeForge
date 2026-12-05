@@ -1,0 +1,48 @@
+- request:
+    side_effect: read
+  decision: allow
+  rule_id: reads
+- request:
+    side_effect: commit
+    tainted: true
+    external: true
+    reversible: false
+  decision: allow_as_proposal
+  rule_id: tainted-run-commits
+- request:
+    side_effect: commit
+    tainted: false
+    external: true
+    reversible: true
+    is_ns_owner: true
+    autonomy_level: 1
+  decision: allow_as_proposal
+- request:
+    side_effect: commit
+    tainted: false
+    external: false
+    reversible: true
+    is_ns_owner: true
+    autonomy_level: 1
+    actor_kind: lar
+  decision: allow
+  obligations: [log_activity]
+- request:
+    side_effect: commit
+    external: false
+    reversible: true
+    is_ns_owner: false
+    autonomy_level: 1
+    tainted: false
+  decision: deny
+- request:
+    side_effect: commit
+    actor_kind: scheduler
+    provider: claude_code
+    tainted: false
+    external: false
+    reversible: true
+    is_ns_owner: false
+    autonomy_level: 0
+  decision: deny
+  rule_id: scheduler-no-subscription-runners

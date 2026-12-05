@@ -1,0 +1,32 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: kb.kb_extract_text
+gateway_name: kb_extract_text
+connector: kb
+provider: kb
+mcp_server: null
+version: 1
+description: Read tool kb_extract_text.
+capabilities: [kb]
+side_effect:
+  class: read
+  reversible: true
+  external: false
+scopes: [kb_read]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: true
+confirmation:
+  required: never
+  downgrade_to: propose
+rate_limits:
+  per_minute: 60
+  per_day: 2000
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*

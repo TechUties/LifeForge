@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: kb.kb_put_object
+gateway_name: kb_put_object
+connector: kb
+provider: kb
+mcp_server: null
+version: 1
+description: Write an object. A key under lar/drafts/ in kb-private is a draft.
+capabilities: [kb]
+side_effect:
+  class: commit
+  reversible: true
+  external: false
+scopes: [kb_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: policy
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

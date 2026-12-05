@@ -1,0 +1,65 @@
+# Connector catalog v1. Affine stays unregistered: an empty tool list denies every call.
+version: "1"
+connectors:
+  - id: vikunja
+    kind: tasks
+    status: bundled
+    tools:
+      - tasks_list
+      - tasks_due
+      - tasks_create
+      - tasks_complete
+      - tasks_delete
+  - id: ntfy
+    kind: notify
+    status: bundled
+    tools:
+      - notify_publish
+      - notify_status
+  - id: n8n
+    kind: workflows
+    status: bundled
+    tools:
+      - n8n_list_workflows
+      - n8n_get_workflow
+      - n8n_create_workflow
+      - n8n_update_workflow
+      - n8n_delete_workflow
+      - n8n_activate_workflow
+      - n8n_deactivate_workflow
+      - n8n_create_and_activate_workflow
+      - n8n_run_webhook
+      - n8n_list_executions
+      - n8n_get_execution
+      - n8n_delete_execution
+      - n8n_list_credentials
+      - n8n_get_node_types
+      - n8n_diagnose_workflow
+      - n8n_reference
+      - n8n_mcp_search_nodes
+      - n8n_mcp_get_node
+      - n8n_mcp_search_templates
+      - n8n_mcp_get_template
+      - n8n_mcp_validate_node
+  - id: kb
+    kind: documents
+    status: bundled
+    tools:
+      - kb_list_objects
+      - kb_get_object
+      - kb_extract_text
+      - kb_search
+      - kb_put_object
+      - kb_index_document
+  - id: memory
+    kind: memory
+    status: forwarded
+    provider: lar_core
+    tools:
+      - memory.search
+      - memory.write_proposal
+      - memory.correct
+  - id: affine
+    kind: notes
+    status: unregistered
+    tools: []

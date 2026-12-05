@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: vikunja.tasks_delete
+gateway_name: tasks_delete
+connector: vikunja
+provider: vikunja
+mcp_server: null
+version: 1
+description: Delete a Vikunja task. Irreversible, so it becomes a proposal.
+capabilities: [vikunja]
+side_effect:
+  class: commit
+  reversible: false
+  external: false
+scopes: [vikunja_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: always
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: true
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

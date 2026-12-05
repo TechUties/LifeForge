@@ -1,0 +1,33 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: vikunja.tasks_complete
+gateway_name: tasks_complete
+connector: vikunja
+provider: vikunja
+mcp_server: null
+version: 1
+description: Mark a Vikunja task done. Internal and reversible for the namespace owner.
+capabilities: [vikunja]
+side_effect:
+  class: commit
+  reversible: true
+  external: false
+scopes: [vikunja_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: tailnet
+  reads_untrusted_content: false
+confirmation:
+  required: policy
+  downgrade_to: propose
+rate_limits:
+  per_minute: 20
+  per_day: 200
+owner:
+  principal: owner
+  surfaces: [chat, dashboard, api]
+verification:
+  supervisor: false
+emits:
+  - lar.agent.tool.call.*
+  - lar.agent.proposal.*

@@ -5,3 +5,10 @@ httpx==0.28.1
 minio==7.2.20
 # mcp 1.13.x imports pydantic internals removed in pydantic 2.12+
 pydantic==2.11.9
+psycopg[binary]==3.2.9
+PyYAML==6.0.2
+jsonschema==4.23.0
+cryptography==44.0.3
+python-ulid==3.0.0
+pytest==8.3.5
+respx==0.22.0
