@@ -3816,6 +3816,142 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 </script>
 <!-- <<< lar:S6 -->
+<!-- >>> lar:S8 -->
+<div id="lar-health-panel" hidden>
+  <h2 id="lar-health-heading">Health</h2>
+  <div id="lar-health-charts"></div>
+  <p id="lar-health-status" role="status">Health waits for a signed session.</p>
+</div>
+<style>
+  #lar-health-panel { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(243, 241, 234, 0.28); }
+  #lar-health-panel h2 { margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 500; }
+  #lar-health-charts { display: flex; flex-direction: column; gap: 12px; }
+  #lar-health-charts svg { width: 100%; height: auto; display: block; }
+  #lar-health-panel p { margin: 8px 0 0; font-size: 16px; line-height: 24px; }
+</style>
+<script>
+(function () {
+  var live = document.getElementById("lar-live");
+  var panel = document.getElementById("lar-health-panel");
+  var charts = document.getElementById("lar-health-charts");
+  var status = document.getElementById("lar-health-status");
+  if (!live || !panel || !charts) return;
+  if (panel.parentNode !== live) live.appendChild(panel);
+  var bar = live.querySelector(".lar-live-bar");
+  var tab = document.createElement("button");
+  tab.type = "button";
+  tab.id = "lar-health-tab";
+  tab.textContent = "Health";
+  tab.setAttribute("aria-controls", "lar-health-panel");
+  tab.setAttribute("aria-pressed", "false");
+  if (bar) bar.appendChild(tab);
+  tab.addEventListener("click", function () {
+    var open = panel.hidden;
+    panel.hidden = !open;
+    tab.setAttribute("aria-pressed", open ? "true" : "false");
+    if (open) load();
+  });
+  function yOf(value, low, high, top, plotH) {
+    return top + (high - value) / (high - low) * plotH;
+  }
+  function sparkline(spec, samples) {
+    var metric = spec.metric || "metric";
+    var labels = spec.labels || {};
+    var values = [];
+    var unit = "";
+    samples.forEach(function (sample) {
+      if (sample.metric !== metric) return;
+      var sampleLabels = sample.labels || {};
+      var keys = Object.keys(labels);
+      for (var i = 0; i < keys.length; i += 1) {
+        if (sampleLabels[keys[i]] !== labels[keys[i]]) return;
+      }
+      values.push(Number(sample.value));
+      unit = sample.unit || unit;
+    });
+    if (!values.length) values = [0];
+    var low = Math.min.apply(null, values);
+    var high = Math.max.apply(null, values);
+    if (high === low) high = low + 1;
+    var width = 360;
+    var height = 120;
+    var left = 44;
+    var top = 16;
+    var plotW = width - left - 12;
+    var plotH = height - top - 28;
+    var baseline = spec.baseline == null ? values.reduce(function (sum, value) { return sum + value; }, 0) / values.length : Number(spec.baseline);
+    var band = Math.max((high - low) * 0.15, 1);
+    var step = plotW / Math.max(values.length - 1, 1);
+    var points = values.map(function (value, index) {
+      return (left + index * step).toFixed(1) + "," + yOf(value, low, high, top, plotH).toFixed(1);
+    }).join(" ");
+    var bandTop = yOf(Math.min(high, baseline + band), low, high, top, plotH);
+    var bandBottom = yOf(Math.max(low, baseline - band), low, high, top, plotH);
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 " + width + " " + height);
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", metric + " sparkline, " + values.length + " samples, unit " + (unit || "value"));
+    var bandOn = spec.baseline_band ? '<rect class="baseline-band" x="' + left + '" y="' + bandTop.toFixed(1) + '" width="' + plotW + '" height="' + Math.max(bandBottom - bandTop, 1).toFixed(1) + '" fill="#d7c4a3" fill-opacity="0.45"/>' : "";
+    svg.innerHTML = '<rect width="' + width + '" height="' + height + '" fill="#161615"/>' + bandOn
+      + '<polyline fill="none" stroke="#f3f1ea" stroke-width="2" points="' + points + '"/>'
+      + '<text x="' + left + '" y="12" fill="#f3f1ea" font-size="12">' + (unit || "value") + '</text>'
+      + '<text x="' + left + '" y="' + (height - 8) + '" fill="#f3f1ea" font-size="12">time</text>';
+    return svg;
+  }
+  function draw(diagnoses) {
+    charts.textContent = "";
+    var specs = [];
+    (diagnoses || []).forEach(function (item) {
+      (item.charts || []).forEach(function (spec) { specs.push(spec); });
+    });
+    specs = specs.slice(0, 4);
+    if (!specs.length) {
+      if (status) status.textContent = "No open health chart.";
+      return;
+    }
+    if (status) status.textContent = specs.length + " health charts.";
+    var pending = specs.length;
+    specs.forEach(function (spec) {
+      var query = "/lar/v1/health/samples?metric=" + encodeURIComponent(spec.metric || "");
+      if (spec.from) query += "&from=" + encodeURIComponent(spec.from);
+      if (spec.to) query += "&to=" + encodeURIComponent(spec.to);
+      if (spec.labels) query += "&labels=" + encodeURIComponent(JSON.stringify(spec.labels));
+      fetch(query, {headers: {"Accept": "application/json"}})
+        .then(function (res) { return res.ok ? res.json() : {samples: []}; })
+        .then(function (body) {
+          charts.appendChild(sparkline(spec, (body && body.samples) || []));
+          pending -= 1;
+        })
+        .catch(function () {
+          pending -= 1;
+          if (status) status.textContent = "A health chart could not be drawn.";
+        });
+    });
+  }
+  function load() {
+    fetch("/lar/v1/health/diagnoses", {headers: {"Accept": "application/json"}})
+      .then(function (res) {
+        if (res.status === 401) {
+          if (status) status.textContent = "Sign in on the tailnet to review health.";
+          return null;
+        }
+        if (!res.ok) {
+          if (status) status.textContent = "Health could not be loaded.";
+          return null;
+        }
+        return res.json();
+      })
+      .then(function (body) {
+        if (!body) return;
+        draw(body.diagnoses || []);
+      })
+      .catch(function () {
+        if (status) status.textContent = "Health could not be loaded.";
+      });
+  }
+})();
+</script>
+<!-- <<< lar:S8 -->
 <!-- >>> lar:S10 -->
 <p><a id="lar-install" href="/">Install Lar</a></p>
 <form id="lar-profile-toggle">

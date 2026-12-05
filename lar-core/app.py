@@ -53,6 +53,36 @@ def _services_path() -> Path:
     return Path("personal-assistant/lar/services.yaml")
 
 
+def _health_task(app: FastAPI) -> asyncio.Task[None] | None:
+    """Same switch as the scheduler so tests do not start the 30s sampler."""
+    if os.environ.get("LAR_SCHEDULER_DISABLE") == "1":
+        return None
+    running = getattr(app.state, "health_task", None)
+    if running is not None and not running.done():
+        return running
+    from health import HealthSampler
+
+    sampler = HealthSampler()
+    task = asyncio.create_task(sampler.serve(), name="lar-health")
+    app.state.health = sampler
+    app.state.health_task = task
+    return task
+
+
+async def _stop_health(app: FastAPI, task: asyncio.Task[None] | None) -> None:
+    if task is None:
+        return
+    sampler = getattr(app.state, "health", None)
+    if sampler is not None:
+        sampler.stop()
+    if not task.done():
+        task.cancel()
+    try:
+        await task
+    except asyncio.CancelledError:
+        return
+
+
 def _scheduler_task(app: FastAPI) -> asyncio.Task[None] | None:
     """One loop per app. Stage modules are callables and are not a start path.
 
@@ -122,6 +152,7 @@ def create_app(
             thread.start()
             app.state.relay = thread
         scheduler_task = _scheduler_task(app)
+        health_task = _health_task(app)
         try:
             from values import attach
 
@@ -129,6 +160,7 @@ def create_app(
             yield
         finally:
             await _stop_scheduler(app, scheduler_task)
+            await _stop_health(app, health_task)
 
     app = FastAPI(lifespan=lifespan)
     app.state.registry = loaded

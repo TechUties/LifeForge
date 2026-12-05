@@ -222,6 +222,11 @@ services:
     networks:
       ai_network:
         ipv4_address: 172.20.0.44
+  lar_core:
+    # Read-only mounts. Lar never signs the lock and never promotes.
+    volumes:
+      - /var/lib/lifeforge/staged:/var/lib/lifeforge/staged:ro
+      - /var/log/lar-floor/drills.jsonl:/var/log/lar-floor/drills.jsonl:ro
 secrets:
   egress_litellm:
     file: ${LAR_EGRESS_SECRET_LITELLM:-./lar-egress/placeholders/litellm}

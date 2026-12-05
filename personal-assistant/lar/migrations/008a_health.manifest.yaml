@@ -1,0 +1,20 @@
+id: "008a_health"
+version: 1
+domain: ops
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT metric FROM lar.health_samples WHERE metric IS NULL"
+    - "SELECT diagnosis_id FROM lar.diagnoses WHERE severity IS NULL"
+invariants:
+  - "health_samples_daily_partitions"
+  - "diagnoses_system_table"
+emits: true

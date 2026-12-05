@@ -181,7 +181,28 @@ def _marker(event_type: str, namespace: str, subject: str) -> dict[str, Any]:
     return event
 
 
-def shadow_case(case: dict[str, Any], challenger: str, *, namespace: str) -> dict[str, Any]:
+def _replay_env(env: dict[str, Any] | None, diagnosis_open: bool) -> dict[str, Any]:
+    """Health window on every replay. Degraded rows are not for learning."""
+    source = env or {}
+    return {
+        "env": {
+            "p95_ttft_alias": source.get("p95_ttft_alias"),
+            "group_lag": source.get("group_lag"),
+            "host_load": source.get("host_load"),
+            "vpn_up": source.get("vpn_up"),
+        },
+        "degraded": bool(diagnosis_open),
+    }
+
+
+def shadow_case(
+    case: dict[str, Any],
+    challenger: str,
+    *,
+    namespace: str,
+    diagnosis_open: bool = False,
+    env: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Score a fixture offline. local_only text is never handed to a cloud alias."""
     if not namespace:
         raise ValueError("namespace required")
@@ -190,6 +211,7 @@ def shadow_case(case: dict[str, Any], challenger: str, *, namespace: str) -> dic
         privacy = "cloud_ok"
     local = _alias_is_local(challenger)
     event = _marker("lar.model.shadow.result", namespace, str(case.get("case_id") or challenger))
+    window = _replay_env(env, diagnosis_open)
     if privacy == "local_only" and not local:
         return {
             "sent": False,
@@ -197,6 +219,7 @@ def shadow_case(case: dict[str, Any], challenger: str, *, namespace: str) -> dic
             "alias": challenger,
             "score": None,
             "event": event,
+            **window,
         }
     outcome = str((case.get("labels") or {}).get("outcome") or "")
     passed = outcome == "accepted"
@@ -207,6 +230,7 @@ def shadow_case(case: dict[str, Any], challenger: str, *, namespace: str) -> dic
         "passed": passed,
         "score": 1.0 if passed else 0.0,
         "event": event,
+        **window,
     }
 
 
@@ -265,8 +289,20 @@ def promote(
     }
 
 
-def record_outcome(conn: Any, task_type: str, model: str, success: bool) -> dict[str, Any]:
-    """Add one success or failure to the existing system table. No case text."""
+def record_outcome(
+    conn: Any,
+    task_type: str,
+    model: str,
+    success: bool,
+    *,
+    degraded: bool = False,
+) -> dict[str, Any]:
+    """Add one success or failure to the existing system table. No case text.
+
+    A replay collected inside an open diagnosis is degraded and is not learned.
+    """
+    if degraded:
+        return {"task_type": task_type, "model": model, "learned": False, "degraded": True}
     loaded = load_priors()
     row = next(
         (item for item in loaded["priors"] if item["task_type"] == task_type and item["model"] == model),
