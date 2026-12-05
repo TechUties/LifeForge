@@ -1,0 +1,18 @@
+[Unit]
+Description=Lar host privilege broker
+After=network.target
+
+[Service]
+Type=simple
+User=lar
+Group=lar-sock
+RuntimeDirectory=lar
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/python3 /usr/local/libexec/lar/lar-hostd
+Environment=LAR_HOSTD_SOCK=/run/lar/hostd.sock
+Environment=LAR_HOSTD_SUDO=1
+Environment=LAR_WRAPPER_DIR=/usr/local/libexec/lar
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

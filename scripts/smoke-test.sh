@@ -115,6 +115,8 @@ PY
 # >>> lar:S7
 # <<< lar:S7
 # >>> lar:S8
+python3 -m py_compile "$ROOT_DIR/host/lar-hostd/lar_hostd.py" "$ROOT_DIR/scripts/lar-privilege-lint.py"
+python3 "$ROOT_DIR/scripts/lar-privilege-lint.py"
 # <<< lar:S8
 # >>> lar:S9
 if [[ "${LAR_QDRANT_OUTSIDE:-0}" != "1" ]]; then

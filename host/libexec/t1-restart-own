@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/_lar-guard.sh"
+service=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --service) service="${2:-}"; shift 2 ;;
+    *) lar_reject "bad_arg" ;;
+  esac
+done
+lar_service "$service"
+if lar_execute; then
+  docker restart "$service"
+  printf '{"ok":true,"executed":true}\n'
+else
+  printf '{"ok":true,"executed":false}\n'
+fi

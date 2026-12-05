@@ -1,0 +1,38 @@
+apiVersion: lar.registry/v1
+kind: Tool
+id: host.format_disk
+gateway_name: host.format_disk
+connector: host
+provider: host
+mcp_server: null
+version: 1
+description: Format a disk path under /srv/lar. Irreversible.
+capabilities: [host]
+side_effect:
+  class: commit
+  reversible: false
+  external: false
+scopes: [host_commit]
+data:
+  sensitivity: personal
+  privacy_class_out: local_only
+  reads_untrusted_content: false
+confirmation:
+  required: always
+  downgrade_to: propose
+rate_limits:
+  per_minute: 10
+  per_day: 50
+owner:
+  principal: owner
+  surfaces: [dashboard, api]
+verification:
+  supervisor: true
+emits:
+  - lar.ops.privilege.*
+privilege:
+  tier: 2
+  wrapper: /usr/local/libexec/lar/t2-format-disk
+communication:
+  speaks_as: system
+  attribution_field: description

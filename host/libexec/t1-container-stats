@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/_lar-guard.sh"
+if [[ $# -ne 0 ]]; then
+  lar_reject "bad_arg"
+fi
+if [[ -n "${LAR_CONTAINER_STATS_FIXTURE:-}" ]]; then
+  lar_denied "$LAR_CONTAINER_STATS_FIXTURE" && lar_reject "tier3_path"
+  cat "$LAR_CONTAINER_STATS_FIXTURE"
+  exit 0
+fi
+if [[ "${LAR_WRAPPER_EXECUTE:-0}" == "1" ]] && command -v docker >/dev/null 2>&1; then
+  python3 - <<'PY'
+import json, subprocess
+proc = subprocess.run(
+    ["docker", "stats", "--no-stream", "--format", "{{json .}}"],
+    check=False, capture_output=True, text=True,
+)
+rows = []
+for line in proc.stdout.splitlines():
+    item = json.loads(line)
+    rows.append({
+        "name": item.get("Name") or item.get("name") or "",
+        "cpu_pct": float(str(item.get("CPUPerc") or "0").rstrip("%") or 0),
+        "mem_bytes": 0,
+        "mem_limit_bytes": 0,
+        "restarts": 0,
+    })
+print(json.dumps({"ok": True, "containers": rows}))
+PY
+  exit 0
+fi
+printf '%s\n' '{"ok":true,"containers":[]}'
