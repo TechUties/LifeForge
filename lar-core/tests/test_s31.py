@@ -583,7 +583,10 @@ def test_stream_requires_identity_and_replays(monkeypatch: pytest.MonkeyPatch):
         for path in paths
         if path.startswith("/lar/v1/") and path.endswith("/confirm") and "/ns/" not in path
     )
-    assert confirm_paths == ["/lar/v1/triggers/{trigger_id}/confirm"]
+    assert confirm_paths == [
+        "/lar/v1/deepwork/deadlines/{task_id}/confirm",
+        "/lar/v1/triggers/{trigger_id}/confirm",
+    ]
     turn = client.post(
         "/lar/v1/turns",
         headers={"X-Lar-Identity": _token(keys["edge"], iss="edge"), "X-Lar-NS": "sebastian"},

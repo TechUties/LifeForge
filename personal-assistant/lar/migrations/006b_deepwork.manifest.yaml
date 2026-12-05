@@ -1,0 +1,21 @@
+id: "006b_deepwork"
+version: 1
+domain: sched
+kind: sql
+depends_on:
+  - "006_sched"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT job_id FROM lar.deep_work_jobs WHERE ns IS NULL"
+    - "SELECT critique_id FROM lar.deep_work_critiques WHERE ns IS NULL"
+invariants:
+  - "deep_work_jobs_ns_rls"
+  - "deep_work_critiques_ns_rls"
+  - "deadline_hard_guard"
+emits: true
