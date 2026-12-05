@@ -1,6 +1,6 @@
 {
   "format": "lar-backup-manifest/1",
-  "created_at": "2026-12-05T23:27:34Z",
+  "created_at": "2026-12-05T23:30:51Z",
   "ns": "shared",
   "files": [
     {
@@ -14,12 +14,12 @@
       "bytes": 13
     },
     {
-      "path": "postgres/lar.dump",
+      "path": "postgres/lar.pgcustom",
       "sha256": "e93e8a1dcdb4582d3aaff0d95183391eb76e85d5b929150c1c465c4a67dbe51d",
       "bytes": 21
     },
     {
-      "path": "postgres/shred_keys.dump",
+      "path": "postgres/shred_keys.pgcustom",
       "sha256": "bcb1efe3ce08340c90453da4d5536325423fe814c3b5da4bb219fa2bcc881ebe",
       "bytes": 11
     },
