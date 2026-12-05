@@ -28,6 +28,13 @@ services:
       - ./personal-assistant/lar/providers.yaml:/app/providers.yaml:ro
       - ./personal-assistant/lar/hardware.json:/app/hardware.json:ro
       - ./compose/lar/proxy-env.sh:/lar/proxy-env.sh:ro
+  helper_index:
+    # Chat uses the exact lar-fast alias so the bare "*" route can go.
+    # The master key stays until the owner mints LAR_HELPER_LITELLM_KEY.
+    # Voice names openai/whisper-1, which matches the explicit openai/* prefix.
+    environment:
+      LIFEFORGE_CHAT_MODEL: lar-fast
+      VOICE_TRANSCRIBE_MODEL: openai/whisper-1
   agent_runner:
     environment:
       LAR_EGRESS_SERVICE: agent_runner

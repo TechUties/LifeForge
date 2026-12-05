@@ -3,8 +3,10 @@
 # (one key per consumer -> per-consumer spend, budgets and rate limits).
 # Provider keys live only here (via .env), never in the consumers.
 #
-# Lar aliases (S1.1, S1.2). Exact model_name values win over the legacy "*" wildcard,
-# which stays last. Privacy classes: lar-local is local_only and has no fallback.
+# Lar aliases (S1.1, S1.2, S1.5). Exact model_name values win. The bare "*"
+# catch-all is gone: a typo does not route to the cloud. The explicit
+# "openai/*" prefix stays last for callers that name an OpenAI model.
+# Privacy classes: lar-local is local_only and has no fallback.
 # lar-default may fall back to lar-fast. A local model must stay at or under 1.5B
 # parameters because Ollama is capped at 2G. Aliases change only by a config PR
 # (item 3). The hook fails closed to lar-local.
@@ -83,8 +85,8 @@ model_list:
       lar_locality: cloud
       lar_latency_class: medium
       lar_capabilities: [chat, stream]
-  # Legacy pass-through. Exact names above always win. Removed in S1.5.
-  - model_name: "*"
+  # Explicit prefix, last. Not a bare "*": gpt-4o-mini and typos do not match.
+  - model_name: "openai/*"
     litellm_params:
       model: "openai/*"
       api_key: os.environ/OPENAI_API_KEY

@@ -72,6 +72,7 @@ Quick anchors for links from the landing dashboard:
 - [Lar tailnet bridge](./lar-tailnet-bridge.md) — tagged Serve nodes for Open WebUI and LiteLLM `/v1/` (profile `tailnet`). Auth keys, the tailnet policy, and the Taildrive shares are an owner step.
 - Provider API keys and per-surface LiteLLM virtual keys are an owner step. `./lifeforge.sh keys-rotate` prints the allowlists and does not mint keys.
 - Coding agents (profile `agent-runners`) are owner-initiated. An edit run is a proposal and does not start the CLI.
+- Edge hardening: `./lifeforge.sh firewall-docker` prints DOCKER-USER rules and does not apply them. The bare LiteLLM `*` route is gone.
 <!-- <<< lar:S1 -->
 <!-- >>> lar:S2 -->
 <!-- <<< lar:S2 -->
