@@ -19,6 +19,7 @@ All notable changes to the LifeForge project will be documented in this file.
 <!-- >>> lar:S3 -->
 <!-- <<< lar:S3 -->
 <!-- >>> lar:S4 -->
+- S4.3: lessons, identity links, voice, and relationship personas stay proposed until the owner confirms. Character stays an owner-edited file.
 <!-- <<< lar:S4 -->
 <!-- >>> lar:S5 -->
 <!-- <<< lar:S5 -->

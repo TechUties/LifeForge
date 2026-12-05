@@ -79,6 +79,7 @@ Quick anchors for links from the landing dashboard:
 <!-- >>> lar:S3 -->
 <!-- <<< lar:S3 -->
 <!-- >>> lar:S4 -->
+- S4.3: edits teach through a confirmed proposal. Identity links, the voice profile, and per-relationship personas do not commit on their own. `personal-assistant/lar/character.yaml` is owner-edited.
 <!-- <<< lar:S4 -->
 <!-- >>> lar:S5 -->
 <!-- <<< lar:S5 -->

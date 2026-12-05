@@ -369,6 +369,42 @@ class Store:
             ).fetchall()
             return [self._public_row(self._mapping(row)) for row in rows]
 
+    def list_records(
+        self,
+        ns: str,
+        *,
+        kind: str | None = None,
+        status: str | None = None,
+        subject_ref: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """Namespace-scoped read. Callers must not copy statement text onto the bus."""
+        clauses = ["ns = %s"]
+        params: list[Any] = [ns]
+        if kind is not None:
+            _check_choice(kind, KINDS, "bad_kind")
+            clauses.append("kind = %s")
+            params.append(kind)
+        if status is not None:
+            if status not in {"proposed", "active", "superseded", "retracted", "expired"}:
+                raise MemoryStoreError("bad_status", 400)
+            clauses.append("status = %s")
+            params.append(status)
+        if subject_ref is not None:
+            clauses.append("%s = ANY(subject_refs)")
+            params.append(subject_ref)
+        with self.conn.transaction():
+            _assume(self.conn, ns)
+            rows = self.conn.execute(
+                f"""
+                SELECT {", ".join(_COLUMNS)}
+                FROM lar.memory_records
+                WHERE {" AND ".join(clauses)}
+                ORDER BY created_at, version
+                """,
+                params,
+            ).fetchall()
+            return [self._public_row(self._mapping(row)) for row in rows]
+
     def history(self, ns: str, lineage_id: str) -> list[dict[str, Any]]:
         with self.conn.transaction():
             _assume(self.conn, ns)
