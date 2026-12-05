@@ -1,0 +1,21 @@
+id: "010_intake"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "004_memory"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT intake_id FROM lar.intake WHERE ns IS NULL"
+    - "SELECT claim_id FROM lar.claims WHERE ns IS NULL"
+invariants:
+  - "intake_ns_rls"
+  - "claims_ns_rls"
+emits: true
