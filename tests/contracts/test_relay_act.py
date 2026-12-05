@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -131,7 +132,136 @@ def test_supervisor_ticket_executes_once_and_rejects_mismatches():
 
 
 def test_real_postgres_scope_cases_deferred_to_bus1():
-    """lar.act_scope_valid lives in 001_bus.sql, owned by BUS.1 (§2.4, §17.1b)."""
-    if shutil.which("initdb") is None or shutil.which("pg_ctl") is None:
-        pytest.skip("no ephemeral Postgres; scope cases against lar.act_scope_valid wait for BUS.1")
-    pytest.skip("001_bus.sql is owned by BUS.1; CONTRACT.0 does not apply it")
+    """lar.act_scope_valid in 001_bus.sql, against ephemeral Postgres, never a fake."""
+    if shutil.which("docker") is None and (shutil.which("initdb") is None or shutil.which("pg_ctl") is None):
+        pytest.fail("scope cases need ephemeral Postgres (docker or initdb/pg_ctl); the test is never skipped")
+    url, container = _start_scope_postgres()
+    try:
+        _apply_bus(url)
+        _assert_scope_cases(url)
+    finally:
+        if container:
+            subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)
+
+
+def _start_scope_postgres() -> tuple[str, str | None]:
+    import time
+
+    import psycopg
+
+    port = "55441"
+    container = f"lar-bus1-scope-{port}"
+    subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)
+    subprocess.run(
+        [
+            "docker", "run", "-d", "--rm", "--name", container,
+            "-e", "POSTGRES_PASSWORD=lar_scope_test",
+            "-e", "POSTGRES_DB=lar",
+            "-p", f"127.0.0.1:{port}:5432",
+            "postgres:15-alpine",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    url = f"postgresql://postgres:lar_scope_test@127.0.0.1:{port}/lar"
+    deadline = time.time() + 60
+    while time.time() < deadline:
+        try:
+            with psycopg.connect(url, connect_timeout=2):
+                return url, container
+        except psycopg.Error:
+            time.sleep(0.5)
+    subprocess.run(["docker", "rm", "-f", container], capture_output=True, check=False)
+    pytest.fail("ephemeral Postgres did not become ready")
+
+
+def _apply_bus(url: str) -> None:
+    import psycopg
+
+    mig = ROOT / "personal-assistant/lar/migrations"
+    with psycopg.connect(url) as conn:
+        for name in ("000_ledger.sql", "001_bus.sql"):
+            conn.execute((mig / name).read_text(encoding="utf-8"))
+        conn.commit()
+
+
+def _scope(conn, scope, sub, ns, origin_jti, act_exp_sql: str) -> bool:
+    row = conn.execute(
+        f"SELECT lar.act_scope_valid(%s, %s, %s, %s, {act_exp_sql})",
+        (scope, sub, ns, origin_jti),
+    ).fetchone()
+    return bool(row[0])
+
+
+def _assert_scope_cases(url: str) -> None:
+    import psycopg
+
+    run_id = "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+    origin = "01ARZ3NDEKTSV4RRFFQ69G5FB0"
+    with psycopg.connect(url) as conn:
+        assert _scope(conn, None, "owner", "sebastian", origin, "now()") is False
+        assert _scope(conn, "turn", None, "sebastian", origin, "now()") is False
+        assert _scope(conn, "delegation:grant", "owner", "sebastian", origin, "now()") is False
+        assert _scope(conn, "schedule:trig", "owner", "sebastian", origin, "now()") is False
+        assert _scope(conn, "turn", "owner", "sebastian", origin, "now()") is False
+
+        conn.execute(
+            """
+            INSERT INTO lar.events (
+              id, type, source, time, ns, run_id, privacy_class, sensitivity, envelope
+            ) VALUES (
+              %s, 'lar.agent.run.started', 'lar://core/test', now(), 'sebastian', %s,
+              'local_only', 'personal', %s::jsonb
+            )
+            """,
+            (run_id, run_id, '{"data":{"origin_jti":"%s","origin_kind":"turn","origin_ref":"%s"}}' % (origin, origin)),
+        )
+        assert _scope(conn, "turn", "owner", "sebastian", origin, "now() + interval '10 minutes'") is True
+        assert _scope(conn, "turn", "other", "sebastian", origin, "now()") is True
+        assert _scope(conn, "turn", "owner", "other", origin, "now()") is False
+
+        conn.execute(
+            """
+            INSERT INTO lar.events (
+              id, type, source, time, ns, run_id, privacy_class, sensitivity, envelope
+            ) VALUES (
+              '01ARZ3NDEKTSV4RRFFQ69G5FB1', 'lar.agent.run.finished', 'lar://core/test', now(),
+              'sebastian', %s, 'local_only', 'personal', '{}'::jsonb
+            )
+            """,
+            (run_id,),
+        )
+        assert _scope(conn, "turn", "owner", "sebastian", origin, "now()") is False
+
+        conn.execute(
+            """
+            INSERT INTO lar.origin_jti (jti, aud, ns, sub, iss, exp)
+            VALUES (%s, 'lar_core', 'sebastian', 'owner', 'edge', now() + interval '1 minute')
+            """,
+            (origin,),
+        )
+        assert _scope(conn, "turn", "owner", "sebastian", origin, "now() + interval '10 minutes'") is True
+        assert _scope(conn, "turn", "other", "sebastian", origin, "now() + interval '10 minutes'") is False
+        assert _scope(conn, "turn", "owner", "other", origin, "now() + interval '10 minutes'") is False
+        assert _scope(conn, "turn", "owner", "sebastian", "unknown-jti", "now() + interval '1 minute'") is False
+        assert _scope(conn, "turn", "owner", "sebastian", origin, "now() + interval '20 minutes'") is False
+        assert _scope(conn, "turn", "owner", "sebastian", origin, "now() - interval '1 minute'") is False
+        assert _scope(conn, "delegation:grant", "owner", "sebastian", origin, "now() + interval '1 minute'") is False
+        conn.execute(
+            """
+            INSERT INTO lar.origin_jti (jti, aud, ns, sub, iss, exp)
+            VALUES ('owui-jti', 'mcp_gateway', 'sebastian', 'owner', 'owui', now() + interval '1 minute')
+            """
+        )
+        assert _scope(conn, "turn", "owner", "sebastian", "owui-jti", "now() + interval '10 minutes'") is True
+        replay = conn.execute(
+            """
+            INSERT INTO lar.origin_jti (jti, aud, ns, sub, iss, exp)
+            VALUES (%s, 'lar_core', 'sebastian', 'owner', 'edge', now() + interval '1 minute')
+            ON CONFLICT DO NOTHING
+            RETURNING jti
+            """,
+            (origin,),
+        ).fetchone()
+        assert replay is None
+        conn.rollback()
