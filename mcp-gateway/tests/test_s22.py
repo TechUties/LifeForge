@@ -46,14 +46,18 @@ def test_connector_commit_is_a_proposal_or_a_denial(gate, monkeypatch):
         {"path": "personal-os-ingress", "workflowId": "ingress-webhook-to-task"},
         edge_token(gate),
     )
-    assert webhook.response["status"] == "proposed"
+    assert webhook.error_status == 403
+    assert webhook.error_detail["failure_class"] == "AUTHORSHIP_BOUNDARY"
+    assert webhook.response is None
     assert webhook.authorize is False
 
     activate = invoke(gate, "n8n_create_and_activate_workflow", {"name": "armed"}, edge_token(gate))
     assert activate.response["status"] == "proposed"
 
     other_topic = invoke(gate, "notify_publish", {"topic": "not-the-default", "message": "hi"}, edge_token(gate))
-    assert other_topic.response["status"] == "proposed"
+    assert other_topic.error_status == 403
+    assert other_topic.error_detail["failure_class"] == "AUTHORSHIP_BOUNDARY"
+    assert other_topic.response is None
 
     edit = invoke(
         gate,
@@ -82,8 +86,9 @@ def test_connector_commit_is_a_proposal_or_a_denial(gate, monkeypatch):
     assert unknown_workspace.response is None
 
     owner_commit = invoke(gate, "tasks_create", {"title": "paint"}, edge_token(gate))
+    assert owner_commit.error_status == 403
+    assert owner_commit.error_detail["failure_class"] == "AUTHORSHIP_BOUNDARY"
     assert owner_commit.response is None
-    assert owner_commit.authorize is True
 
 
 def test_calendar_confirm_is_a_tentative_hold(gate):

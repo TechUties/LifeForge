@@ -158,7 +158,15 @@ def test_expired_shadow_resolves_to_enforce(gate):
 def test_non_owner_commit_is_denied(gate):
     denied = invoke(gate, "tasks_create", {"title": "paint"}, edge_token(gate, sub="tailnet:guest", amr="lan"))
     assert denied.error_status == 403
-    assert denied.error_detail["failure_class"] == "POLICY_DENIED"
+    assert denied.error_detail["failure_class"] == "AUTHORSHIP_BOUNDARY"
+    private = invoke(
+        gate,
+        "tasks_create",
+        {"title": "paint", "member_count": 1},
+        edge_token(gate, sub="tailnet:guest", amr="lan"),
+    )
+    assert private.error_status == 403
+    assert private.error_detail["failure_class"] == "POLICY_DENIED"
 
 
 def test_read_only_without_confirm_key_denies_commits(gate):
@@ -171,7 +179,9 @@ def test_read_only_without_confirm_key_denies_commits(gate):
 
 
 def test_owner_allow_carries_turn_act(gate):
-    allowed = invoke(gate, "tasks_create", {"title": "paint"}, edge_token(gate, amr="lan"))
+    allowed = invoke(
+        gate, "tasks_create", {"title": "paint", "member_count": 1}, edge_token(gate, amr="lan")
+    )
     assert allowed.error_status is None
     assert allowed.response is None
     assert allowed.authorize is True

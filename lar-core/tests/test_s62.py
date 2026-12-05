@@ -593,7 +593,14 @@ def test_migration_012_passes_ns_rls_lint():
     assert "DROP TABLE IF EXISTS lar.dissents" in down
     assert "DROP FUNCTION" not in down
     migrations = ROOT / "personal-assistant/lar/migrations"
-    assert list(migrations.glob("009*")) == []
+    delegation = (migrations / "009_lanes_delegation.sql").read_text(encoding="utf-8")
+    assert module.lint(delegation) == []
+    for name in ("lanes", "delegations"):
+        table = delegation.split(f"CREATE TABLE lar.{name}", 1)[1].split(");", 1)[0]
+        assert "ns text NOT NULL" in table
+        assert f"ALTER TABLE lar.{name} ENABLE ROW LEVEL SECURITY" in delegation
+        policy = delegation.split(f"ON lar.{name}", 1)[1].split("CREATE ", 1)[0]
+        assert "lar.ns_visible(ns)" in policy
     from lar_migrate.manifest import load_manifest
 
     manifest = load_manifest(migrations / "012_dissent.manifest.yaml")
@@ -625,6 +632,11 @@ def test_migration_012_passes_ns_rls_lint():
         "canary.py",
         "dissent.py",
         "urgency.py",
+        "deepwork.py",
+        "model_select.py",
+        "lar_delegation.py",
+        "location.py",
+        "artifacts.py",
     ):
         assert name in body
     assert "COPY stages /app/stages" in copied
