@@ -1,0 +1,14 @@
+[Unit]
+Description=Lar shutdown ritual before Docker stops containers
+Before=docker.service
+# L-S12.1: install and enable are a parked human step. This slice does not install the unit.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/bin/bash /usr/local/libexec/lar/lar-shutdown-hook
+TimeoutStopSec=90
+
+[Install]
+WantedBy=multi-user.target

@@ -30,6 +30,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s13_correction.py": ROOT / "lar-core/routers/s13_correction.py",
     "s2_delegation.py": ROOT / "lar-core/routers/s2_delegation.py",
     "s8_health.py": ROOT / "lar-core/routers/s8_health.py",
+    "s12_shutdown.py": ROOT / "lar-core/routers/s12_shutdown.py",
 }
 _NS_ROUTE_MARKERS = (
     "/lar/v1/ns/whoami",

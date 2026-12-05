@@ -1,1 +1,9 @@
-services: {}
+# S12.1 shutdown grace. lar_core stays on ai_network at 172.20.0.40 from the root file.
+services:
+  lar_core:
+    stop_grace_period: 90s
+    init: true
+    volumes:
+      - lar_handoff:/data/lar/handoff
+volumes:
+  lar_handoff:

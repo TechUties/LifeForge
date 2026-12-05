@@ -153,12 +153,23 @@ def create_app(
             app.state.relay = thread
         scheduler_task = _scheduler_task(app)
         health_task = _health_task(app)
+        if os.environ.get("LAR_SCHEDULER_DISABLE") != "1":
+            from ritual import boot
+
+            boot()
         try:
             from values import attach
 
             attach(app)
             yield
         finally:
+            if os.environ.get("LAR_SCHEDULER_DISABLE") != "1":
+                from ritual import shutdown
+
+                try:
+                    shutdown(reason="SIGTERM")
+                except Exception:
+                    pass
             await _stop_scheduler(app, scheduler_task)
             await _stop_health(app, health_task)
 
