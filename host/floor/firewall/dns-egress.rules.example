@@ -1,0 +1,52 @@
+#!/bin/sh
+# EXAMPLE ONLY. The floor does not apply this file. A human may copy the rules
+# below into DOCKER-USER later. Running this file refuses.
+echo "dns-egress.rules.example is not applied" >&2
+exit 1
+
+# ai_network is 172.20.0.0/16. Clients may use DNS only at Pi-hole 172.20.0.16.
+# Pi-hole's own upstream 86.54.11.13 must be accepted before the port-53 drop.
+# Do not change that upstream.
+#
+# Gluetun (profile provider-vpn) uses host networking and DNS_KEEP_NAMESERVER=on.
+# DOCKER-USER does not see host-network traffic. Pi-hole's container egress is
+# accepted here and then routed by the host; when the tunnel is up that route
+# is the tunnel. The OUTPUT lines keep a host firewall from blocking
+# 86.54.11.13/53 on that path.
+
+iptables -C DOCKER-USER -s 172.20.0.16 -d 86.54.11.13 -p udp --dport 53 -j RETURN 2>/dev/null \
+    || iptables -I DOCKER-USER 1 -s 172.20.0.16 -d 86.54.11.13 -p udp --dport 53 -j RETURN
+iptables -C DOCKER-USER -s 172.20.0.16 -d 86.54.11.13 -p tcp --dport 53 -j RETURN 2>/dev/null \
+    || iptables -I DOCKER-USER 1 -s 172.20.0.16 -d 86.54.11.13 -p tcp --dport 53 -j RETURN
+iptables -C DOCKER-USER -s 172.20.0.0/16 -d 172.20.0.16 -p udp --dport 53 -j RETURN 2>/dev/null \
+    || iptables -A DOCKER-USER -s 172.20.0.0/16 -d 172.20.0.16 -p udp --dport 53 -j RETURN
+iptables -C DOCKER-USER -s 172.20.0.0/16 -d 172.20.0.16 -p tcp --dport 53 -j RETURN 2>/dev/null \
+    || iptables -A DOCKER-USER -s 172.20.0.0/16 -d 172.20.0.16 -p tcp --dport 53 -j RETURN
+iptables -C DOCKER-USER -s 172.20.0.0/16 -p udp --dport 53 -j DROP 2>/dev/null \
+    || iptables -A DOCKER-USER -s 172.20.0.0/16 -p udp --dport 53 -j DROP
+iptables -C DOCKER-USER -s 172.20.0.0/16 -p tcp --dport 53 -j DROP 2>/dev/null \
+    || iptables -A DOCKER-USER -s 172.20.0.0/16 -p tcp --dport 53 -j DROP
+iptables -C DOCKER-USER -s 172.20.0.0/16 -p tcp --dport 853 -j DROP 2>/dev/null \
+    || iptables -A DOCKER-USER -s 172.20.0.0/16 -p tcp --dport 853 -j DROP
+iptables -C DOCKER-USER -s 172.20.0.0/16 -p udp --dport 853 -j DROP 2>/dev/null \
+    || iptables -A DOCKER-USER -s 172.20.0.0/16 -p udp --dport 853 -j DROP
+
+# Curated DNS-over-HTTPS addresses. Source: host/floor/dnswatch/doh.txt (dated).
+# Shared CDN addresses cannot be fully blocked. The auditd backstop remains.
+DOH_LIST="${DOH_LIST:-host/floor/dnswatch/doh.txt}"
+if [ -f "$DOH_LIST" ]; then
+    while read -r ip; do
+        case "$ip" in
+            ""|\#*) continue ;;
+        esac
+        iptables -C DOCKER-USER -s 172.20.0.0/16 -d "$ip" -p tcp --dport 443 -j DROP 2>/dev/null \
+            || iptables -A DOCKER-USER -s 172.20.0.0/16 -d "$ip" -p tcp --dport 443 -j DROP
+    done <"$DOH_LIST"
+fi
+
+# Host path for Pi-hole's upstream once Docker has accepted it. Gluetun's tunnel
+# is the host default route while the profile is up; do not name a tun device.
+iptables -C OUTPUT -d 86.54.11.13 -p udp --dport 53 -j ACCEPT 2>/dev/null \
+    || iptables -A OUTPUT -d 86.54.11.13 -p udp --dport 53 -j ACCEPT
+iptables -C OUTPUT -d 86.54.11.13 -p tcp --dport 53 -j ACCEPT 2>/dev/null \
+    || iptables -A OUTPUT -d 86.54.11.13 -p tcp --dport 53 -j ACCEPT

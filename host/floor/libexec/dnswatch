@@ -1,0 +1,600 @@
+#!/usr/bin/env python3
+"""Pi-hole never-seen domain watch (item 48).
+
+Floor only: observe and alert. No LLM, no Lar bus publish, no freeze.
+Un-freeze is not a command here. Alerts go through alert_append.py to the
+floor alert log.
+
+S9.2's auditwatch (a later wave) flags a connect with no Pi-hole answer by
+executing `dnswatch backstop`. This program does not apply firewall rules
+and does not enable Pi-hole query logging.
+"""
+from __future__ import annotations
+
+import argparse
+import ipaddress
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parents[3]
+LIB = Path(__file__).resolve().parent
+ALERT_APPEND = LIB / "alert_append.py"
+WINDOW = 7 * 24 * 3600
+DEFAULT_TTL = 300
+DEFAULT_DB = Path("/var/lib/docker/volumes/tu-vm_pihole_data/_data/pihole-FTL.db")
+
+# Lar containers and connectors alert. Every other mapped client is known-noisy
+# and is recorded at info. Unmapped DNS clients are ignored.
+ALERT_EXACT = frozenset(
+    {
+        "lar_core",
+        "lar_egress",
+        "lar_sandbox",
+        "agent_runner",
+        "mcp_gateway",
+        "litellm",
+        "langgraph_supervisor",
+        "n8n",
+        "n8n_mcp",
+        "browserless",
+        "ts_lar",
+        "ts_lar_app",
+    }
+)
+DEST_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")
+NAME_RE = re.compile(r"^[A-Za-z0-9_.:/-]{1,128}$")
+SERVICE_KEY_RE = re.compile(r"^(\s*)([A-Za-z0-9_-]+):\s*(.*?)\s*(?:#.*)?$")
+
+
+def empty_state() -> dict:
+    return {
+        "version": 1,
+        "started": None,
+        "frozen": False,
+        "frozen_at": None,
+        "domains": {},
+        "alerted": {},
+        "backstop_alerted": [],
+        "db_alerted": False,
+    }
+
+
+def severity_for(service: str | None) -> str | None:
+    if not service:
+        return None
+    if service in ALERT_EXACT or service.startswith("mcp-") or service.startswith("mcp_"):
+        return "alert"
+    return "info"
+
+
+def action_for(severity: str) -> str:
+    if severity == "alert":
+        return "led_amber"
+    return "none"
+
+
+def norm_domain(raw: str) -> str | None:
+    domain = raw.strip().rstrip(".").lower()
+    if not domain or domain.startswith(".") or ".." in domain:
+        return None
+    if not DEST_RE.fullmatch(domain):
+        return None
+    return domain
+
+
+def norm_ip(raw: str) -> str | None:
+    text = raw.strip()
+    if not text:
+        return None
+    text = text.split("#", 1)[0].split("%", 1)[0].strip("[]")
+    try:
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return None
+
+
+def split_dest(dest: str) -> tuple[str, str]:
+    text = dest.strip()
+    if text.count(":") == 1 and "." in text:
+        host, port = text.rsplit(":", 1)
+        if port.isdigit() and norm_ip(host):
+            return norm_ip(host) or host, text
+    ip = norm_ip(text)
+    if ip:
+        return ip, ip
+    return text, text
+
+
+def console_ok() -> bool:
+    if os.environ.get("LAR_DNSWATCH_CONSOLE_OK") == "1":
+        return True
+    if any(os.environ.get(name) for name in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY")):
+        return False
+    try:
+        tty_path = os.ttyname(0)
+    except OSError:
+        return False
+    return re.fullmatch(r"/dev/tty([1-6]|S.*)", tty_path) is not None
+
+
+def compose_paths(explicit: list[str] | None) -> list[Path]:
+    if explicit:
+        return [Path(item) for item in explicit]
+    listed = ROOT / "compose/lar/FILES"
+    paths: list[Path] = []
+    if listed.is_file():
+        for line in listed.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            path = ROOT / line
+            if path.is_file():
+                paths.append(path)
+    if not paths and (ROOT / "docker-compose.yml").is_file():
+        paths.append(ROOT / "docker-compose.yml")
+    return paths
+
+
+def parse_compose_file(path: Path) -> dict[str, list[str]]:
+    """Service name -> static IPv4/IPv6 addresses in one compose file."""
+    found: dict[str, list[str]] = {}
+    section = ""
+    service = ""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        match = SERVICE_KEY_RE.match(raw)
+        if not match:
+            continue
+        indent = len(match.group(1).replace("\t", "    "))
+        key = match.group(2)
+        value = match.group(3).strip().strip("'\"")
+        if indent == 0:
+            section = key
+            service = ""
+            continue
+        if section != "services":
+            continue
+        if indent == 2:
+            service = key
+            found.setdefault(service, [])
+            continue
+        if service and key == "ipv4_address" and value:
+            ip = norm_ip(value)
+            if ip and ip not in found[service]:
+                found[service].append(ip)
+    return found
+
+
+def load_map(paths: list[Path]) -> dict[str, str]:
+    """IP -> service. Later compose files add addresses; they do not drop earlier ones."""
+    by_service: dict[str, list[str]] = {}
+    for path in paths:
+        if not path.is_file():
+            raise SystemExit(f"compose file missing: {path}")
+        for service, ips in parse_compose_file(path).items():
+            bucket = by_service.setdefault(service, [])
+            for ip in ips:
+                if ip not in bucket:
+                    bucket.append(ip)
+    mapping: dict[str, str] = {}
+    for service, ips in by_service.items():
+        for ip in ips:
+            mapping[ip] = service
+    return mapping
+
+
+def load_state(path: Path) -> dict:
+    if not path.is_file():
+        return empty_state()
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data.get("version") != 1:
+        raise SystemExit("dns baseline version is not 1")
+    base = empty_state()
+    base.update(data)
+    return base
+
+
+def save_state(path: Path, state: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    blob = json.dumps(state, indent=2, sort_keys=True) + "\n"
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(blob, encoding="utf-8")
+    tmp.replace(path)
+
+
+def remember(bucket: dict, service: str, domain: str) -> bool:
+    values = bucket.setdefault(service, [])
+    if domain in values:
+        return False
+    values.append(domain)
+    values.sort()
+    return True
+
+
+def floor_state(state_dir: Path) -> str:
+    path = state_dir / "state"
+    if not path.is_file():
+        return "NORMAL"
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("state="):
+            value = line.split("=", 1)[1].strip()
+            if value in {"NORMAL", "FROZEN"}:
+                return value
+    return "NORMAL"
+
+
+def emit(log_path: Path, **kwargs: str | bool | None) -> None:
+    cmd = [
+        sys.executable,
+        str(ALERT_APPEND),
+        "--log",
+        str(log_path),
+        "--source",
+        str(kwargs["source"]),
+        "--severity",
+        str(kwargs["severity"]),
+        "--action",
+        str(kwargs["action"]),
+        "--state-after",
+        str(kwargs["state_after"]),
+    ]
+    container = kwargs.get("container") or ""
+    if container:
+        cmd.extend(["--container", str(container)])
+    if kwargs.get("code"):
+        cmd.extend(["--code", str(kwargs["code"])])
+    if kwargs.get("rule_key"):
+        cmd.extend(["--rule-key", str(kwargs["rule_key"])])
+    if kwargs.get("dest"):
+        cmd.extend(["--dest", str(kwargs["dest"])])
+    if kwargs.get("dns_seen") is not None:
+        cmd.extend(["--dns-seen", "true" if kwargs["dns_seen"] else "false"])
+    proc = subprocess.run(cmd, check=False, capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        raise SystemExit(proc.returncode)
+
+
+def table_names(conn: sqlite3.Connection) -> set[str]:
+    return {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+
+def open_ro(path: Path) -> sqlite3.Connection:
+    uri = "file:" + quote(str(path)) + "?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
+    conn.execute("PRAGMA query_only=ON")
+    conn.execute("PRAGMA busy_timeout=1000")
+    return conn
+
+
+def column(conn: sqlite3.Connection, table: str, options: tuple[str, ...]) -> str:
+    have = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+    for option in options:
+        if option in have:
+            return option
+    raise sqlite3.OperationalError(f"{table} has none of {options}")
+
+
+def fetch_queries(conn: sqlite3.Connection) -> list[tuple[int, str, str]]:
+    names = table_names(conn)
+    rows: list[tuple[int, str, str]] = []
+    if {"query_storage", "domain_by_id", "client_by_id"} <= names:
+        domain_col = column(conn, "domain_by_id", ("domain", "name"))
+        client_col = column(conn, "client_by_id", ("ip", "address", "client"))
+        for ts, domain, client in conn.execute(
+            f"""
+            SELECT q.timestamp, d.{domain_col}, c.{client_col}
+            FROM query_storage AS q
+            JOIN domain_by_id AS d ON d.id = q.domain
+            JOIN client_by_id AS c ON c.id = q.client
+            ORDER BY q.timestamp, q.id
+            """
+        ):
+            normed = norm_domain(str(domain))
+            ip = norm_ip(str(client))
+            if normed and ip:
+                rows.append((int(ts), normed, ip))
+        return rows
+    if "queries" in names:
+        for ts, domain, client in conn.execute(
+            "SELECT timestamp, domain, client FROM queries ORDER BY timestamp, id"
+        ):
+            normed = norm_domain(str(domain))
+            ip = norm_ip(str(client))
+            if normed and ip:
+                rows.append((int(ts), normed, ip))
+    return rows
+
+
+def fetch_answers(conn: sqlite3.Connection) -> list[tuple[int, str, str, int]]:
+    names = table_names(conn)
+    found: list[tuple[int, str, str, int]] = []
+    if "dns_answer" in names:
+        for ts, client, answer, ttl in conn.execute(
+            "SELECT timestamp, client, answer, ttl FROM dns_answer"
+        ):
+            ip = norm_ip(str(client))
+            dest = norm_ip(str(answer))
+            if ip and dest:
+                found.append((int(ts), ip, dest, int(ttl)))
+    if {"query_storage", "client_by_id", "addinfo_by_id"} <= names:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(addinfo_by_id)")}
+        if "content" in columns:
+            for ts, client, content in conn.execute(
+                """
+                SELECT q.timestamp, c.ip, a.content
+                FROM query_storage AS q
+                JOIN client_by_id AS c ON c.id = q.client
+                JOIN addinfo_by_id AS a ON a.id = q.additional_info
+                WHERE q.additional_info IS NOT NULL
+                """
+            ):
+                ip = norm_ip(str(client))
+                dest = norm_ip(str(content))
+                if ip and dest:
+                    found.append((int(ts), ip, dest, DEFAULT_TTL))
+    return found
+
+
+def mark_db_unavailable(state: dict, log_path: Path, state_dir: Path, code: str) -> None:
+    if state.get("db_alerted"):
+        return
+    emit(
+        log_path,
+        source="dnswatch",
+        severity="alert",
+        action="led_amber",
+        state_after=floor_state(state_dir),
+        code=code,
+        rule_key="dns_db",
+        dns_seen=False,
+    )
+    state["db_alerted"] = True
+
+
+def scan_once(args: argparse.Namespace, mapping: dict[str, str]) -> int:
+    state_dir = Path(args.state_dir)
+    state_path = state_dir / "baseline" / "dns.json"
+    log_path = Path(args.log)
+    state = load_state(state_path)
+    db_path = Path(args.db)
+    now = args.now
+    if args.dry_run:
+        print("dry-run: alerts are still recorded; this program does not freeze", file=sys.stderr)
+
+    if not db_path.is_file():
+        mark_db_unavailable(state, log_path, state_dir, "dns_db_unavailable")
+        save_state(state_path, state)
+        return 0
+
+    try:
+        conn = open_ro(db_path)
+        try:
+            queries = fetch_queries(conn)
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        print(f"pihole database unreadable: {exc}", file=sys.stderr)
+        mark_db_unavailable(state, log_path, state_dir, "dns_db_unreadable")
+        save_state(state_path, state)
+        return 0
+
+    state["db_alerted"] = False
+    if state.get("started") is None:
+        state["started"] = now
+    if args.frozen:
+        state["frozen"] = True
+        if state.get("frozen_at") is None:
+            state["frozen_at"] = 0
+    elif not state.get("frozen") and now >= int(state["started"]) + args.baseline_seconds:
+        state["frozen"] = True
+        state["frozen_at"] = int(state["started"]) + args.baseline_seconds
+
+    after = floor_state(state_dir)
+    frozen_at = state.get("frozen_at")
+    for ts, domain, client in queries:
+        service = mapping.get(client)
+        severity = severity_for(service)
+        if severity is None or not service or not NAME_RE.fullmatch(service):
+            continue
+        learning = (not state.get("frozen")) or (frozen_at is not None and ts < int(frozen_at))
+        if learning:
+            remember(state["domains"], service, domain)
+            continue
+        if domain in state["domains"].get(service, []):
+            continue
+        if not remember(state["alerted"], service, domain):
+            continue
+        emit(
+            log_path,
+            source="dnswatch",
+            severity=severity,
+            action=action_for(severity),
+            state_after=after,
+            container=service,
+            code="never_seen",
+            rule_key="dns_never_seen",
+            dest=domain,
+            dns_seen=True,
+        )
+    save_state(state_path, state)
+    return 0
+
+
+def cmd_allow(args: argparse.Namespace, mapping: dict[str, str]) -> int:
+    if not console_ok():
+        print("dns-allow is a local console command; SSH and non-console sessions are refused", file=sys.stderr)
+        return 2
+    service = args.client
+    if not NAME_RE.fullmatch(service) or service not in set(mapping.values()):
+        print(f"unknown client: {service}", file=sys.stderr)
+        return 2
+    domain = norm_domain(args.domain)
+    if not domain:
+        print("domain is not a floor alert destination", file=sys.stderr)
+        return 2
+    state_path = Path(args.state_dir) / "baseline" / "dns.json"
+    state = load_state(state_path)
+    remember(state["domains"], service, domain)
+    if state.get("started") is None:
+        state["started"] = args.now
+    save_state(state_path, state)
+    print(f"allowed {domain} for {service}")
+    return 0
+
+
+def answer_covers(answers: list[tuple[int, str, str, int]], client: str, dest_ip: str, at: int) -> bool:
+    for ts, answer_client, answer_ip, ttl in answers:
+        if answer_client == client and answer_ip == dest_ip and ts <= at <= ts + ttl:
+            return True
+    return False
+
+
+def cmd_backstop(args: argparse.Namespace, mapping: dict[str, str]) -> int:
+    """Flag one connect that has no Pi-hole answer for that client inside the TTL."""
+    state_dir = Path(args.state_dir)
+    state_path = state_dir / "baseline" / "dns.json"
+    log_path = Path(args.log)
+    state = load_state(state_path)
+    client = norm_ip(args.client_ip)
+    dest_ip, evidence = split_dest(args.dest)
+    if not client or not norm_ip(dest_ip) or not DEST_RE.fullmatch(evidence):
+        print("backstop needs a client IP and a destination IP", file=sys.stderr)
+        return 2
+    at = args.at if args.at is not None else args.now
+    db_path = Path(args.db)
+    if not db_path.is_file():
+        mark_db_unavailable(state, log_path, state_dir, "dns_db_unavailable")
+        save_state(state_path, state)
+        return 0
+    try:
+        conn = open_ro(db_path)
+        try:
+            answers = fetch_answers(conn)
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        print(f"pihole database unreadable: {exc}", file=sys.stderr)
+        mark_db_unavailable(state, log_path, state_dir, "dns_db_unreadable")
+        save_state(state_path, state)
+        return 0
+    state["db_alerted"] = False
+    if answer_covers(answers, client, dest_ip, at):
+        save_state(state_path, state)
+        return 0
+    key = f"{client}|{dest_ip}"
+    if key in state["backstop_alerted"]:
+        save_state(state_path, state)
+        return 0
+    state["backstop_alerted"].append(key)
+    state["backstop_alerted"].sort()
+    service = mapping.get(client)
+    severity = "alert" if severity_for(service) in {None, "alert"} else "info"
+    container = service if service and NAME_RE.fullmatch(service) else ""
+    emit(
+        log_path,
+        source="auditd",
+        severity=severity,
+        action=action_for(severity),
+        state_after=floor_state(state_dir),
+        container=container,
+        code="dns_no_answer",
+        rule_key="lar_net",
+        dest=evidence,
+        dns_seen=False,
+    )
+    save_state(state_path, state)
+    return 0
+
+
+def print_map(mapping: dict[str, str]) -> int:
+    for ip, service in sorted(mapping.items(), key=lambda item: (item[1], item[0])):
+        print(f"{ip} {service}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Pi-hole never-seen domain watch")
+    parser.add_argument("--db", default=os.environ.get("LAR_PIHOLE_FTL_DB", str(DEFAULT_DB)))
+    parser.add_argument("--state-dir", default=os.environ.get("LAR_FLOOR_STATE_DIR", "/var/lib/lar-floor"))
+    parser.add_argument(
+        "--log",
+        default=os.environ.get("LAR_FLOOR_ALERT_LOG", "/var/log/lar-floor/alerts.jsonl"),
+    )
+    parser.add_argument("--compose", action="append", default=None)
+    parser.add_argument("--now", type=int, default=None)
+    parser.add_argument("--baseline-seconds", type=int, default=None)
+    parser.add_argument("--frozen", action="store_true")
+    parser.add_argument("--follow", action="store_true")
+    parser.add_argument("--interval", type=int, default=60)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--print-map", action="store_true")
+    sub = parser.add_subparsers(dest="cmd")
+    allow = sub.add_parser("dns-allow", help="console allow for one domain and one service")
+    allow.add_argument("domain")
+    allow.add_argument("--client", required=True)
+    back = sub.add_parser("backstop", help="auditd connect with no Pi-hole answer inside the TTL")
+    back.add_argument("--client-ip", required=True)
+    back.add_argument("--dest", required=True)
+    back.add_argument("--at", type=int, default=None)
+    sub.add_parser("unfreeze", help=argparse.SUPPRESS)
+    return parser
+
+
+def resolve_now(args: argparse.Namespace) -> int:
+    if args.now is not None:
+        return args.now
+    env = os.environ.get("LAR_DNSWATCH_NOW")
+    if env:
+        return int(env)
+    return int(time.time())
+
+
+def resolve_window(args: argparse.Namespace) -> int:
+    if args.baseline_seconds is not None:
+        return args.baseline_seconds
+    env = os.environ.get("LAR_DNSWATCH_BASELINE_SECONDS")
+    if env:
+        return int(env)
+    return WINDOW
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    pinned_now = args.now is not None or bool(os.environ.get("LAR_DNSWATCH_NOW"))
+    args.now = resolve_now(args)
+    args.baseline_seconds = resolve_window(args)
+    if args.cmd == "unfreeze":
+        print("un-freeze is human-triggered at the console; dnswatch does not leave FROZEN", file=sys.stderr)
+        return 2
+    try:
+        mapping = load_map(compose_paths(args.compose))
+    except SystemExit:
+        raise
+    except OSError as exc:
+        print(f"compose map unreadable: {exc}", file=sys.stderr)
+        return 2
+    if args.print_map or args.cmd == "print-map":
+        return print_map(mapping)
+    if args.cmd == "dns-allow":
+        return cmd_allow(args, mapping)
+    if args.cmd == "backstop":
+        return cmd_backstop(args, mapping)
+    if args.follow:
+        while True:
+            if not pinned_now:
+                args.now = int(time.time())
+            scan_once(args, mapping)
+            time.sleep(max(1, args.interval))
+    return scan_once(args, mapping)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
