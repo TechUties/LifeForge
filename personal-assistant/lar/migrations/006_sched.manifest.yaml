@@ -1,0 +1,25 @@
+id: "006_sched"
+version: 1
+domain: sched
+kind: sql
+depends_on:
+  - "001_bus"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.triggers WHERE ns IS NULL"
+    - "SELECT task_id FROM lar.tasks WHERE ns IS NULL"
+    - "SELECT id FROM lar.deliveries WHERE ns IS NULL"
+    - "SELECT envelope_id FROM lar.budget_ledger WHERE ns IS NULL"
+invariants:
+  - "triggers_ns_rls"
+  - "tasks_ns_rls"
+  - "deliveries_ns_rls"
+  - "budget_ledger_ns_rls"
+  - "trigger_confirm_guard"
+emits: true

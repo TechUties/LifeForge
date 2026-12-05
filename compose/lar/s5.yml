@@ -1,1 +1,8 @@
-services: {}
+# S5.1 scheduler. The 30s loop lives in lar_core. No host cron.
+services:
+  lar_core:
+    environment:
+      LAR_SCHED_TICK_S: "30"
+      LAR_BUDGETS_FILE: /opt/lar/budgets.yaml
+    volumes:
+      - ./personal-assistant/lar/budgets.yaml:/opt/lar/budgets.yaml:ro
