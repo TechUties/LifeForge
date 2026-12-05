@@ -356,8 +356,6 @@ def test_migration_is_export_only() -> None:
     assert "DROP FUNCTION" not in sql
     assert "DROP FUNCTION" not in down
     assert "DROP TABLE IF EXISTS lar.export_rows" in down
-    assert not (ROOT / "personal-assistant/lar/migrations/018_artifacts.sql").exists()
-    assert not (ROOT / "lar-core/artifacts.py").exists()
     dockerfile = (ROOT / "lar-core/Dockerfile").read_text(encoding="utf-8")
     copied = dockerfile.split("COPY app.py", 1)[1].split("/app/", 1)[0]
     for name in (
@@ -373,9 +371,9 @@ def test_migration_is_export_only() -> None:
         "confidence.py",
         "calibrate.py",
         "export.py",
+        "artifacts.py",
     ):
         assert name in copied
-    assert "artifacts.py" not in copied
     assert "COPY stages /app/stages" in dockerfile
     assert "COPY routers /app/routers" in dockerfile
 

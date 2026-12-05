@@ -1,0 +1,24 @@
+id: "018_artifacts"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001_bus"
+  - "001a_secrets"
+  - "001b_namespaces"
+  - "016_classification"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.artifacts WHERE ns IS NULL"
+    - "SELECT id FROM lar.artifact_events WHERE ns IS NULL"
+invariants:
+  - "artifacts_ns_rls"
+  - "artifact_events_ns_rls"
+  - "artifacts_clearance_ceiling"
+emits: true
