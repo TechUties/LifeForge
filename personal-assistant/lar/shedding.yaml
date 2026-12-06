@@ -13,4 +13,4 @@ order:                          # shed top to bottom; each level includes the pr
     shed: [non_urgent_notifications, digest_generation, place_inference, rhythm_recompute]
   - level: 3
     shed: [parallel_subagents, prefetch, speculative_quick_lane]
-never_shed: [conversation_loop, human_gates, proposals, confirm_tokens, attention_queue, activity_log, bus_relay, floor_spool, canary_echo]
+never_shed: [conversation_loop, human_gates, proposals, confirm_tokens, attention_queue, activity_log, bus_relay, floor_spool, canary_echo, attention, attention_override]

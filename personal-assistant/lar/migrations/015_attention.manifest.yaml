@@ -1,0 +1,20 @@
+id: "015_attention"
+version: 1
+domain: sched
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT ns FROM lar.attention_state WHERE ns IS NULL"
+    - "SELECT ns FROM lar.attention_signal WHERE ns IS NULL"
+    - "SELECT ns FROM lar.attention_notice WHERE ns IS NULL"
+invariants:
+  - "attention_ns_rls"
+emits: true

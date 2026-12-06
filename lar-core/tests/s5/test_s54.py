@@ -583,7 +583,12 @@ def test_slice_files_keep_the_frozen_boundaries():
         assert sorted(path.name for path in migrations.glob(f"{stem}*")) == names
         up = next(name for name in names if name.endswith(".sql") and ".down." not in name)
         assert lint_mod.lint((migrations / up).read_text(encoding="utf-8")) == []
-    assert list(migrations.glob("015*")) == []
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
+    assert lint_mod.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
     assert not (migrations / "021_reflection.sql").exists()
     for name in ("road.py",):
         assert not (ROOT / "lar-core" / name).exists()

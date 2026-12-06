@@ -34,6 +34,8 @@ REQUIRED_NEVER = (
     "proposals",
     "canary_echo",
     "attention_queue",
+    "attention",
+    "attention_override",
 )
 ROADMAP_ORDER = (
     (

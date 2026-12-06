@@ -23,6 +23,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s10_env.py": ROOT / "lar-core/routers/s10_env.py",
     "s10_location.py": ROOT / "lar-core/routers/s10_location.py",
     "s10_place.py": ROOT / "lar-core/routers/s10_place.py",
+    "s10_attention.py": ROOT / "lar-core/routers/s10_attention.py",
     "s11_capture.py": ROOT / "lar-core/routers/s11_capture.py",
     "s5_sched.py": ROOT / "lar-core/routers/s5_sched.py",
     "s5_deepwork.py": ROOT / "lar-core/routers/s5_deepwork.py",

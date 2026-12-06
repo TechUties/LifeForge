@@ -44,6 +44,23 @@
       <p id="lar-place-context" role="status">Location context is time only until a place is confirmed.</p>
       <button type="button" id="lar-place-context-toggle" aria-pressed="true">Turn location context off</button>
     </section>
+    <section id="lar-attention" aria-label="Attention">
+      <h2>Attention</h2>
+      <p id="lar-attention-chip" role="status">Attention is idle.</p>
+      <form id="lar-attention-override">
+        <label for="lar-attention-state">Override</label>
+        <select id="lar-attention-state" name="state">
+          <option value="idle">idle</option>
+          <option value="focused-on-task">focused-on-task</option>
+          <option value="in-deep-work">in-deep-work</option>
+          <option value="awaiting-user">awaiting-user</option>
+        </select>
+        <label for="lar-attention-ttl">Minutes</label>
+        <input id="lar-attention-ttl" name="ttl_min" type="number" min="1" value="30">
+        <button type="submit">Set override</button>
+        <p id="lar-attention-status" role="status"></p>
+      </form>
+    </section>
     <section id="lar-env" aria-label="Environment">
       <h2>Environment</h2>
       <p id="lar-env-status" role="status"></p>

@@ -478,6 +478,60 @@
   var placeContextButton = document.getElementById("lar-place-context-toggle");
   if (placeContextButton) placeContextButton.addEventListener("click", function () { togglePlaceContext(); });
   refreshPlaceContext();
+
+  function showAttention(body) {
+    var chip = document.getElementById("lar-attention-chip");
+    var status = document.getElementById("lar-attention-status");
+    if (!chip) return;
+    if (!body || !body.state) {
+      chip.textContent = "Attention is idle.";
+      return;
+    }
+    var manual = body.override && body.override.active ? " Override is on." : "";
+    chip.textContent = "Attention: " + body.state + "." + manual;
+    if (status && body.override && body.override.active) status.textContent = "Override is set.";
+  }
+
+  function refreshAttention() {
+    fetch("/lar/v1/attention").then(function (response) {
+      if (!response.ok) {
+        showAttention(null);
+        return null;
+      }
+      return response.json();
+    }).then(function (body) {
+      if (body) showAttention(body);
+    }).catch(function () {
+      showAttention(null);
+    });
+  }
+
+  var attentionForm = document.getElementById("lar-attention-override");
+  if (attentionForm) attentionForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var state = document.getElementById("lar-attention-state");
+    var ttl = document.getElementById("lar-attention-ttl");
+    var status = document.getElementById("lar-attention-status");
+    fetch("/lar/v1/attention/override", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        state: state ? state.value : "idle",
+        ttl_min: ttl ? Number(ttl.value) : 30
+      })
+    }).then(function (response) {
+      if (!response.ok) {
+        if (status) status.textContent = "Override was refused.";
+        return null;
+      }
+      return response.json();
+    }).then(function (body) {
+      if (body) showAttention(body);
+    }).catch(function () {
+      if (status) status.textContent = "Override was refused.";
+    });
+  });
+  refreshAttention();
   document.addEventListener("visibilitychange", function () {
     if (!sharingLocation()) return;
     if (document.visibilityState !== "visible") {

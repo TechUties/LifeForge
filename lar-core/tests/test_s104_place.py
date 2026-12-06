@@ -375,9 +375,13 @@ def test_slice_files_keep_later_slices_absent_and_pass_the_ns_lint():
     for name in ("location.py", "envprofile.py", "circadian.py", "interrupt.py", "route_policy.py", "lang.py"):
         assert name in body
     migrations = ROOT / "personal-assistant/lar/migrations"
-    assert list(migrations.glob("015*")) == []
-    for name in ("attention.py", "road.py"):
-        assert not (ROOT / "lar-core" / name).exists()
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
+    assert (ROOT / "lar-core" / "attention.py").is_file()
+    assert not (ROOT / "lar-core" / "road.py").exists()
     sql = (migrations / "014c_places.sql").read_text(encoding="utf-8")
     assert "CREATE TABLE lar.places" in sql
     assert sql.count("ns text NOT NULL") == 3
@@ -391,6 +395,7 @@ def test_slice_files_keep_later_slices_absent_and_pass_the_ns_lint():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.lint(sql) == []
+    assert module.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
     shell = (ROOT / "nginx/html/pwa/index.html").read_text(encoding="utf-8")
     app_js = (ROOT / "nginx/html/pwa/app.js").read_text(encoding="utf-8")
     dashboard = (ROOT / "nginx/html/index.html").read_text(encoding="utf-8")

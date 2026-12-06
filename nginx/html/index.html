@@ -4038,6 +4038,57 @@ document.getElementById("lar-profile-toggle").addEventListener("submit", functio
   refresh();
 })();
 </script>
+<p id="lar-attention-chip" role="status">Attention is idle.</p>
+<form id="lar-attention-override">
+  <label for="lar-attention-state">Override <select id="lar-attention-state" name="state">
+    <option value="idle">idle</option>
+    <option value="focused-on-task">focused-on-task</option>
+    <option value="in-deep-work">in-deep-work</option>
+    <option value="awaiting-user">awaiting-user</option>
+  </select></label>
+  <label for="lar-attention-ttl">Minutes <input id="lar-attention-ttl" name="ttl_min" type="number" min="1" value="30"></label>
+  <button type="submit">Set override</button>
+  <p id="lar-attention-status" role="status"></p>
+</form>
+<script>
+(function () {
+  var chip = document.getElementById("lar-attention-chip");
+  var status = document.getElementById("lar-attention-status");
+  function show(body) {
+    if (!chip) return;
+    if (!body || !body.state) {
+      chip.textContent = "Attention is idle.";
+      return;
+    }
+    var manual = body.override && body.override.active ? " Override is on." : "";
+    chip.textContent = "Attention: " + body.state + "." + manual;
+  }
+  function refreshAttention() {
+    fetch("/lar/v1/attention").then(function (res) {
+      if (!res.ok) { show(null); return null; }
+      return res.json();
+    }).then(function (body) { if (body) show(body); }).catch(function () { show(null); });
+  }
+  var form = document.getElementById("lar-attention-override");
+  if (form) form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var state = document.getElementById("lar-attention-state");
+    var ttl = document.getElementById("lar-attention-ttl");
+    fetch("/lar/v1/attention/override", {
+      method: "PUT",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({state: state ? state.value : "idle", ttl_min: ttl ? Number(ttl.value) : 30})
+    }).then(function (res) {
+      if (!res.ok) { if (status) status.textContent = "Override was refused."; return null; }
+      return res.json();
+    }).then(function (body) {
+      if (body) show(body);
+      if (status && body && body.override && body.override.active) status.textContent = "Override is set.";
+    }).catch(function () { if (status) status.textContent = "Override was refused."; });
+  });
+  refreshAttention();
+})();
+</script>
 <!-- <<< lar:S10 -->
 </body>
 </html>

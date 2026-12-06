@@ -417,7 +417,18 @@ def test_slice_keeps_prep_and_leaves_simulation_and_road_absent():
     assert sql.count("USING (lar.ns_visible(ns))") == 4
     assert "CREATE FUNCTION" not in sql
     assert "DROP FUNCTION" not in (migrations / "028_prep.down.sql").read_text(encoding="utf-8")
-    assert list(migrations.glob("015*")) == []
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
+    prep_015 = importlib.util.spec_from_file_location(
+        "ns_rls_prep_015", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert prep_015 and prep_015.loader
+    prep_015_mod = importlib.util.module_from_spec(prep_015)
+    prep_015.loader.exec_module(prep_015_mod)
+    assert prep_015_mod.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
     assert not (migrations / "021_reflection.sql").exists()
     assert not (migrations / "022_reflection.sql").exists()
     simulation = (migrations / "027_simulation.sql").read_text(encoding="utf-8")

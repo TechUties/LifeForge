@@ -1,7 +1,8 @@
-"""Attention queue stub. A manual override wins; otherwise the state is idle.
+"""Attention queue. A manual override wins until it expires.
 
-S10.5 replaces only the inference. The human gate is the override: the owner
-can set it, and this stub never infers a tighter or looser state on its own.
+S10.5 replaced the idle stub inside state(). The signature is unchanged.
+Inference lives in attention.py. This module still owns enqueue, release,
+and the override row.
 """
 from __future__ import annotations
 
@@ -118,34 +119,30 @@ class AttentionQueue:
             raise ValueError("namespace required")
         now = _now(self.clock)
         if self.conn is not None:
-            return _state_sql(self.conn, ns, now)
-        override = self.overrides.get(ns)
-        active = False
-        chosen = "idle"
-        source = "inferred"
-        since = now
-        until = None
-        set_by = None
-        expires_at = None
-        if override is not None:
-            expires = override.get("expires_at")
-            if expires is None or expires > now:
-                active = True
-                chosen = override["state"]
-                source = "manual"
-                since = override["since"]
-                set_by = override.get("set_by")
-                expires_at = expires
-                until = expires
-        queue_len = 0
-        for row in self.items:
-            if row["ns"] != ns or row["released_at"] is not None:
-                continue
-            deliver = row.get("deliver_after")
-            if deliver is not None and deliver > now:
-                continue
-            queue_len += 1
-        return _payload(ns, chosen, source, since, until, active, set_by, expires_at, queue_len)
+            found, queue_len = _state_sql(self.conn, ns, now)
+        else:
+            found, queue_len = _state_memory(self, ns, now)
+        from attention import attach
+
+        engine = attach(self)
+        manual = engine.active_override(ns, now)
+        if manual is not None:
+            payload = _payload(
+                ns,
+                manual["state"],
+                "manual",
+                manual["since"],
+                manual.get("expires_at"),
+                True,
+                manual.get("set_by"),
+                manual.get("expires_at"),
+                queue_len,
+            )
+            payload["reason_code"] = "manual_override"
+            return payload
+        if found is not None:
+            return found
+        return engine.inferred_payload(ns, now, queue_len)
 
 
 def _payload(
@@ -237,7 +234,35 @@ def _set_override(
         )
 
 
-def _state_sql(conn: Any, ns: str, now: datetime) -> dict[str, Any]:
+def _state_memory(queue: AttentionQueue, ns: str, now: datetime) -> tuple[dict[str, Any] | None, int]:
+    override = queue.overrides.get(ns)
+    queue_len = 0
+    for row in queue.items:
+        if row["ns"] != ns or row["released_at"] is not None:
+            continue
+        deliver = row.get("deliver_after")
+        if deliver is not None and deliver > now:
+            continue
+        queue_len += 1
+    if override is None:
+        return None, queue_len
+    expires = override.get("expires_at")
+    if expires is not None and expires <= now:
+        return None, queue_len
+    return _payload(
+        ns,
+        override["state"],
+        "manual",
+        override["since"],
+        expires,
+        True,
+        override.get("set_by"),
+        expires,
+        queue_len,
+    ), queue_len
+
+
+def _state_sql(conn: Any, ns: str, now: datetime) -> tuple[dict[str, Any] | None, int]:
     with conn.transaction():
         _assume(conn, ns)
         override = conn.execute(
@@ -261,21 +286,10 @@ def _state_sql(conn: Any, ns: str, now: datetime) -> dict[str, Any]:
             """,
             (ns, now),
         ).fetchone()
-    active = False
-    chosen = "idle"
-    source = "inferred"
-    since = now
-    until = None
-    set_by = None
-    expires_at = None
-    if override is not None:
-        state, owner, expires, created = override
-        if state in STATES and (expires is None or expires > now):
-            active = True
-            chosen = state
-            source = "manual"
-            since = created
-            set_by = owner
-            expires_at = expires
-            until = expires
-    return _payload(ns, chosen, source, since, until, active, set_by, expires_at, int(queued[0] if queued else 0))
+    queue_len = int(queued[0] if queued else 0)
+    if override is None:
+        return None, queue_len
+    state, owner, expires, created = override
+    if state not in STATES or (expires is not None and expires <= now):
+        return None, queue_len
+    return _payload(ns, state, "manual", created, expires, True, owner, expires, queue_len), queue_len
