@@ -137,6 +137,9 @@ def _scheduler_task(app: FastAPI) -> asyncio.Task[None] | None:
     from watch import attach_scheduler
 
     attach_scheduler(scheduler)
+    from road import attach_scheduler as attach_road
+
+    attach_road(scheduler)
     task = asyncio.create_task(scheduler.serve(), name="lar-scheduler")
     app.state.scheduler = scheduler
     app.state.scheduler_task = task

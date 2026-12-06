@@ -590,8 +590,7 @@ def test_slice_files_keep_the_frozen_boundaries():
     ]
     assert lint_mod.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
     assert not (migrations / "021_reflection.sql").exists()
-    for name in ("road.py",):
-        assert not (ROOT / "lar-core" / name).exists()
+    assert (ROOT / "lar-core" / "road.py").is_file()
 
 
 def _ports() -> list[str]:

@@ -1,0 +1,22 @@
+id: "031_road"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001a_secrets"
+  - "001b_namespaces"
+  - "003_cards"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT entry_id FROM lar.road_not_taken WHERE ns IS NULL"
+    - "SELECT proposal_id FROM lar.road_proposals WHERE ns IS NULL"
+invariants:
+  - "road_not_taken_ns_rls"
+  - "road_proposals_ns_rls"
+emits: true
