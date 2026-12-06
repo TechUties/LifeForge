@@ -388,6 +388,11 @@ def test_static_contracts_keep_the_copy_union_and_the_upstream():
             "026_witness.manifest.yaml",
             "026_witness.sql",
         ],
+        "015": [
+            "015_attention.down.sql",
+            "015_attention.manifest.yaml",
+            "015_attention.sql",
+        ],
     }
     spec = importlib.util.spec_from_file_location(
         "ns_rls_loadshed", ROOT / "tests/contracts/test_migration_ns_rls.py"
@@ -399,7 +404,7 @@ def test_static_contracts_keep_the_copy_union_and_the_upstream():
         assert sorted(path.name for path in migrations.glob(f"{stem}*")) == names
         up = next(name for name in names if name.endswith(".sql") and ".down." not in name)
         assert lint_mod.lint((migrations / up).read_text(encoding="utf-8")) == []
-    for prefix in ("015", "021b"):
+    for prefix in ("021b",):
         assert list(migrations.glob(f"{prefix}*")) == []
     assert not (migrations / "021_reflection.sql").exists()
     for name in ("road.py",):

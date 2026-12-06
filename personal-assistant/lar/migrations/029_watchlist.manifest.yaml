@@ -1,0 +1,24 @@
+id: "029_watchlist"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "002_registry_proposals"
+  - "003_cards"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.watchlist WHERE ns IS NULL"
+    - "SELECT id FROM lar.watch_checks WHERE ns IS NULL"
+    - "SELECT id FROM lar.watch_claims WHERE ns IS NULL"
+invariants:
+  - "watchlist_ns_rls"
+  - "watch_checks_ns_rls"
+  - "watch_claims_ns_rls"
+emits: true
