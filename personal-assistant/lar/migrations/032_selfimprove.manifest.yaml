@@ -1,0 +1,19 @@
+id: "032_selfimprove"
+version: 1
+domain: sched
+kind: sql
+depends_on:
+  - "001_bus"
+  - "007_trust"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT case_id FROM lar.selfimprove_cases WHERE ns IS NULL"
+invariants:
+  - "selfimprove_cases_ns_rls"
+emits: true
