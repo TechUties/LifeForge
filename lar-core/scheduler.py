@@ -89,6 +89,18 @@ def priority(importance: float, urgency: float, owner_boost: float, age_norm: fl
     return 0.4 * importance + 0.3 * urgency + 0.2 * owner_boost + 0.1 * age_norm
 
 
+def _probe_configured() -> bool:
+    import os
+
+    return bool(os.environ.get("GLUETUN_CONTROL_URL", "").strip())
+
+
+def _live_net_state() -> dict[str, Any] | None:
+    from net import current_net_state
+
+    return current_net_state()
+
+
 def age_norm(created_at: datetime, now: datetime, horizon_h: float = 168.0) -> float:
     elapsed = max(0.0, (now - created_at).total_seconds() / 3600.0)
     if horizon_h <= 0:
@@ -139,6 +151,7 @@ class Scheduler:
         self.push_times: list[datetime] = []
         self.last_digest_date = None
         self.previous_factor: dict[str, float] = {}
+        self.net_state: dict[str, Any] | None = None
         self._stopped = False
 
     def add_trigger(self, trigger: dict[str, Any]) -> dict[str, Any]:
@@ -303,6 +316,26 @@ class Scheduler:
             self.events.append(exhausted_event(ns))
             if self.publish is not None:
                 self.publish(card["event"])
+        elif self.net_state is not None or _probe_configured():
+            from dispatcher import net_ok_hold
+
+            state = self.net_state if self.net_state is not None else _live_net_state()
+            if state is not None:
+                gate = net_ok_hold(
+                    ns,
+                    chosen.get("route"),
+                    origin_kind="scheduler",
+                    net_state=state,
+                    publish=self.publish,
+                )
+                if gate.get("egress_path"):
+                    task["egress_path"] = gate["egress_path"]
+                if gate["held"]:
+                    task["status"] = "held"
+                    task["executed"] = False
+                    if gate.get("card"):
+                        self.cards.append(gate["card"])
+                    self.events.extend(gate.get("events") or [])
         if envelope.get("pacing_changed"):
             self.events.append(pacing_event(ns))
         if envelope.get("id"):
@@ -324,6 +357,8 @@ class Scheduler:
         return decide(features, now=now, standing=standing if isinstance(standing, dict) else None)
 
     def deliver(self, ns: str, task: dict[str, Any], scored: dict[str, Any], now: datetime) -> dict[str, Any]:
+        if task.get("status") == "held":
+            scored = dict(scored, decision="silent")
         if task.get("status") == "cancelled" and task.get("route") is None:
             scored = dict(scored, decision="silent")
         marker = emit_scored(ns, scored, publish=self.publish)

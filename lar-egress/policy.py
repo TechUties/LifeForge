@@ -25,6 +25,19 @@ class Decision:
     egress_path: str
     open_route: bool
     pin_ip: str | None
+    scheme: str = "https"
+    protection: str = "unprotected"
+    vendor_id: str | None = None
+    jurisdiction: str | None = None
+
+
+def classify_protection(scheme: str, egress_path: str) -> str:
+    """protected, cleartext, or unprotected. TLS on the tunnel or tailnet is protected."""
+    if scheme != "https":
+        return "cleartext"
+    if egress_path in {"vpn_tunnel", "tailscale_exit"}:
+        return "protected"
+    return "unprotected"
 
 
 def blocked_address(value: str) -> bool:
@@ -171,41 +184,41 @@ class Policy:
         caller = self.service_for_ip(peer_ip)
         path = self.egress_path()
         if not self._auth_ok(caller, username, password):
-            return self._closed(407, "deny", "auth", caller, host, port, path)
+            return self._closed(407, "deny", "auth", caller, host, port, path, scheme)
         assert caller is not None
         host_name = host.lower().rstrip(".")
         if scheme == "http" or port == 80:
-            return self._closed(403, "deny", "no-cleartext", caller, host_name, port, path)
+            return self._closed(403, "deny", "no-cleartext", caller, host_name, port, path, scheme)
         try:
             addresses = self.resolve(host_name)
         except Exception:
             addresses = []
         if not addresses:
-            return self._closed(403, "deny", "service-allowlist", caller, host_name, port, path)
+            return self._closed(403, "deny", "service-allowlist", caller, host_name, port, path, scheme)
         if any(blocked_address(item) for item in addresses):
             spec = self.services.get(caller) or {}
             if spec.get("deny_private") or not host_name.endswith(".ts.net"):
-                return self._closed(403, "deny", "service-allowlist", caller, host_name, port, path)
+                return self._closed(403, "deny", "service-allowlist", caller, host_name, port, path, scheme)
         pin = next((item for item in addresses if not blocked_address(item)), addresses[0])
         if host_name.endswith(".ts.net"):
-            return Decision(200, "allow", "tailnet-direct", caller, host_name, port, "tailscale_exit", True, pin)
+            return self._open(200, "allow", "tailnet-direct", caller, host_name, port, "tailscale_exit", pin, scheme)
         if not self._host_allowed(caller, host_name):
-            return self._closed(403, "deny", "service-allowlist", caller, host_name, port, path)
+            return self._closed(403, "deny", "service-allowlist", caller, host_name, port, path, scheme)
         required = str(self.default.get("require_path") or "vpn_tunnel")
         if path != required:
             if initiator == "owner" and path == "unavailable":
-                return Decision(200, "warn", "owner-turn-degrade", caller, host_name, port, path, True, pin)
+                return self._open(200, "warn", "owner-turn-degrade", caller, host_name, port, path, pin, scheme)
             action = str(self.default.get("on_unavailable") or "hold")
             if action == "hold":
-                return self._closed(403, "hold", "path", caller, host_name, port, path)
+                return self._closed(403, "hold", "path", caller, host_name, port, path, scheme)
             if action == "warn_and_proceed":
-                return Decision(200, "warn", "path", caller, host_name, port, path, True, pin)
-            return self._closed(403, "deny", "path", caller, host_name, port, path)
-        vendor = self._vendor(host_name)
+                return self._open(200, "warn", "path", caller, host_name, port, path, pin, scheme)
+            return self._closed(403, "deny", "path", caller, host_name, port, path, scheme)
+        _vendor_id, vendor = self._vendor(host_name)
         allowed = [item.upper() for item in ("CH", "EU", "EEA")]
         if vendor and str(vendor.get("jurisdiction", "")).upper() not in allowed:
-            return Decision(200, "warn", "non-eu-vendor", caller, host_name, port, path, True, pin)
-        return Decision(200, "allow", "default", caller, host_name, port, path, True, pin)
+            return self._open(200, "warn", "non-eu-vendor", caller, host_name, port, path, pin, scheme)
+        return self._open(200, "allow", "default", caller, host_name, port, path, pin, scheme)
 
     def _auth_ok(self, caller: str | None, username: str | None, password: str | None) -> bool:
         import hmac
@@ -225,21 +238,82 @@ class Policy:
         spec = self.services.get(caller) or {}
         allowed = [item.lower().rstrip(".") for item in spec.get("allow_hosts") or []]
         allowed.extend(_hosts_from_env(list(spec.get("allow_hosts_from_env") or [])))
+        if caller.replace("-", "_") == "lar_core":
+            push = self.doc.get("push_service") or {}
+            for item in push.get("hosts") or []:
+                name = str(item).lower().rstrip(".")
+                if name and name not in allowed:
+                    allowed.append(name)
         if spec.get("single_host"):
             return len(allowed) == 1 and host == allowed[0]
         if host in allowed:
             return True
         return bool(spec.get("allow_any_public"))
 
-    def _vendor(self, host: str) -> dict | None:
-        for provider in self.providers.values():
+    def _vendor(self, host: str) -> tuple[str | None, dict | None]:
+        for vendor_id, provider in self.providers.items():
             hosts = [item.lower().rstrip(".") for item in provider.get("hosts") or []]
             if host in hosts:
-                return provider
-        return None
+                return str(vendor_id), provider
+        return None, None
 
-    def _closed(self, status: int, decision: str, rule_id: str, caller: str | None, host: str, port: int, path: str) -> Decision:
-        return Decision(status, decision, rule_id, caller, host, port, path, False, None)
+    def _finish(
+        self,
+        status: int,
+        decision: str,
+        rule_id: str,
+        caller: str | None,
+        host: str,
+        port: int,
+        path: str,
+        open_route: bool,
+        pin: str | None,
+        scheme: str,
+    ) -> Decision:
+        vendor_id, vendor = self._vendor(host) if host else (None, None)
+        jurisdiction = None if vendor is None else vendor.get("jurisdiction")
+        return Decision(
+            status,
+            decision,
+            rule_id,
+            caller,
+            host,
+            port,
+            path,
+            open_route,
+            pin,
+            scheme=scheme,
+            protection=classify_protection(scheme, path),
+            vendor_id=vendor_id,
+            jurisdiction=None if jurisdiction is None else str(jurisdiction),
+        )
+
+    def _open(
+        self,
+        status: int,
+        decision: str,
+        rule_id: str,
+        caller: str | None,
+        host: str,
+        port: int,
+        path: str,
+        pin: str | None,
+        scheme: str,
+    ) -> Decision:
+        return self._finish(status, decision, rule_id, caller, host, port, path, True, pin, scheme)
+
+    def _closed(
+        self,
+        status: int,
+        decision: str,
+        rule_id: str,
+        caller: str | None,
+        host: str,
+        port: int,
+        path: str,
+        scheme: str,
+    ) -> Decision:
+        return self._finish(status, decision, rule_id, caller, host, port, path, False, None, scheme)
 
 
 def _resolve(host: str) -> list[str]:

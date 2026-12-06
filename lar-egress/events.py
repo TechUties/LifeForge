@@ -12,6 +12,22 @@ from policy import Decision
 
 _ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 LOG_KEYS = ("host", "port", "caller", "decision", "egress_path")
+RECORD_KEYS = (
+    "caller",
+    "dest_host",
+    "dest_port",
+    "scheme",
+    "tls",
+    "egress_path",
+    "protection",
+    "vendor_id",
+    "jurisdiction",
+    "bytes_out",
+    "bytes_in",
+    "decision",
+    "rule_id",
+)
+FORBIDDEN_RECORD_KEYS = {"body", "path", "url", "uri", "payload", "query", "content", "text", "message"}
 
 
 def new_ulid() -> str:
@@ -23,6 +39,29 @@ def new_ulid() -> str:
         chars.append(_ALPHABET[value & 31])
         value >>= 5
     return "".join(reversed(chars))
+
+
+def classification_record(decision: Decision) -> dict[str, Any]:
+    """Host, port, and enums only. No body, path, or payload."""
+    scheme = getattr(decision, "scheme", "https") or "https"
+    record = {
+        "caller": decision.caller or "",
+        "dest_host": decision.host,
+        "dest_port": decision.port,
+        "scheme": scheme,
+        "tls": scheme == "https",
+        "egress_path": decision.egress_path,
+        "protection": getattr(decision, "protection", None) or "unprotected",
+        "vendor_id": getattr(decision, "vendor_id", None),
+        "jurisdiction": getattr(decision, "jurisdiction", None),
+        "bytes_out": 0,
+        "bytes_in": 0,
+        "decision": decision.decision,
+        "rule_id": decision.rule_id,
+    }
+    if set(record) & FORBIDDEN_RECORD_KEYS or set(record) != set(RECORD_KEYS):
+        raise ValueError("classification record")
+    return record
 
 
 def log_row(decision: Decision) -> dict[str, Any]:
@@ -58,17 +97,41 @@ def build_event(decision: Decision, namespace: str) -> dict[str, Any] | None:
     }
 
 
+def build_typed_event(event_type: str, namespace: str, idempotency_key: str) -> dict[str, Any] | None:
+    """Content-free lar.net signal. data stays empty; the key carries no host."""
+    ns = namespace.strip()
+    if not ns or ns != namespace or any(ch.isspace() for ch in ns):
+        return None
+    if not idempotency_key or len(idempotency_key) > 128:
+        return None
+    return {
+        "specversion": "lar.1",
+        "id": new_ulid(),
+        "type": event_type,
+        "source": "lar://egress/lar_egress",
+        "time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "namespace": ns,
+        "actor": {"kind": "system", "principal": "svc:lar_egress"},
+        "privacy": {"class": "local_only", "sensitivity": "public", "content_trust": "untrusted"},
+        "idempotency_key": idempotency_key,
+        "failure": {"class": "NETWORK_UNPROTECTED", "retryable": True, "detail": "vpn_path"},
+        "data": {},
+    }
+
+
 class Audit:
     def __init__(self, log_path: Path, namespace: str, poster=None) -> None:
         self.log_path = log_path
         self.namespace = namespace
         self.poster = poster
         self.events: list[dict[str, Any]] = []
+        self.records: list[dict[str, Any]] = []
         self._seen: set[tuple] = set()
 
     def record(self, decision: Decision) -> None:
         row = log_row(decision)
         self._append(row)
+        self.records.append(classification_record(decision))
         bucket = int(time.time() // 60)
         sample = (row["caller"], row["host"], row["port"], bucket)
         if sample in self._seen:

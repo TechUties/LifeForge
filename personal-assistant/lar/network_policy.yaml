@@ -45,3 +45,9 @@ providers:
     jurisdiction: US
     dpa: unknown
     alternatives: [lar-local]
+# Push service hosts (item 35). The owner adds or removes them by pull request.
+push_service:
+  hosts:
+    - fcm.googleapis.com
+    - web.push.apple.com
+    - updates.push.services.mozilla.com

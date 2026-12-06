@@ -614,6 +614,26 @@ def _db_scope(conn: Any, scope: str, sub: Any, ns: str, origin_jti: Any, exp: An
     return bool(row and row[0])
 
 
+def net_ok_hold(
+    ns: str,
+    route: str | None,
+    *,
+    origin_kind: str,
+    net_state: dict[str, Any] | None = None,
+    publish: Callable[[dict[str, Any]], Any] | None = None,
+) -> dict[str, Any]:
+    """Hold scheduled cloud work when the tunnel is down. Owner turns proceed."""
+    from net import hold_scheduled_cloud
+
+    return hold_scheduled_cloud(
+        ns,
+        route,
+        origin_kind=origin_kind,
+        net_state=net_state,
+        publish=publish,
+    )
+
+
 def user_cancel_run(ns: str, run_id: str, *, projector: Any, publish: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
     """Owner cancel. This does not confirm and does not execute a commit."""
     events = projector.cancel_run(ns, run_id)
