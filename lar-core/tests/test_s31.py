@@ -585,6 +585,7 @@ def test_stream_requires_identity_and_replays(monkeypatch: pytest.MonkeyPatch):
     )
     assert confirm_paths == [
         "/lar/v1/place/{place_id}/confirm",
+        "/lar/v1/road/triggers/{trigger_id}/confirm",
         "/lar/v1/triggers/{trigger_id}/confirm",
     ]
     turn = client.post(

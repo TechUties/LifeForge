@@ -282,12 +282,12 @@ def test_static_contracts_allow_watch_and_keep_the_upstream():
     assert "simulate.py" in copied
     for name in ("export.py", "artifacts.py", "capture.py", "classify.py", "scheduler.py", "route_policy.py"):
         assert name in copied
-    assert "road.py" not in copied
+    assert "road.py" in copied
     assert "bootstrap.py" in copied
     assert (ROOT / "lar-core/prep.py").is_file()
     assert (ROOT / "lar-core/simulate.py").is_file()
     assert (ROOT / "lar-core/bootstrap.py").is_file()
-    assert not (ROOT / "lar-core/road.py").exists()
+    assert (ROOT / "lar-core/road.py").is_file()
     assert not (ROOT / "personal-assistant/lar/migrations/020_watchlist.sql").exists()
     migrations = ROOT / "personal-assistant/lar/migrations"
     assert sorted(path.name for path in migrations.glob("015*")) == [

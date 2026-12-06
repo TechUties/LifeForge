@@ -407,8 +407,7 @@ def test_static_contracts_keep_the_copy_union_and_the_upstream():
     for prefix in ("021b",):
         assert list(migrations.glob(f"{prefix}*")) == []
     assert not (migrations / "021_reflection.sql").exists()
-    for name in ("road.py",):
-        assert not (ROOT / "lar-core" / name).exists()
+    assert (ROOT / "lar-core" / "road.py").is_file()
     resilience = (migrations / "021_resilience.sql").read_text(encoding="utf-8")
     assert "loadshed" not in resilience
 

@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PORT = "55842"
 ANSWER = "They offered the written title and a later start."
 CLINICAL = "KNEEVALUE99"
-ABSENT = ("road.py",)
+ABSENT = ()
 
 
 def _docker() -> None:
@@ -395,7 +395,8 @@ def test_slice_keeps_prep_and_leaves_simulation_and_road_absent():
     copied = text.split("COPY app.py", 1)[1].split("/app/", 1)[0]
     assert "prep.py" in copied
     assert "simulate.py" in copied
-    assert "road.py" not in copied
+    assert "road.py" in copied
+    assert (ROOT / "lar-core" / "road.py").is_file()
     for name in ABSENT:
         assert not (ROOT / "lar-core" / name).exists()
     assert (ROOT / "lar-core/prep.py").is_file()

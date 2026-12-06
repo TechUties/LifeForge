@@ -229,11 +229,10 @@ def test_static_contracts_allow_bootstrap_and_keep_the_gate():
     assert os.environ.get("LAR_SCHEDULER_DISABLE") == "1"
     dockerfile = (ROOT / "lar-core/Dockerfile").read_text(encoding="utf-8")
     copied = dockerfile.split("COPY app.py", 1)[1].split("/app/", 1)[0]
-    for name in ("bootstrap.py", "attention.py", "watch.py", "scheduler.py", "route_policy.py"):
+    for name in ("bootstrap.py", "attention.py", "watch.py", "scheduler.py", "route_policy.py", "road.py"):
         assert name in copied
-    assert "road.py" not in copied
     assert (ROOT / "lar-core/bootstrap.py").is_file()
-    assert not (ROOT / "lar-core/road.py").exists()
+    assert (ROOT / "lar-core/road.py").is_file()
     source = (ROOT / "lar-core/bootstrap.py").read_text(encoding="utf-8")
     router = (ROOT / "lar-core/routers/s11_bootstrap.py").read_text(encoding="utf-8")
     assert "redis" not in source.lower()
@@ -264,6 +263,7 @@ def test_static_contracts_allow_bootstrap_and_keep_the_gate():
     from test_migration_ns_rls import lint
 
     assert lint((mig / "030_bootstrap.sql").read_text(encoding="utf-8")) == []
+    assert lint((mig / "031_road.sql").read_text(encoding="utf-8")) == []
     text = (ROOT / "lifeforge.sh").read_text(encoding="utf-8")
     region = text.split("# >>> lar:S7", 1)[1].split("# <<< lar:S7", 1)[0]
     assert "bootstrap.py" not in region

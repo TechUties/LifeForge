@@ -66,7 +66,7 @@ KEPT = (
     "artifacts.py",
     "rhythm.py",
 )
-ABSENT = ("road.py",)
+ABSENT = ()
 
 
 def _docker() -> None:

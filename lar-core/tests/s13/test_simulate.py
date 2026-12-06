@@ -34,7 +34,7 @@ PORT = "55840"
 SUMMARY = "Sign the 24-month lease at the stated rent."
 SECRET = "SECRETVALUE99"
 SENSITIVE = "SENSITIVEVALUE99"
-ABSENT = ("road.py",)
+ABSENT = ()
 
 
 def _docker() -> None:
@@ -536,7 +536,8 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     copied = text.split("COPY app.py", 1)[1].split("/app/", 1)[0]
     assert "simulate.py" in copied
     assert "prep.py" in copied
-    assert "road.py" not in copied
+    assert "road.py" in copied
+    assert (ROOT / "lar-core" / "road.py").is_file()
     for name in ABSENT:
         assert not (ROOT / "lar-core" / name).exists()
     assert (ROOT / "lar-core/simulate.py").is_file()

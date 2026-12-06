@@ -381,7 +381,7 @@ def test_slice_files_keep_later_slices_absent_and_pass_the_ns_lint():
         "015_attention.sql",
     ]
     assert (ROOT / "lar-core" / "attention.py").is_file()
-    assert not (ROOT / "lar-core" / "road.py").exists()
+    assert (ROOT / "lar-core" / "road.py").is_file()
     sql = (migrations / "014c_places.sql").read_text(encoding="utf-8")
     assert "CREATE TABLE lar.places" in sql
     assert sql.count("ns text NOT NULL") == 3
