@@ -31,6 +31,7 @@ HALF_LIFE_DAYS = 30.0
 POLICY_VERSION = "route-1"
 PRIVACY_RANK = {"local_only": 0, "tailnet": 1, "cloud_ok": 2}
 OWNER_PURPOSES = frozenset({"chat", "owner", "answer", "turn"})
+EXPLICIT_ALIASES = frozenset({"lar-fast", "lar-default", "lar-local", "lar-deep"})
 _STATE: "PolicyState | None" = None
 
 
@@ -208,6 +209,13 @@ def _is_local(name: str, info: dict[str, Any]) -> bool:
 def _is_subscription(name: str, info: dict[str, Any]) -> bool:
     runner = str(info.get("lar_runner") or info.get("runner") or "")
     return name in SUBSCRIPTION_RUNNERS or runner in SUBSCRIPTION_RUNNERS
+
+
+def _catalog_lists_models(model_info: dict[str, Any] | None) -> bool:
+    """True when /model/info names at least one deployment the policy can score."""
+    if not isinstance(model_info, dict):
+        return False
+    return bool(_deployments(model_info) or _model_names(model_info))
 
 
 def _deployments(model_info: dict[str, Any]) -> list[dict[str, Any]]:
@@ -662,6 +670,23 @@ def decide(
         chosen = "lar-local"
         redacted = False
         defer = False
+
+    # An empty catalog is not a scored choice. A cleared explicit alias stays;
+    # an absent alias, a sensitive span, or a blocked clearance fails closed.
+    if not _catalog_lists_models(model_info):
+        if hint in EXPLICIT_ALIASES and not sensitive and cleared == "cloud_ok":
+            alias = str(hint)
+            chosen = str(hint)
+            defer = False
+            refused = None
+            redacted = False
+            chosen_row = None
+        else:
+            alias = "lar-local"
+            chosen = "lar-local"
+            defer = False
+            redacted = False
+            chosen_row = None
 
     if quiet_cap is not None and chosen_row is not None and not chosen_row["local"] and quiet_hours:
         breach = reserve_check(ns, cost=chosen_row["cost_eur"], quiet_spent=quiet_spent, cap=float(quiet_cap))
