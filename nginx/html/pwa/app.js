@@ -412,6 +412,72 @@
 
   var locationButton = document.getElementById("lar-location-share");
   if (locationButton) locationButton.addEventListener("click", function () { shareLocation(); });
+
+  function showPlaceContext(body) {
+    var node = document.getElementById("lar-place-context");
+    var button = document.getElementById("lar-place-context-toggle");
+    if (!body) {
+      if (node) node.textContent = "Location context is time only.";
+      return;
+    }
+    var off = body.location_enabled === false;
+    if (button) {
+      button.setAttribute("aria-pressed", off ? "false" : "true");
+      button.textContent = off ? "Turn location context on" : "Turn location context off";
+    }
+    if (!node) return;
+    if (off) {
+      node.textContent = "Location context is switched off. Time only.";
+      return;
+    }
+    if (body.confirmation_cards && body.confirmation_cards.length) {
+      node.textContent = "Confirm the inferred place before Lar uses it.";
+      return;
+    }
+    if (body.time_only || !body.place_kind) {
+      node.textContent = "Location context is time only until a place is confirmed.";
+      return;
+    }
+    node.textContent = "Location context: " + body.place_kind;
+  }
+
+  function refreshPlaceContext() {
+    fetch("/lar/v1/place/context").then(function (response) {
+      if (!response.ok) {
+        showPlaceContext(null);
+        return null;
+      }
+      return response.json();
+    }).then(function (body) {
+      if (body) showPlaceContext(body);
+    }).catch(function () {
+      showPlaceContext(null);
+    });
+  }
+
+  function togglePlaceContext() {
+    var button = document.getElementById("lar-place-context-toggle");
+    var enabled = !(button && button.getAttribute("aria-pressed") === "true");
+    fetch("/lar/v1/place/context", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({enabled: enabled})
+    }).then(function (response) {
+      if (!response.ok) {
+        showPlaceContext(null);
+        return null;
+      }
+      return response.json();
+    }).then(function (body) {
+      if (body) showPlaceContext(body);
+    }).catch(function () {
+      showPlaceContext(null);
+    });
+  }
+
+  var placeContextButton = document.getElementById("lar-place-context-toggle");
+  if (placeContextButton) placeContextButton.addEventListener("click", function () { togglePlaceContext(); });
+  refreshPlaceContext();
   document.addEventListener("visibilitychange", function () {
     if (!sharingLocation()) return;
     if (document.visibilityState !== "visible") {
