@@ -376,7 +376,7 @@ def test_slice_files_keep_later_slices_absent_and_pass_the_ns_lint():
         assert name in body
     migrations = ROOT / "personal-assistant/lar/migrations"
     assert list(migrations.glob("015*")) == []
-    for name in ("attention.py", "prep.py", "simulate.py", "road.py"):
+    for name in ("attention.py", "road.py"):
         assert not (ROOT / "lar-core" / name).exists()
     sql = (migrations / "014c_places.sql").read_text(encoding="utf-8")
     assert "CREATE TABLE lar.places" in sql

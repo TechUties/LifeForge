@@ -49,7 +49,7 @@ KEPT = (
     "diagnose.py",
     "witness.py",
 )
-ABSENT = ("prep.py", "road.py")
+ABSENT = ("road.py",)
 
 
 def _minisign() -> str:

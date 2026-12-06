@@ -34,7 +34,7 @@ PORT = "55840"
 SUMMARY = "Sign the 24-month lease at the stated rent."
 SECRET = "SECRETVALUE99"
 SENSITIVE = "SENSITIVEVALUE99"
-ABSENT = ("prep.py", "road.py")
+ABSENT = ("road.py",)
 
 
 def _docker() -> None:
@@ -535,7 +535,7 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     text = (ROOT / "lar-core/Dockerfile").read_text(encoding="utf-8")
     copied = text.split("COPY app.py", 1)[1].split("/app/", 1)[0]
     assert "simulate.py" in copied
-    assert "prep.py" not in copied
+    assert "prep.py" in copied
     assert "road.py" not in copied
     for name in ABSENT:
         assert not (ROOT / "lar-core" / name).exists()
@@ -569,7 +569,7 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     assert "rewrite " not in re.search(r"location\s+/lar/\s*\{([^}]*)\}", nginx, re.S).group(1)
     allow = (ROOT / "tests/contracts/test_nginx_paths.py").read_text(encoding="utf-8")
     assert '"s13_simulate.py"' in allow
-    assert "s13_prep.py" not in allow
+    assert '"s13_prep.py"' in allow
     spec = importlib.util.spec_from_file_location(
         "ns_rls_sim", ROOT / "tests/contracts/test_migration_ns_rls.py"
     )
@@ -577,3 +577,5 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     lint_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(lint_mod)
     assert lint_mod.lint(sql) == []
+    prep_sql = (migrations / "028_prep.sql").read_text(encoding="utf-8")
+    assert lint_mod.lint(prep_sql) == []

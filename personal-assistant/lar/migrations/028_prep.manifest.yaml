@@ -1,0 +1,21 @@
+id: "028_prep"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.prep_types WHERE ns IS NULL"
+    - "SELECT id FROM lar.prep_proposals WHERE ns IS NULL"
+    - "SELECT id FROM lar.prep_dossiers WHERE ns IS NULL"
+    - "SELECT id FROM lar.prep_debriefs WHERE ns IS NULL"
+invariants:
+  - "prep_ns_rls"
+emits: true
