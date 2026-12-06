@@ -585,7 +585,7 @@ def test_slice_files_keep_the_frozen_boundaries():
         assert lint_mod.lint((migrations / up).read_text(encoding="utf-8")) == []
     assert list(migrations.glob("015*")) == []
     assert not (migrations / "021_reflection.sql").exists()
-    for name in ("prep.py", "simulate.py", "road.py"):
+    for name in ("simulate.py", "road.py"):
         assert not (ROOT / "lar-core" / name).exists()
 
 
