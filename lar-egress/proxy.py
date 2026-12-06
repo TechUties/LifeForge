@@ -6,7 +6,8 @@ import base64
 import os
 from urllib.parse import urlsplit
 
-from events import Audit, post_event
+from detect import Detector
+from events import Audit, build_typed_event, post_event
 from policy import Decision, Policy
 
 
@@ -88,7 +89,14 @@ async def _pump(src: asyncio.StreamReader, dst: asyncio.StreamWriter) -> None:
             return
 
 
-async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, policy: Policy, audit: Audit, dialer) -> None:
+async def handle_client(
+    reader: asyncio.StreamReader,
+    writer: asyncio.StreamWriter,
+    policy: Policy,
+    audit: Audit,
+    dialer,
+    detector: Detector | None = None,
+) -> None:
     peer = writer.get_extra_info("peername")
     peer_ip = peer[0] if peer else ""
     try:
@@ -127,6 +135,7 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
     try:
         upstream_reader, upstream_writer = await dialer(decision.pin_ip, decision.port)
     except Exception:
+        _note_connect_failure(decision, audit, detector)
         writer.close()
         return
     await asyncio.gather(
@@ -135,13 +144,33 @@ async def handle_client(reader: asyncio.StreamReader, writer: asyncio.StreamWrit
     )
 
 
+def _note_connect_failure(decision: Decision, audit: Audit, detector: Detector | None) -> None:
+    if detector is None or decision.egress_path != "vpn_tunnel":
+        return
+    provider = decision.vendor_id or "connect"
+    if not detector.observe(provider=provider, egress_path=decision.egress_path, connect_failed=True):
+        return
+    event = build_typed_event("lar.net.provider.unprotected", audit.namespace, f"unprotected.{provider}")
+    if event is None:
+        return
+    audit.events.append(event)
+    if audit.poster is None:
+        return
+    try:
+        audit.poster(event)
+    except Exception:
+        return
+
+
 async def serve(policy: Policy, audit: Audit, host: str = "0.0.0.0", port: int = 3128, dialer=None) -> None:
     if dialer is None:
         async def dialer(ip: str, dest_port: int):
             return await asyncio.open_connection(ip, dest_port)
 
+    detector = Detector()
+
     async def _client(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        await handle_client(reader, writer, policy, audit, dialer)
+        await handle_client(reader, writer, policy, audit, dialer, detector)
 
     server = await asyncio.start_server(_client, host, port)
     async with server:
