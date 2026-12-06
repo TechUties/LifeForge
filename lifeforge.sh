@@ -400,6 +400,7 @@ trap _lar_s2_debug DEBUG
 # S7.1 ten-minute onboarding (item 26). Every step is a human gate.
 # Host firewall and Tailscale commands are printed for the owner, never applied.
 # Item 72 cold-start bootstrap is wave 12 and is not a step here.
+# One hook calls the bootstrap route after character. It is not a ninth step.
 # The connect-a-source step calls item 51's HTTP API. It does not encode that machine.
 
 lar_onboard_dry() {
@@ -1283,6 +1284,14 @@ lar_onboard_first_value() {
     lar_onboard_complete first_value
 }
 
+lar_onboard_model_hook() {
+    if lar_onboard_dry; then
+        return 0
+    fi
+    lar_onboard_request POST /lar/v1/bootstrap/wizard '{}' >/dev/null || return $?
+    printf 'lar-onboard: model hook status=called\n'
+}
+
 lar_onboard() {
     local only="${1:-}"
     local step="" rc=0
@@ -1311,7 +1320,12 @@ lar_onboard() {
             tailnet) lar_onboard_tailnet || rc=$? ;;
             connectors) lar_onboard_connectors || rc=$? ;;
             budgets) lar_onboard_budgets || rc=$? ;;
-            character) lar_onboard_character || rc=$? ;;
+            character)
+                lar_onboard_character || rc=$?
+                if [[ "$rc" -eq 0 && "${LAR_ONBOARD_ENTER:-}" == "run" ]]; then
+                    lar_onboard_model_hook || rc=$?
+                fi
+                ;;
             first_value) lar_onboard_first_value || rc=$? ;;
         esac
         if [[ "$rc" -eq 20 ]]; then

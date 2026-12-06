@@ -33,6 +33,11 @@ rules:
   - id: tainted-run-commits
     match: {side_effect: commit, run.tainted: true}
     decision: allow_as_proposal
+  # Unconfirmed bootstrap used outward. A missing field does not match.
+  - id: bootstrap-unconfirmed-no-outward
+    match: {bootstrap_record: unconfirmed, outward_use: true}
+    decision: deny
+    failure_class: POLICY_DENIED
   - id: reads
     match: {side_effect: read}
     decision: allow

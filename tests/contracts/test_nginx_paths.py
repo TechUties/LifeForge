@@ -31,6 +31,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s11_export.py": ROOT / "lar-core/routers/s11_export.py",
     "s11_artifacts.py": ROOT / "lar-core/routers/s11_artifacts.py",
     "s11_watch.py": ROOT / "lar-core/routers/s11_watch.py",
+    "s11_bootstrap.py": ROOT / "lar-core/routers/s11_bootstrap.py",
     "s13_correction.py": ROOT / "lar-core/routers/s13_correction.py",
     "s13_rhythm.py": ROOT / "lar-core/routers/s13_rhythm.py",
     "s13_semdiff.py": ROOT / "lar-core/routers/s13_semdiff.py",
