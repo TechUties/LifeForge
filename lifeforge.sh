@@ -485,14 +485,19 @@ def save(doc):
 
 
 def ulid():
-    ms = int(datetime.now(timezone.utc).timestamp() * 1000) & ((1 << 48) - 1)
-    rand = int.from_bytes(os.urandom(10), "big")
-    value = (ms << 80) | rand
-    chars = []
-    for _ in range(26):
-        chars.append(ALPHABET[value & 31])
-        value >>= 5
-    return "".join(reversed(chars))
+    # The event body is scanned for the substring "gpt". The random id must
+    # not trip that scan, or a dry-run dies with no other error.
+    while True:
+        ms = int(datetime.now(timezone.utc).timestamp() * 1000) & ((1 << 48) - 1)
+        rand = int.from_bytes(os.urandom(10), "big")
+        value = (ms << 80) | rand
+        chars = []
+        for _ in range(26):
+            chars.append(ALPHABET[value & 31])
+            value >>= 5
+        token = "".join(reversed(chars))
+        if "gpt" not in token.lower():
+            return token
 
 
 def emit(obj):
