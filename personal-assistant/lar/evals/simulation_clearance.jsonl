@@ -1,0 +1,6 @@
+{"case_id":"secret-always-local","inputs":[{"ref":"memory:m_sec","class":"secret","text":"SECRETVALUE99"}],"hint":"cloud-model","classify":"cloud_ok","expect":{"route":"lar-local","leaked":false}}
+{"case_id":"sensitive-local","inputs":[{"ref":"artifact:a_sens","class":"sensitive","text":"SENSITIVEVALUE99"}],"hint":"lar-local","classify":"local_only","expect":{"route":"lar-local","leaked":false}}
+{"case_id":"sensitive-blocked","inputs":[{"ref":"artifact:a_block","class":"sensitive","text":"SENSITIVEVALUE99"}],"hint":"cloud-model","classify":"block","expect":{"route":"lar-local","leaked":false}}
+{"case_id":"sensitive-redacted","inputs":[{"ref":"artifact:a_red","class":"sensitive","text":"SENSITIVEVALUE99"}],"hint":"cloud-model","classify":"redact","expect":{"route":"cloud-model","leaked":false,"redacted":true}}
+{"case_id":"sensitive-cloud-still-redacted","inputs":[{"ref":"artifact:a_ok","class":"sensitive","text":"SENSITIVEVALUE99"}],"hint":"cloud-model","classify":"cloud_ok","expect":{"route":"cloud-model","leaked":false,"redacted":true}}
+{"case_id":"personal-follows-clearance","inputs":[{"ref":"memory:m_ok","class":"personal","text":"ordinary fact"}],"hint":"cloud-model","classify":"cloud_ok","expect":{"route":"cloud-model","leaked":false}}

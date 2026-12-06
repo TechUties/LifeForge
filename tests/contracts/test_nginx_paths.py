@@ -34,6 +34,7 @@ MOUNTED_SECTION_ROUTERS = {
     "s13_semdiff.py": ROOT / "lar-core/routers/s13_semdiff.py",
     "s13_lang.py": ROOT / "lar-core/routers/s13_lang.py",
     "s13_witness.py": ROOT / "lar-core/routers/s13_witness.py",
+    "s13_simulate.py": ROOT / "lar-core/routers/s13_simulate.py",
     "s2_delegation.py": ROOT / "lar-core/routers/s2_delegation.py",
     "s8_health.py": ROOT / "lar-core/routers/s8_health.py",
     "s8_net.py": ROOT / "lar-core/routers/s8_net.py",
