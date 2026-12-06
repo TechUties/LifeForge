@@ -1,6 +1,7 @@
 """S13.2: the rhythm model is visible and editable. Suggestions need confirmation."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -501,8 +502,20 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     assert (migrations / "023_rhythm.sql").is_file()
     assert (migrations / "023_rhythm.down.sql").is_file()
     assert (migrations / "023_rhythm.manifest.yaml").is_file()
-    for stem in ("011", "015"):
-        assert list(migrations.glob(f"{stem}*")) == []
+    assert sorted(path.name for path in migrations.glob("011*")) == [
+        "011_circadian.down.sql",
+        "011_circadian.manifest.yaml",
+        "011_circadian.sql",
+    ]
+    spec = importlib.util.spec_from_file_location(
+        "ns_rls_rhythm", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert spec and spec.loader
+    lint_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lint_mod)
+    assert lint_mod.lint((migrations / "011_circadian.sql").read_text(encoding="utf-8")) == []
+    assert list(migrations.glob("015*")) == []
+    assert not (migrations / "021_reflection.sql").exists()
     sql = (migrations / "023_rhythm.sql").read_text(encoding="utf-8")
     assert sql.count("ns text NOT NULL") == 3
     assert sql.count("ENABLE ROW LEVEL SECURITY") == 3

@@ -1,6 +1,7 @@
 """S12.2 load shedding. Ephemeral Postgres only. Not the live stack database."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -366,8 +367,43 @@ def test_static_contracts_keep_the_copy_union_and_the_upstream():
     assert "lar_handoff:/data/lar/handoff" in service["volumes"]
     assert "networks" not in service
     migrations = ROOT / "personal-assistant/lar/migrations"
-    for prefix in ("008b", "008c", "011", "015", "026", "021b"):
+    expected = {
+        "008b": [
+            "008b_storage.down.sql",
+            "008b_storage.manifest.yaml",
+            "008b_storage.sql",
+        ],
+        "008c": [
+            "008c_delivery.down.sql",
+            "008c_delivery.manifest.yaml",
+            "008c_delivery.sql",
+        ],
+        "011": [
+            "011_circadian.down.sql",
+            "011_circadian.manifest.yaml",
+            "011_circadian.sql",
+        ],
+        "026": [
+            "026_witness.down.sql",
+            "026_witness.manifest.yaml",
+            "026_witness.sql",
+        ],
+    }
+    spec = importlib.util.spec_from_file_location(
+        "ns_rls_loadshed", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert spec and spec.loader
+    lint_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lint_mod)
+    for stem, names in expected.items():
+        assert sorted(path.name for path in migrations.glob(f"{stem}*")) == names
+        up = next(name for name in names if name.endswith(".sql") and ".down." not in name)
+        assert lint_mod.lint((migrations / up).read_text(encoding="utf-8")) == []
+    for prefix in ("015", "021b"):
         assert list(migrations.glob(f"{prefix}*")) == []
+    assert not (migrations / "021_reflection.sql").exists()
+    for name in ("prep.py", "simulate.py", "road.py"):
+        assert not (ROOT / "lar-core" / name).exists()
     resilience = (migrations / "021_resilience.sql").read_text(encoding="utf-8")
     assert "loadshed" not in resilience
 

@@ -160,10 +160,14 @@ def test_http_route_and_bus(monkeypatch: pytest.MonkeyPatch):
     assert by_slot["canary"]["impl_module"] == "stages.s9_canary"
     assert by_slot["witness_sign"]["placeholder"] is False
     assert by_slot["witness_sign"]["impl_module"] == "stages.s13_witness"
+    assert by_slot["routing"]["placeholder"] is False
+    assert by_slot["routing"]["impl_module"] == "stages.s5_route_decide"
+    assert by_slot["local_queue"]["placeholder"] is False
+    assert by_slot["local_queue"]["impl_module"] == "stages.s5_local_queue"
     assert all(
         by_slot[slot]["placeholder"]
         for slot in by_slot
-        if slot not in {"clearance", "canary", "witness_sign"}
+        if slot not in {"clearance", "canary", "witness_sign", "routing", "local_queue"}
     )
     assert client.post("/lar/v1/route/check", json={"model": "lar-fast", "spans": [{"class": "public"}]}).status_code == 401
     litellm, _payload = _token(pairs["svc:litellm"][0], iss="svc:litellm", jti="lite-1")

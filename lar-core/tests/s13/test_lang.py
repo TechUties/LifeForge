@@ -1,6 +1,7 @@
 """S13.5: draft language is visible, and an override applies only after edge confirms."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -380,8 +381,20 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     assert sql.count("USING (lar.ns_visible(ns))") == 4
     assert "CREATE FUNCTION" not in sql
     assert "DROP FUNCTION" not in (migrations / "025_lang.down.sql").read_text(encoding="utf-8")
-    for stem in ("011", "015"):
-        assert list(migrations.glob(f"{stem}*")) == []
+    assert sorted(path.name for path in migrations.glob("011*")) == [
+        "011_circadian.down.sql",
+        "011_circadian.manifest.yaml",
+        "011_circadian.sql",
+    ]
+    spec = importlib.util.spec_from_file_location(
+        "ns_rls_lang", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert spec and spec.loader
+    lint_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lint_mod)
+    assert lint_mod.lint((migrations / "011_circadian.sql").read_text(encoding="utf-8")) == []
+    assert list(migrations.glob("015*")) == []
+    assert not (migrations / "021_reflection.sql").exists()
     assert (ROOT / "personal-assistant/lar/evals/register_parity.jsonl").is_file()
     nginx = (ROOT / "nginx/conf.d/default.conf").read_text(encoding="utf-8")
     assert "proxy_pass http://172.20.0.40:8000;" in nginx

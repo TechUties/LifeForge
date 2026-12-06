@@ -5,6 +5,7 @@ LAR_MIGRATE_TEST_PG_PORT (default 55730), never the live stack database.
 """
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -555,10 +556,37 @@ def test_slice_files_keep_the_frozen_boundaries():
     assert "CREATE TABLE lar.model_posteriors" not in sql
     assert "CREATE TABLE lar.route_decisions" in sql
     migrations = ROOT / "personal-assistant/lar/migrations"
-    assert list(migrations.glob("008b*")) == []
-    assert list(migrations.glob("008c*")) == []
+    expected = {
+        "008b": [
+            "008b_storage.down.sql",
+            "008b_storage.manifest.yaml",
+            "008b_storage.sql",
+        ],
+        "008c": [
+            "008c_delivery.down.sql",
+            "008c_delivery.manifest.yaml",
+            "008c_delivery.sql",
+        ],
+        "026": [
+            "026_witness.down.sql",
+            "026_witness.manifest.yaml",
+            "026_witness.sql",
+        ],
+    }
+    spec = importlib.util.spec_from_file_location(
+        "ns_rls_s54", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert spec and spec.loader
+    lint_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lint_mod)
+    for stem, names in expected.items():
+        assert sorted(path.name for path in migrations.glob(f"{stem}*")) == names
+        up = next(name for name in names if name.endswith(".sql") and ".down." not in name)
+        assert lint_mod.lint((migrations / up).read_text(encoding="utf-8")) == []
     assert list(migrations.glob("015*")) == []
-    assert list(migrations.glob("026*")) == []
+    assert not (migrations / "021_reflection.sql").exists()
+    for name in ("prep.py", "simulate.py", "road.py"):
+        assert not (ROOT / "lar-core" / name).exists()
 
 
 def _ports() -> list[str]:
