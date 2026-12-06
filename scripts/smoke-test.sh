@@ -113,6 +113,9 @@ PY
 # >>> lar:S6
 # <<< lar:S6
 # >>> lar:S7
+if [[ "${LAR_ONBOARD_CHECK:-0}" == "1" ]]; then
+  "$ROOT_DIR/scripts/lar-onboard-check.sh"
+fi
 # <<< lar:S7
 # >>> lar:S8
 python3 -m py_compile "$ROOT_DIR/host/lar-hostd/lar_hostd.py" "$ROOT_DIR/scripts/lar-privilege-lint.py"

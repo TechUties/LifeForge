@@ -397,6 +397,929 @@ trap _lar_s2_debug DEBUG
 # >>> lar:S6
 # <<< lar:S6
 # >>> lar:S7
+# S7.1 ten-minute onboarding (item 26). Every step is a human gate.
+# Host firewall and Tailscale commands are printed for the owner, never applied.
+# Item 72 cold-start bootstrap is wave 12 and is not a step here.
+# The connect-a-source step calls item 51's HTTP API. It does not encode that machine.
+
+lar_onboard_dry() {
+    [[ "${LAR_ONBOARD_DRY_RUN:-0}" == "1" ]]
+}
+
+lar_onboard_tool() {
+    python3 - "$SCRIPT_DIR" "$@" <<'PY'
+import json, os, re, sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+root = Path(sys.argv[1])
+cmd = sys.argv[2] if len(sys.argv) > 2 else ""
+args = sys.argv[3:]
+ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+NS_RE = re.compile(r"^[a-z][a-z0-9_:-]{0,63}$")
+STEPS = ("preflight", "identity", "models", "tailnet", "connectors", "budgets", "character", "first_value")
+EVENT_STATUS = {"completed", "reached"}
+
+
+def fixture_path():
+    env = os.environ.get("LAR_ONBOARD_FIXTURE", "").strip()
+    if env:
+        return Path(env)
+    return root / "scripts/fixtures/lar-onboard.json"
+
+
+def load_fixture():
+    return json.loads(fixture_path().read_text(encoding="utf-8"))
+
+
+def state_path():
+    env = os.environ.get("LAR_ONBOARD_STATE", "").strip()
+    if env:
+        return Path(env)
+    return root / "personal-assistant/lar/onboard.state.json"
+
+
+def dry():
+    return os.environ.get("LAR_ONBOARD_DRY_RUN", "") == "1"
+
+
+def resolve_namespace(doc):
+    if isinstance(doc, dict) and doc.get("namespace"):
+        ns = str(doc["namespace"])
+    else:
+        ns = os.environ.get("LAR_ONBOARD_NS", "").strip()
+        if not ns:
+            ns = str(load_fixture().get("namespace") or "fixture")
+    if not NS_RE.fullmatch(ns):
+        sys.stderr.write("namespace must be a lowercase id\n")
+        sys.exit(1)
+    return ns
+
+
+def empty(ns):
+    return {
+        "version": 1,
+        "namespace": ns,
+        "steps": {},
+        "events": [],
+        "routing": None,
+        "budgets": None,
+        "character": None,
+    }
+
+
+def load_state():
+    path = state_path()
+    if not path.is_file():
+        return empty(resolve_namespace(None))
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save(doc):
+    path = state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    blob = json.dumps(doc, indent=2) + "\n"
+    tmp = path.parent / (path.name + ".tmp")
+    tmp.write_text(blob, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def ulid():
+    ms = int(datetime.now(timezone.utc).timestamp() * 1000) & ((1 << 48) - 1)
+    rand = int.from_bytes(os.urandom(10), "big")
+    value = (ms << 80) | rand
+    chars = []
+    for _ in range(26):
+        chars.append(ALPHABET[value & 31])
+        value >>= 5
+    return "".join(reversed(chars))
+
+
+def emit(obj):
+    print(json.dumps(obj, separators=(",", ":")))
+
+
+def cmd_ensure():
+    path = state_path()
+    if path.is_file():
+        doc = load_state()
+        resolve_namespace(doc)
+        return
+    save(empty(resolve_namespace(None)))
+
+
+def cmd_namespace():
+    print(resolve_namespace(load_state()))
+
+
+def cmd_status():
+    step = args[0]
+    doc = load_state()
+    print(doc.get("steps", {}).get(step, {}).get("status", "missing"))
+
+
+def cmd_mark():
+    step, status = args
+    if step not in STEPS or status not in {"completed", "parked"}:
+        sys.exit(1)
+    doc = load_state()
+    doc.setdefault("steps", {})[step] = {"status": status}
+    save(doc)
+
+
+def cmd_fixture():
+    step, field = args
+    value = load_fixture()[step][field]
+    if isinstance(value, (dict, list)):
+        emit(value)
+    else:
+        print(value)
+
+
+def cmd_provider():
+    if not dry():
+        sys.stderr.write("fixture provider is dry-run only\n")
+        sys.exit(1)
+    method, path = args
+    found = load_fixture().get("provider", {}).get(f"{method} {path}")
+    if found is None:
+        sys.stderr.write(f"fixture miss {method} {path}\n")
+        sys.exit(1)
+    emit(found)
+
+
+def cmd_json_get():
+    doc = json.loads(args[0])
+    key = args[1]
+    if key not in doc or doc[key] in (None, ""):
+        sys.exit(1)
+    value = doc[key]
+    if isinstance(value, (dict, list)):
+        emit(value)
+    else:
+        print(value)
+
+
+def cmd_hardware():
+    doc = json.loads((root / "personal-assistant/lar/hardware.json").read_text(encoding="utf-8"))
+    cap = int(doc.get("ollama_mem_mb") or 0)
+    fit = "fit" if 0 < cap <= 2048 else "exceeds"
+    for item in doc.get("models") or []:
+        size = item.get("size_mb") if isinstance(item, dict) else None
+        if isinstance(size, (int, float)) and size > 0.8 * cap:
+            fit = "exceeds"
+    emit({"cap_mb": cap, "ollama": fit})
+
+
+def cmd_env_flag():
+    if dry():
+        sys.stderr.write("dry-run refuses env read\n")
+        sys.exit(1)
+    key = args[0]
+    if not re.fullmatch(r"[A-Z][A-Z0-9_]+", key):
+        sys.exit(1)
+    path = Path(os.environ.get("LAR_ONBOARD_ENV_FILE", "").strip() or (root / ".env"))
+    value = ""
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith(key + "="):
+                value = line.split("=", 1)[1].strip().strip('"').strip("'")
+    if not value or value.startswith("CHANGE_ME") or value.startswith("PLACEHOLDER"):
+        print("not_set")
+    else:
+        print("set")
+
+
+def cmd_presence():
+    if dry():
+        sys.stderr.write("dry-run refuses env read\n")
+        sys.exit(1)
+    name = args[0]
+    if name not in {"LAR_ONBOARD_TAILNET_LOGIN", "LAR_ONBOARD_POCKET_SUB"}:
+        sys.exit(1)
+    print("set" if os.environ.get(name, "").strip() else "not_set")
+
+
+def cmd_put_routing():
+    cap, fit, openai, anthropic, gemini = args
+    if not re.fullmatch(r"[0-9]+", cap) or fit not in {"fit", "exceeds"}:
+        sys.exit(1)
+    for flag in (openai, anthropic, gemini):
+        if flag not in {"set", "not_set"}:
+            sys.exit(1)
+    doc = load_state()
+    doc["routing"] = {
+        "cap_mb": int(cap),
+        "ollama": fit,
+        "default_route": "lar-local",
+        "providers": {"openai": openai, "anthropic": anthropic, "gemini": gemini},
+    }
+    save(doc)
+
+
+def cmd_put_budget():
+    cap, pools = args
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", cap) or pools != "unset":
+        sys.exit(1)
+    doc = load_state()
+    doc["budgets"] = {"month_cap_eur": float(cap), "subscription_limits": "unset"}
+    save(doc)
+
+
+def cmd_write_budget():
+    if dry():
+        sys.stderr.write("dry-run refuses budget write\n")
+        sys.exit(1)
+    cap = args[0]
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+)?", cap):
+        sys.exit(1)
+    path = root / "personal-assistant/lar/budgets.yaml"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    found = False
+    for index, line in enumerate(lines):
+        if line.startswith("    month_cap:"):
+            lines[index] = f"    month_cap: {float(cap):.2f}"
+            found = True
+    if not found:
+        sys.exit(1)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def cmd_put_character():
+    verbosity, directness, language = args
+    if verbosity not in {"short", "normal", "long"}:
+        sys.exit(1)
+    if directness not in {"direct", "gentle"}:
+        sys.exit(1)
+    if language not in {"en", "de"}:
+        sys.exit(1)
+    doc = load_state()
+    doc["character"] = {"verbosity": verbosity, "directness": directness, "language": language}
+    save(doc)
+
+
+def cmd_memory_body():
+    axis, choice = args
+    if axis not in {"verbosity", "directness", "language"}:
+        sys.exit(1)
+    emit({
+        "statement": f"standing_decision.{axis}",
+        "kind": "standing_decision",
+        "authority": "owner_stated",
+        "structured": {"axis": axis, "choice": choice},
+    })
+
+
+def cmd_identity_body():
+    if dry():
+        emit({"principal_id": "fixture"})
+        return
+    emit({
+        "principal_id": "owner",
+        "tailnet_login": os.environ.get("LAR_ONBOARD_TAILNET_LOGIN", ""),
+        "pocket_id_sub": os.environ.get("LAR_ONBOARD_POCKET_SUB", ""),
+    })
+
+
+def cmd_proposal_body():
+    due = args[0]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", due):
+        sys.exit(1)
+    emit({
+        "tool": "tasks_create",
+        "arguments": {"title": "Try Lar", "dueDate": due},
+        "requestId": "onboard-first-value",
+    })
+
+
+def cmd_due():
+    print((datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat())
+
+
+def cmd_catalog():
+    rows = {}
+    current = None
+    text = (root / "docs/connectors/catalog.v1.yaml").read_text(encoding="utf-8").splitlines()
+    for line in text:
+        if line.startswith("  - id: "):
+            current = line.split(":", 1)[1].strip()
+            rows[current] = {}
+        elif current and line.startswith("    status:"):
+            rows[current]["status"] = line.split(":", 1)[1].strip()
+        elif current and line.startswith("    intent:"):
+            rows[current]["intent"] = line.split(":", 1)[1].strip()
+    for name in ("vikunja", "ntfy"):
+        row = rows.get(name) or {}
+        status = row.get("status") or "missing"
+        intent = row.get("intent") or "missing"
+        if not re.fullmatch(r"[a-z0-9_]+", status) or not re.fullmatch(r"[a-z0-9_]+", intent):
+            sys.exit(1)
+        print(f"{name} status={status} intent={intent}")
+
+
+def build_envelope(step, event_type, status):
+    if step not in STEPS or status not in EVENT_STATUS:
+        sys.exit(1)
+    if event_type not in {"lar.onboard.step.completed", "lar.onboard.first_value.reached"}:
+        sys.exit(1)
+    if event_type.endswith("step.completed") and status != "completed":
+        sys.exit(1)
+    if event_type.endswith("first_value.reached") and status != "reached":
+        sys.exit(1)
+    doc = load_state()
+    ns = resolve_namespace(doc)
+    envelope = {
+        "specversion": "lar.1",
+        "id": ulid(),
+        "type": event_type,
+        "source": "lifeforge://vm/lar-onboard",
+        "subject": step,
+        "time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "namespace": ns,
+        "actor": {"kind": "system", "principal": "svc:lar_core"},
+        "idempotency_key": f"onboard.{step}.{status}",
+        "privacy": {"class": "local_only", "sensitivity": "personal"},
+        "data_schema": f"lar://schemas/events/{event_type}/1",
+        "data": {},
+    }
+    blob = json.dumps(envelope)
+    for banned in ("Try Lar", " ", "\n"):
+        if banned in envelope["subject"] or banned in envelope["namespace"] or banned in envelope["idempotency_key"]:
+            sys.exit(1)
+    if "Try Lar" in blob or "gpt" in blob.lower() or "claude" in blob.lower():
+        sys.exit(1)
+    return envelope
+
+
+def cmd_build_event():
+    emit(build_envelope(args[0], args[1], args[2]))
+
+
+def cmd_record_event():
+    envelope = json.loads(args[0])
+    if envelope.get("data") != {}:
+        sys.exit(1)
+    doc = load_state()
+    key = envelope.get("idempotency_key")
+    for existing in doc.get("events", []):
+        if existing.get("idempotency_key") == key:
+            return
+    doc.setdefault("events", []).append(envelope)
+    save(doc)
+
+
+COMMANDS = {
+    "ensure": cmd_ensure,
+    "namespace": cmd_namespace,
+    "status": cmd_status,
+    "mark": cmd_mark,
+    "fixture": cmd_fixture,
+    "provider": cmd_provider,
+    "json-get": cmd_json_get,
+    "hardware": cmd_hardware,
+    "env-flag": cmd_env_flag,
+    "presence": cmd_presence,
+    "put-routing": cmd_put_routing,
+    "put-budget": cmd_put_budget,
+    "write-budget": cmd_write_budget,
+    "put-character": cmd_put_character,
+    "memory-body": cmd_memory_body,
+    "identity-body": cmd_identity_body,
+    "proposal-body": cmd_proposal_body,
+    "due": cmd_due,
+    "catalog": cmd_catalog,
+    "build-event": cmd_build_event,
+    "record-event": cmd_record_event,
+}
+if cmd not in COMMANDS:
+    sys.stderr.write("unknown onboard tool\n")
+    sys.exit(1)
+COMMANDS[cmd]()
+PY
+}
+
+lar_onboard_enter() {
+    local step="$1"
+    local st=""
+    st="$(lar_onboard_tool status "$step")" || return $?
+    if [[ "$st" == "completed" ]]; then
+        printf 'lar-onboard: skip %s status=completed\n' "$step"
+        LAR_ONBOARD_ENTER=skip
+        return 0
+    fi
+    LAR_ONBOARD_ENTER=run
+}
+
+lar_onboard_gate() {
+    local step="$1"
+    local answer=""
+    if lar_onboard_dry; then
+        answer="$(lar_onboard_tool fixture "$step" confirm)" || return $?
+    elif [[ -t 0 ]]; then
+        printf 'lar-onboard: gate %s. Continue? [y/N] ' "$step"
+        read -r answer || answer=""
+    else
+        printf 'lar-onboard: gate %s parked status=needs_owner\n' "$step"
+        lar_onboard_tool mark "$step" parked || return $?
+        return 20
+    fi
+    case "$answer" in
+        yes|y|Y)
+            printf 'lar-onboard: gate %s status=assent\n' "$step"
+            return 0
+            ;;
+    esac
+    printf 'lar-onboard: gate %s parked status=declined\n' "$step"
+    lar_onboard_tool mark "$step" parked || return $?
+    return 20
+}
+
+lar_onboard_request() {
+    local method="$1"
+    local path="$2"
+    local body="${3-}"
+    local base="" cfg="" data="" token=""
+    if lar_onboard_dry; then
+        lar_onboard_tool provider "$method" "$path" || return $?
+        return 0
+    fi
+    if [[ -z "${LAR_ONBOARD_CORE_URL:-}" ]]; then
+        printf 'lar-onboard: parked L-S7.1\n'
+        return 20
+    fi
+    base="${LAR_ONBOARD_CORE_URL%/}"
+    cfg="$(mktemp)"
+    chmod 600 "$cfg"
+    {
+        printf 'silent\n'
+        printf 'show-error\n'
+        printf 'fail\n'
+        printf 'request = "%s"\n' "$method"
+        printf 'url = "%s%s"\n' "$base" "$path"
+        printf 'header = "Content-Type: application/json"\n'
+        printf 'header = "Accept: application/json"\n'
+        if [[ -n "${LAR_ONBOARD_NS:-}" ]]; then
+            printf 'header = "X-Lar-NS: %s"\n' "$LAR_ONBOARD_NS"
+        fi
+    } > "$cfg"
+    if [[ -n "${LAR_ONBOARD_IDENTITY_FILE:-}" && -f "${LAR_ONBOARD_IDENTITY_FILE}" ]]; then
+        token="$(tr -d '\r\n' < "$LAR_ONBOARD_IDENTITY_FILE")"
+        printf 'header = "X-Lar-Identity: %s"\n' "$token" >> "$cfg"
+    fi
+    if [[ -n "$body" ]]; then
+        data="$(mktemp)"
+        chmod 600 "$data"
+        printf '%s' "$body" > "$data"
+        curl --config "$cfg" --data-binary @"$data"
+        local curl_rc=$?
+        rm -f "$cfg" "$data"
+        return "$curl_rc"
+    fi
+    curl --config "$cfg"
+    local curl_rc=$?
+    rm -f "$cfg"
+    return "$curl_rc"
+}
+
+lar_onboard_emit() {
+    local step="$1"
+    local event_type="$2"
+    local status="$3"
+    local env="" ns=""
+    env="$(lar_onboard_tool build-event "$step" "$event_type" "$status")" || return $?
+    lar_onboard_request POST /bus/v1/events "$env" >/dev/null || return $?
+    lar_onboard_tool record-event "$env" || return $?
+    ns="$(lar_onboard_tool namespace)" || return $?
+    printf 'lar-onboard: event %s subject=%s status=%s namespace=%s\n' "$event_type" "$step" "$status" "$ns"
+}
+
+lar_onboard_complete() {
+    local step="$1"
+    lar_onboard_emit "$step" "lar.onboard.step.completed" "completed" || return $?
+    if [[ "$step" == "first_value" ]]; then
+        lar_onboard_emit "$step" "lar.onboard.first_value.reached" "reached" || return $?
+    fi
+    lar_onboard_tool mark "$step" completed || return $?
+    printf 'lar-onboard: step %s status=completed\n' "$step"
+}
+
+lar_onboard_owner_firewall() {
+    printf 'lar-onboard: owner-command ./lifeforge.sh firewall-docker\n'
+    printf 'lar-onboard: owner-command firewall-docker prints DOCKER-USER LF-EDGE rules and does not apply iptables\n'
+}
+
+lar_onboard_owner_tailnet() {
+    printf 'lar-onboard: owner-command mint TS_LAR_AUTHKEY and TS_LAR_APP_AUTHKEY in the Tailscale admin console\n'
+    printf 'lar-onboard: owner-command write those keys into .env yourself; this wizard does not write .env and does not run tailscale\n'
+    printf 'lar-onboard: owner-command ./lifeforge.sh start-service ts_lar\n'
+    printf 'lar-onboard: owner-command ./lifeforge.sh start-service ts_lar_app\n'
+}
+
+lar_onboard_preflight() {
+    local ready=0
+    local check_config="" validate_security_state="" hardware_profile=""
+    lar_onboard_enter preflight || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    if lar_onboard_dry; then
+        check_config="$(lar_onboard_tool fixture preflight check_config)" || return $?
+        validate_security_state="$(lar_onboard_tool fixture preflight validate_security)" || return $?
+        hardware_profile="$(lar_onboard_tool fixture preflight hardware_profile)" || return $?
+    else
+        if bash "$SCRIPT_DIR/scripts/check-config.sh" --ci; then
+            check_config="ok"
+        else
+            check_config="failed"
+        fi
+        if validate_security; then
+            validate_security_state="ok"
+        else
+            validate_security_state="failed"
+        fi
+        if bash "$SCRIPT_DIR/scripts/lar-hw-profile.sh" --check; then
+            hardware_profile="ok"
+        else
+            hardware_profile="failed"
+        fi
+    fi
+    printf 'lar-onboard: check preflight check_config=%s validate_security=%s hardware_profile=%s docker_user=print_only\n' \
+        "$check_config" "$validate_security_state" "$hardware_profile"
+    printf 'lar-onboard: explain preflight checks config, security, and the hardware profile. Host firewall changes are printed, not applied.\n'
+    lar_onboard_owner_firewall
+    if [[ "$check_config" != "ok" || "$validate_security_state" != "ok" || "$hardware_profile" != "ok" ]]; then
+        lar_onboard_tool mark preflight parked || return $?
+        return 20
+    fi
+    ready=0
+    lar_onboard_gate preflight || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    lar_onboard_complete preflight
+}
+
+lar_onboard_identity() {
+    local ready=0
+    local tailnet_login="" pocket=""
+    local body="" response="" status=""
+    lar_onboard_enter identity || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    if lar_onboard_dry; then
+        tailnet_login="$(lar_onboard_tool fixture identity tailnet_login)" || return $?
+        pocket="$(lar_onboard_tool fixture identity pocket_id_subject)" || return $?
+    else
+        tailnet_login="$(lar_onboard_tool presence LAR_ONBOARD_TAILNET_LOGIN)" || return $?
+        pocket="$(lar_onboard_tool presence LAR_ONBOARD_POCKET_SUB)" || return $?
+    fi
+    printf 'lar-onboard: check identity tailnet_login=%s pocket_id_subject=%s\n' "$tailnet_login" "$pocket"
+    printf 'lar-onboard: explain identity links the owner tailnet login and Pocket ID subject. Values are set or not set, never printed.\n'
+    if [[ "$tailnet_login" != "set" || "$pocket" != "set" ]]; then
+        printf 'lar-onboard: owner-command sign in on the tailnet and Pocket ID, then re-run ./lifeforge.sh lar-onboard identity\n'
+        lar_onboard_tool mark identity parked || return $?
+        return 20
+    fi
+    ready=0
+    lar_onboard_gate identity || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    body="$(lar_onboard_tool identity-body)" || return $?
+    response="$(lar_onboard_request POST /lar/v1/identity/link "$body")" || return $?
+    status="$(lar_onboard_tool json-get "$response" status)" || return $?
+    if [[ "$status" != "proposed" ]]; then
+        return 1
+    fi
+    printf 'lar-onboard: identity link status=%s\n' "$status"
+    lar_onboard_complete identity
+}
+
+lar_onboard_models() {
+    local ready=0
+    local hw="" cap="" fit="" cap_file="" fit_file=""
+    local openai="" anthropic="" gemini=""
+    lar_onboard_enter models || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    hw="$(lar_onboard_tool hardware)" || return $?
+    cap_file="$(lar_onboard_tool json-get "$hw" cap_mb)" || return $?
+    fit_file="$(lar_onboard_tool json-get "$hw" ollama)" || return $?
+    if lar_onboard_dry; then
+        cap="$(lar_onboard_tool fixture models cap_mb)" || return $?
+        fit="$(lar_onboard_tool fixture models ollama_fit)" || return $?
+        openai="$(lar_onboard_tool fixture models openai)" || return $?
+        anthropic="$(lar_onboard_tool fixture models anthropic)" || return $?
+        gemini="$(lar_onboard_tool fixture models gemini)" || return $?
+        if [[ "$cap" != "$cap_file" || "$fit" != "$fit_file" ]]; then
+            printf 'lar-onboard: models parked status=fixture_mismatch\n'
+            return 20
+        fi
+    else
+        cap="$cap_file"
+        fit="$fit_file"
+        openai="$(lar_onboard_tool env-flag OPENAI_API_KEY)" || return $?
+        anthropic="$(lar_onboard_tool env-flag ANTHROPIC_API_KEY)" || return $?
+        gemini="$(lar_onboard_tool env-flag GEMINI_API_KEY)" || return $?
+    fi
+    printf 'lar-onboard: check models openai=%s anthropic=%s gemini=%s ollama=%s cap_mb=%s\n' \
+        "$openai" "$anthropic" "$gemini" "$fit" "$cap"
+    printf 'lar-onboard: explain models records provider key presence and the Ollama fit against the 2 GB cap. The routing table stays on lar-local. litellm config is not edited.\n'
+    if [[ "$fit" != "fit" ]]; then
+        printf 'lar-onboard: explain models the local profile exceeds the 2 GB cap. No cloud model is selected.\n'
+        lar_onboard_tool mark models parked || return $?
+        return 20
+    fi
+    ready=0
+    lar_onboard_gate models || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    lar_onboard_tool put-routing "$cap" "$fit" "$openai" "$anthropic" "$gemini" || return $?
+    printf 'lar-onboard: routing default_route=lar-local\n'
+    lar_onboard_complete models
+}
+
+lar_onboard_tailnet() {
+    local ready=0
+    local authkey="" appkey=""
+    lar_onboard_enter tailnet || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    if lar_onboard_dry; then
+        authkey="$(lar_onboard_tool fixture tailnet ts_lar_authkey)" || return $?
+        appkey="$(lar_onboard_tool fixture tailnet ts_lar_app_authkey)" || return $?
+    else
+        authkey="$(lar_onboard_tool env-flag TS_LAR_AUTHKEY)" || return $?
+        appkey="$(lar_onboard_tool env-flag TS_LAR_APP_AUTHKEY)" || return $?
+    fi
+    printf 'lar-onboard: check tailnet ts_lar_authkey=%s ts_lar_app_authkey=%s\n' "$authkey" "$appkey"
+    printf 'lar-onboard: explain tailnet stops when an auth key is not set. The wizard never creates a key and never runs tailscale.\n'
+    lar_onboard_owner_tailnet
+    if [[ "$authkey" != "set" || "$appkey" != "set" ]]; then
+        lar_onboard_tool mark tailnet parked || return $?
+        return 20
+    fi
+    ready=0
+    lar_onboard_gate tailnet || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    lar_onboard_complete tailnet
+}
+
+lar_onboard_connectors() {
+    local ready=0
+    local created="" oid="" proposed="" view="" state="" tier=""
+    lar_onboard_enter connectors || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    printf 'lar-onboard: check connectors catalog=v1\n'
+    lar_onboard_tool catalog || return $?
+    printf 'lar-onboard: explain connectors Vikunja and ntfy are already bundled. Connect-a-source calls the item 51 API and does not store credentials.\n'
+    printf 'lar-onboard: owner-command ./lifeforge.sh start-service vikunja\n'
+    printf 'lar-onboard: owner-command ./lifeforge.sh start-service ntfy\n'
+    ready=0
+    lar_onboard_gate connectors || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    created="$(lar_onboard_request POST /lar/v1/onboard/source '{"utterance":"fixture-source","template":"rss"}')" || return $?
+    oid="$(lar_onboard_tool json-get "$created" onboarding_id)" || return $?
+    if [[ ! "$oid" =~ ^[A-Za-z0-9_-]+$ ]]; then
+        return 1
+    fi
+    proposed="$(lar_onboard_request POST "/lar/v1/onboard/source/${oid}/propose" '{"tier":"read","default_class":"personal","schedule_poll":"PT6H"}')" || return $?
+    view="$(lar_onboard_request GET "/lar/v1/onboard/source/${oid}")" || return $?
+    state="$(lar_onboard_tool json-get "$view" state)" || return $?
+    tier="$(lar_onboard_tool json-get "$view" tier)" || return $?
+    if [[ ! "$state" =~ ^[A-Z_]+$ || ! "$tier" =~ ^[a-z]+$ ]]; then
+        return 1
+    fi
+    printf 'lar-onboard: source onboarding_id=%s state=%s tier=%s\n' "$oid" "$state" "$tier"
+    if [[ "$state" != "PROPOSED" && "$state" != "CONFIRMED" ]]; then
+        lar_onboard_tool mark connectors parked || return $?
+        return 20
+    fi
+    if [[ "$tier" != "read" && "$tier" != "propose" ]]; then
+        lar_onboard_tool mark connectors parked || return $?
+        return 20
+    fi
+    lar_onboard_complete connectors
+}
+
+lar_onboard_budgets() {
+    local ready=0
+    local cap="" pools=""
+    lar_onboard_enter budgets || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    if lar_onboard_dry; then
+        cap="$(lar_onboard_tool fixture budgets month_cap_eur)" || return $?
+        pools="$(lar_onboard_tool fixture budgets subscription_limits)" || return $?
+    elif [[ -t 0 ]]; then
+        printf 'lar-onboard: budgets month_cap_eur: '
+        read -r cap || cap=""
+        pools="unset"
+    else
+        printf 'lar-onboard: budgets parked status=needs_owner\n'
+        lar_onboard_tool mark budgets parked || return $?
+        return 20
+    fi
+    printf 'lar-onboard: check budgets month_cap_eur=%s subscription_limits=%s\n' "$cap" "$pools"
+    printf 'lar-onboard: explain budgets asks for the monthly API cap. Subscription limits stay unset until the owner enters them. Dry-run does not rewrite budgets.yaml.\n'
+    ready=0
+    lar_onboard_gate budgets || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    lar_onboard_tool put-budget "$cap" "$pools" || return $?
+    if ! lar_onboard_dry; then
+        lar_onboard_tool write-budget "$cap" || return $?
+    fi
+    lar_onboard_complete budgets
+}
+
+lar_onboard_character_axis() {
+    local axis="$1"
+    if lar_onboard_dry; then
+        lar_onboard_tool fixture character "$axis" || return $?
+        return 0
+    fi
+    if [[ ! -t 0 ]]; then
+        return 20
+    fi
+    local value=""
+    printf 'lar-onboard: character %s: ' "$axis"
+    read -r value || return 20
+    printf '%s\n' "$value"
+}
+
+lar_onboard_character_propose() {
+    local axis="$1"
+    local choice="$2"
+    local body="" response="" status=""
+    body="$(lar_onboard_tool memory-body "$axis" "$choice")" || return $?
+    response="$(lar_onboard_request POST /lar/v1/memory/propose "$body")" || return $?
+    status="$(lar_onboard_tool json-get "$response" status)" || return $?
+    if [[ "$status" != "proposed" ]]; then
+        return 1
+    fi
+    printf 'lar-onboard: character axis=%s choice=%s status=%s\n' "$axis" "$choice" "$status"
+}
+
+lar_onboard_character() {
+    local ready=0
+    local verbosity="" directness="" language=""
+    lar_onboard_enter character || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    verbosity="$(lar_onboard_character_axis verbosity)" || return $?
+    directness="$(lar_onboard_character_axis directness)" || return $?
+    language="$(lar_onboard_character_axis language)" || return $?
+    printf 'lar-onboard: check character verbosity=%s directness=%s language=%s\n' "$verbosity" "$directness" "$language"
+    printf 'lar-onboard: explain character asks three calibration choices and proposes standing_decision records. The owner confirms those proposals.\n'
+    ready=0
+    lar_onboard_gate character || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    lar_onboard_tool put-character "$verbosity" "$directness" "$language" || return $?
+    lar_onboard_character_propose verbosity "$verbosity" || return $?
+    lar_onboard_character_propose directness "$directness" || return $?
+    lar_onboard_character_propose language "$language" || return $?
+    lar_onboard_complete character
+}
+
+lar_onboard_first_value() {
+    local ready=0
+    local card="" card_id="" kind="" due="" body="" proposed="" proposal_id=""
+    local view="" status="" start=0 now=0 limit=0
+    lar_onboard_enter first_value || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    if [[ "$LAR_ONBOARD_ENTER" != "run" ]]; then
+        return 0
+    fi
+    printf 'lar-onboard: check first_value morning_brief=requested proposal=tasks_create\n'
+    printf 'lar-onboard: explain first_value asks lar_core for a morning-brief card and a proposal to create Vikunja task '"'"'Try Lar'"'"' due tomorrow. The wizard polls for the owner confirmation and does not confirm the proposal.\n'
+    ready=0
+    lar_onboard_gate first_value || ready=$?
+    if [[ "$ready" -ne 0 ]]; then
+        return "$ready"
+    fi
+    card="$(lar_onboard_request POST /lar/v1/turns '{"text":"","surface":"dashboard","side_effect":"read"}')" || return $?
+    card_id="$(lar_onboard_tool json-get "$card" card_id)" || return $?
+    kind="$(lar_onboard_tool json-get "$card" kind)" || return $?
+    if [[ ! "$card_id" =~ ^[0-9A-HJKMNP-TV-Z]{26}$ || "$kind" != "morning_brief" ]]; then
+        return 1
+    fi
+    printf 'lar-onboard: card id=%s kind=%s\n' "$card_id" "$kind"
+    due="$(lar_onboard_tool due)" || return $?
+    body="$(lar_onboard_tool proposal-body "$due")" || return $?
+    proposed="$(lar_onboard_request POST /invoke "$body")" || return $?
+    proposal_id="$(lar_onboard_tool json-get "$proposed" proposal_id)" || return $?
+    if [[ ! "$proposal_id" =~ ^[0-9A-HJKMNP-TV-Z]{26}$ ]]; then
+        return 1
+    fi
+    limit="${LAR_ONBOARD_CONFIRM_TIMEOUT_S:-600}"
+    if [[ ! "$limit" =~ ^[0-9]+$ ]]; then
+        return 1
+    fi
+    start="$(date +%s)"
+    while true; do
+        view="$(lar_onboard_request GET "/proposals/${proposal_id}")" || return $?
+        status="$(lar_onboard_tool json-get "$view" status)" || return $?
+        if [[ "$status" == "confirmed" || "$status" == "executed" ]]; then
+            break
+        fi
+        if [[ "$status" == "rejected" ]]; then
+            printf 'lar-onboard: proposal id=%s status=rejected\n' "$proposal_id"
+            lar_onboard_tool mark first_value parked || return $?
+            return 20
+        fi
+        now="$(date +%s)"
+        if (( now - start >= limit )); then
+            printf 'lar-onboard: proposal id=%s status=timeout\n' "$proposal_id"
+            lar_onboard_tool mark first_value parked || return $?
+            return 20
+        fi
+        sleep "${LAR_ONBOARD_POLL_S:-5}"
+    done
+    printf 'lar-onboard: proposal id=%s status=%s\n' "$proposal_id" "$status"
+    lar_onboard_complete first_value
+}
+
+lar_onboard() {
+    local only="${1:-}"
+    local step="" rc=0
+    case "$only" in
+        ""|preflight|identity|models|tailnet|connectors|budgets|character|first_value) ;;
+        *)
+            printf 'lar-onboard: unknown step %s\n' "$only" >&2
+            return 1
+            ;;
+    esac
+    lar_onboard_tool ensure || return $?
+    if lar_onboard_dry; then
+        printf 'lar-onboard: provider=fixture\n'
+    else
+        printf 'lar-onboard: provider=core\n'
+    fi
+    for step in preflight identity models tailnet connectors budgets character first_value; do
+        if [[ -n "$only" && "$only" != "$step" ]]; then
+            continue
+        fi
+        rc=0
+        case "$step" in
+            preflight) lar_onboard_preflight || rc=$? ;;
+            identity) lar_onboard_identity || rc=$? ;;
+            models) lar_onboard_models || rc=$? ;;
+            tailnet) lar_onboard_tailnet || rc=$? ;;
+            connectors) lar_onboard_connectors || rc=$? ;;
+            budgets) lar_onboard_budgets || rc=$? ;;
+            character) lar_onboard_character || rc=$? ;;
+            first_value) lar_onboard_first_value || rc=$? ;;
+        esac
+        if [[ "$rc" -eq 20 ]]; then
+            printf 'lar-onboard: paused at %s\n' "$step"
+            return 0
+        fi
+        if [[ "$rc" -ne 0 ]]; then
+            printf 'lar-onboard: failed at %s\n' "$step" >&2
+            return "$rc"
+        fi
+    done
+    printf 'lar-onboard: done\n'
+}
 # <<< lar:S7
 # >>> lar:S8
 # Egress credentials stay in gitignored secrets/egress/. generate-secrets is
@@ -2181,6 +3104,7 @@ show_help() {
     echo "  doctor [--json]          Quick machine/stack snapshot (does not create .env)"
     echo "  check-config [--strict|--ci]  Static checks (compose, scripts, TLS; optional .env keys)"
     echo "  smoke-test [--live]      Offline compose/shell checks; --live curls HTTPS via nginx"
+    echo "  lar-onboard [step]       Resumable ten-minute onboarding (prints host commands; does not apply them)"
     echo "  helper-contract-check    Validate helper JSON + unauthenticated POST returns 401"
     echo "  release-notes [tag]      Print changelog-ready bullets since tag (git-only)"
     echo "  check-openwebui-audio    Validate Open WebUI STT config consistency"
@@ -2229,6 +3153,7 @@ show_help() {
     echo "  ./$SCRIPT_NAME doctor --json             # Machine-readable snapshot"
     echo "  ./$SCRIPT_NAME check-config --strict    # Fail on warnings"
     echo "  ./$SCRIPT_NAME smoke-test --live        # Curl nginx if stack running"
+    echo "  LAR_ONBOARD_DRY_RUN=1 ./$SCRIPT_NAME lar-onboard   # Every step, no host changes"
     echo "  ./$SCRIPT_NAME release-notes v2.0.0      # Commit bullets since tag"
     echo "  ./$SCRIPT_NAME update-check             # Check what can be updated"
     echo "  ./$SCRIPT_NAME update                   # Apply full-stack update flow"
@@ -5170,7 +6095,7 @@ main() {
             ;;
         *)
             # Prerequisites: diagnostics can run without mutating .env
-            if [[ "$1" == "release-notes" ]]; then
+            if [[ "$1" == "release-notes" || "$1" == "lar-onboard" ]]; then
                 :
             elif [[ "$1" == "doctor" || "$1" == "check-config" || "$1" == "smoke-test" || "$1" == "helper-contract-check" ]]; then
                 check_docker
@@ -5303,6 +6228,9 @@ main() {
                     ;;
                 smoke-test)
                     bash "${SCRIPT_DIR}/scripts/smoke-test.sh" "${@:2}"
+                    ;;
+                lar-onboard)
+                    lar_onboard "${2:-}"
                     ;;
                 helper-contract-check)
                     bash "${SCRIPT_DIR}/scripts/helper-contract-check.sh" "${@:2}"

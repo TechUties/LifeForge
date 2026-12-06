@@ -1,0 +1,56 @@
+{
+  "namespace": "fixture",
+  "preflight": {
+    "confirm": "yes",
+    "check_config": "ok",
+    "validate_security": "ok",
+    "hardware_profile": "ok",
+    "docker_user": "print_only"
+  },
+  "identity": {
+    "confirm": "yes",
+    "tailnet_login": "set",
+    "pocket_id_subject": "set"
+  },
+  "models": {
+    "confirm": "yes",
+    "openai": "not_set",
+    "anthropic": "not_set",
+    "gemini": "not_set",
+    "ollama_fit": "fit",
+    "cap_mb": 2048
+  },
+  "tailnet": {
+    "confirm": "yes",
+    "ts_lar_authkey": "set",
+    "ts_lar_app_authkey": "set"
+  },
+  "connectors": {
+    "confirm": "yes"
+  },
+  "budgets": {
+    "confirm": "yes",
+    "month_cap_eur": 30,
+    "subscription_limits": "unset"
+  },
+  "character": {
+    "confirm": "yes",
+    "verbosity": "short",
+    "directness": "direct",
+    "language": "en"
+  },
+  "first_value": {
+    "confirm": "yes"
+  },
+  "provider": {
+    "POST /bus/v1/events": {"accepted": true},
+    "POST /lar/v1/identity/link": {"status": "proposed"},
+    "POST /lar/v1/memory/propose": {"proposal": true, "status": "proposed"},
+    "POST /lar/v1/onboard/source": {"onboarding_id": "so_fixture", "state": "IDENTIFIED"},
+    "POST /lar/v1/onboard/source/so_fixture/propose": {"onboarding_id": "so_fixture", "state": "PROPOSED", "tier": "read"},
+    "GET /lar/v1/onboard/source/so_fixture": {"onboarding_id": "so_fixture", "state": "PROPOSED", "tier": "read"},
+    "POST /lar/v1/turns": {"card_id": "01ARZ3NDEKTSV4RRFFQ69G5FAV", "kind": "morning_brief", "executed": false},
+    "POST /invoke": {"proposal_id": "01ARZ3NDEKTSV4RRFFQ69G5FB0", "status": "pending", "tool": "tasks_create"},
+    "GET /proposals/01ARZ3NDEKTSV4RRFFQ69G5FB0": {"proposal_id": "01ARZ3NDEKTSV4RRFFQ69G5FB0", "status": "confirmed"}
+  }
+}

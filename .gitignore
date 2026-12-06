@@ -74,6 +74,9 @@ backups/**
 *.sql
 # Lar schema migrations stay tracked. Other *.sql dumps stay ignored.
 !personal-assistant/lar/migrations/**/*.sql
+# S7.1 onboarding wizard state. Resumable and never committed.
+personal-assistant/lar/onboard.state.json
+personal-assistant/lar/onboard.state.json.tmp
 *.dump
 
 ##############################
