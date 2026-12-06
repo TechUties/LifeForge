@@ -1,0 +1,19 @@
+id: "027_simulation"
+version: 1
+domain: trust
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT ns FROM lar.simulation_settings WHERE ns IS NULL"
+    - "SELECT id FROM lar.simulations WHERE ns IS NULL"
+invariants:
+  - "simulation_ns_rls"
+emits: true
