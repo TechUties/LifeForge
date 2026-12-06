@@ -3987,6 +3987,57 @@ document.getElementById("lar-profile-toggle").addEventListener("submit", functio
   });
 });
 </script>
+<p id="lar-place-context" role="status">Location context is time only until a place is confirmed.</p>
+<button type="button" id="lar-place-context-toggle" aria-pressed="true">Turn location context off</button>
+<script>
+(function () {
+  var node = document.getElementById("lar-place-context");
+  var button = document.getElementById("lar-place-context-toggle");
+  function show(body) {
+    if (!body) {
+      if (node) node.textContent = "Location context is time only.";
+      return;
+    }
+    var off = body.location_enabled === false;
+    if (button) {
+      button.setAttribute("aria-pressed", off ? "false" : "true");
+      button.textContent = off ? "Turn location context on" : "Turn location context off";
+    }
+    if (!node) return;
+    if (off) {
+      node.textContent = "Location context is switched off. Time only.";
+      return;
+    }
+    if (body.confirmation_cards && body.confirmation_cards.length) {
+      node.textContent = "Confirm the inferred place before Lar uses it.";
+      return;
+    }
+    if (body.time_only || !body.place_kind) {
+      node.textContent = "Location context is time only until a place is confirmed.";
+      return;
+    }
+    node.textContent = "Location context: " + body.place_kind;
+  }
+  function refresh() {
+    fetch("/lar/v1/place/context").then(function (res) {
+      if (!res.ok) { show(null); return null; }
+      return res.json();
+    }).then(function (body) { if (body) show(body); }).catch(function () { show(null); });
+  }
+  if (button) button.addEventListener("click", function () {
+    var enabled = button.getAttribute("aria-pressed") !== "true";
+    fetch("/lar/v1/place/context", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({enabled: enabled})
+    }).then(function (res) {
+      if (!res.ok) { show(null); return null; }
+      return res.json();
+    }).then(function (body) { if (body) show(body); }).catch(function () { show(null); });
+  });
+  refresh();
+})();
+</script>
 <!-- <<< lar:S10 -->
 </body>
 </html>

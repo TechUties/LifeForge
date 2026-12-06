@@ -175,8 +175,23 @@ def _recent(when: datetime, last_activity: datetime | None) -> bool:
     return timedelta(0) <= delta <= ACTIVITY_OVERRIDE
 
 
-def phase(when: datetime, record: dict[str, Any] | None = None, last_activity: datetime | None = None) -> str:
+def _zoned(record: dict[str, Any] | None, when: datetime, tz: str | None) -> dict[str, Any]:
+    """Place time zone overrides the rhythm zone. Omitted tz keeps the record."""
     body = effective(record, when)
+    if not tz:
+        return body
+    copied = dict(body)
+    copied["tz"] = tz
+    return copied
+
+
+def phase(
+    when: datetime,
+    record: dict[str, Any] | None = None,
+    last_activity: datetime | None = None,
+    tz: str | None = None,
+) -> str:
+    body = _zoned(record, when, tz)
     window = _day_window(body, when)
     tz = window["tz"]
     local = when.astimezone(tz)
@@ -198,17 +213,27 @@ def phase(when: datetime, record: dict[str, Any] | None = None, last_activity: d
     return "other"
 
 
-def circ(when: datetime, record: dict[str, Any] | None = None, last_activity: datetime | None = None) -> float:
-    return CIRC[phase(when, record, last_activity)]
+def circ(
+    when: datetime,
+    record: dict[str, Any] | None = None,
+    last_activity: datetime | None = None,
+    tz: str | None = None,
+) -> float:
+    return CIRC[phase(when, record, last_activity, tz=tz)]
 
 
-def quiet(when: datetime, record: dict[str, Any] | None = None, last_activity: datetime | None = None) -> bool:
-    return phase(when, record, last_activity) in QUIET_PHASES
+def quiet(
+    when: datetime,
+    record: dict[str, Any] | None = None,
+    last_activity: datetime | None = None,
+    tz: str | None = None,
+) -> bool:
+    return phase(when, record, last_activity, tz=tz) in QUIET_PHASES
 
 
-def wake_digest_at(when: datetime, record: dict[str, Any] | None = None) -> datetime:
-    """Wake plus wake_buffer_min, in the rhythm's zone."""
-    body = effective(record, when)
+def wake_digest_at(when: datetime, record: dict[str, Any] | None = None, tz: str | None = None) -> datetime:
+    """Wake plus wake_buffer_min, in the place zone when one was passed."""
+    body = _zoned(record, when, tz)
     window = _day_window(body, when)
     tz = window["tz"]
     local = when.astimezone(tz)

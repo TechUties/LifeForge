@@ -1,0 +1,20 @@
+id: "014c_places"
+version: 1
+domain: net
+kind: sql
+depends_on:
+  - "001b_namespaces"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT ns FROM lar.places WHERE ns IS NULL"
+    - "SELECT ns FROM lar.place_visits WHERE ns IS NULL"
+    - "SELECT ns FROM lar.place_presence WHERE ns IS NULL"
+invariants:
+  - "places_ns_rls"
+emits: true

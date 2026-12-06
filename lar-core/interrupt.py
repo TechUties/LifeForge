@@ -223,11 +223,25 @@ def interrupt_cost(
     *,
     rhythm: dict[str, Any] | None = None,
     last_activity: datetime | None = None,
+    tz: str | None = None,
+    place_kind: str | None = None,
+    lane: str | None = None,
+    location_on: bool = False,
 ) -> float:
-    """max(context_cost, circ(t)). Sleep is 1.0, wind-down and wake buffer 0.7."""
+    """max(context_cost, circ(t)). Location on adds the place term.
+
+    Circadian cost uses the place time zone only while location is on.
+    Absent or switched-off location stays the time-only cost.
+    """
     from circadian import circ
 
-    return max(float(context_cost), float(circ(when, rhythm, last_activity)))
+    zone = tz if location_on else None
+    base = max(float(context_cost), float(circ(when, rhythm, last_activity, tz=zone)))
+    if not location_on:
+        return base
+    from place import place_term
+
+    return base + place_term(place_kind, lane)
 
 
 def emit_deferred(
@@ -269,18 +283,32 @@ def judge(
     ns: str | None = None,
     delivery_id: str | None = None,
     publish: Callable[[dict[str, Any]], Any] | None = None,
+    tz: str | None = None,
+    place_kind: str | None = None,
+    lane: str | None = None,
+    location_on: bool = False,
 ) -> dict[str, Any]:
     """Sleep pushes only at S >= 0.85 and urgency >= 0.9. Else the wake digest."""
     from circadian import circ
     from circadian import phase as circadian_phase
     from circadian import wake_digest_at
 
+    zone = tz if location_on else None
     feats = dict(features)
-    feats["interrupt_cost"] = interrupt_cost(context_cost, now, rhythm=rhythm, last_activity=last_activity)
+    feats["interrupt_cost"] = interrupt_cost(
+        context_cost,
+        now,
+        rhythm=rhythm,
+        last_activity=last_activity,
+        tz=tz,
+        place_kind=place_kind,
+        lane=lane,
+        location_on=location_on,
+    )
     scored = decide(feats, now=now, weights=weights, standing=standing, expires_at=expires_at)
-    current = circadian_phase(now, rhythm, last_activity)
+    current = circadian_phase(now, rhythm, last_activity, tz=zone)
     scored["phase"] = current
-    scored["circ"] = float(circ(now, rhythm, last_activity))
+    scored["circ"] = float(circ(now, rhythm, last_activity, tz=zone))
     scored["deferred_until"] = None
     scored["deferred_event"] = None
     if current == "sleep":
@@ -288,7 +316,7 @@ def judge(
         if not (scored["S"] >= QUIET_PUSH_S and urgency >= QUIET_PUSH_URGENCY):
             scored["decision"] = "digest"
             scored["held"] = True
-            due = wake_digest_at(now, rhythm)
+            due = wake_digest_at(now, rhythm, tz=zone)
             scored["deferred_until"] = due
             if ns:
                 scored["deferred_event"] = emit_deferred(ns, delivery_id=delivery_id, publish=publish)
