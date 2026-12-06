@@ -1,6 +1,7 @@
 """S10.2 environment restraint: tighten, loosen, unknown, tags, and lar-envd."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import sys
 from datetime import datetime, timedelta, timezone
@@ -72,7 +73,19 @@ def test_template_profiles_and_policy_rule_region():
     sql = (ROOT / "personal-assistant/lar/migrations/014_env.sql").read_text(encoding="utf-8")
     assert "ns text NOT NULL" in sql
     assert "lar.ns_visible(ns)" in sql
-    assert not (ROOT / "personal-assistant/lar/migrations/015_attention.sql").exists()
+    migrations = ROOT / "personal-assistant/lar/migrations"
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
+    env_015 = importlib.util.spec_from_file_location(
+        "ns_rls_env_015", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert env_015 and env_015.loader
+    env_015_mod = importlib.util.module_from_spec(env_015)
+    env_015.loader.exec_module(env_015_mod)
+    assert env_015_mod.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
 
 
 def test_fixtures_score_home_work_hospital_and_travel(_memory_store: MemoryStore):

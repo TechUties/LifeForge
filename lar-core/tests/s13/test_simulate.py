@@ -560,7 +560,18 @@ def test_slice_keeps_the_copy_union_and_does_not_build_later_slices():
     assert "CHECK (applied = false)" in sql
     assert "CREATE FUNCTION" not in sql
     assert "DROP FUNCTION" not in (migrations / "027_simulation.down.sql").read_text(encoding="utf-8")
-    assert list(migrations.glob("015*")) == []
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
+    sim_015 = importlib.util.spec_from_file_location(
+        "ns_rls_sim_015", ROOT / "tests/contracts/test_migration_ns_rls.py"
+    )
+    assert sim_015 and sim_015.loader
+    sim_015_mod = importlib.util.module_from_spec(sim_015)
+    sim_015.loader.exec_module(sim_015_mod)
+    assert sim_015_mod.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
     assert not (migrations / "021_reflection.sql").exists()
     assert not (migrations / "022_reflection.sql").exists()
     assert (ROOT / "personal-assistant/lar/evals/simulation_clearance.jsonl").is_file()

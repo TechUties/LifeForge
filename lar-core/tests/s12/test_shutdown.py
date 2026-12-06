@@ -266,7 +266,12 @@ def test_static_contracts():
         "011_circadian.manifest.yaml",
         "011_circadian.sql",
     ]
-    assert list(migrations.glob("015*")) == []
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
+    assert module.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
 
     unit = (ROOT / "host/systemd/lar-shutdown.service").read_text(encoding="utf-8")
     assert "Before=docker.service" in unit

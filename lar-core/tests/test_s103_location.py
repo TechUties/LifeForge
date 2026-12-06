@@ -300,7 +300,12 @@ def test_migration_declares_ns_and_rls_without_a_track() -> None:
     assert "sensitivity" in sql
     assert "location_history" not in sql
     assert "location_track" not in sql
-    assert not (ROOT / "personal-assistant/lar/migrations/015_attention.sql").exists()
+    migrations = ROOT / "personal-assistant/lar/migrations"
+    assert sorted(path.name for path in migrations.glob("015*")) == [
+        "015_attention.down.sql",
+        "015_attention.manifest.yaml",
+        "015_attention.sql",
+    ]
     import importlib.util
 
     lint_path = ROOT / "tests/contracts/test_migration_ns_rls.py"
@@ -309,6 +314,7 @@ def test_migration_declares_ns_and_rls_without_a_track() -> None:
     assert spec is not None and spec.loader is not None
     spec.loader.exec_module(module)
     assert module.lint(sql) == []
+    assert module.lint((migrations / "015_attention.sql").read_text(encoding="utf-8")) == []
 
 
 def _ports() -> list[str]:
