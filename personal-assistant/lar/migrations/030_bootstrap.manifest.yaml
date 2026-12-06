@@ -1,0 +1,22 @@
+id: "030_bootstrap"
+version: 1
+domain: memory
+kind: sql
+depends_on:
+  - "001b_namespaces"
+  - "003_cards"
+  - "004_memory"
+reversible: true
+destructive: false
+pattern: expand
+lock: advisory
+timeout_s: 120
+checks:
+  pre: []
+  post:
+    - "SELECT id FROM lar.bootstrap_runs WHERE ns IS NULL"
+    - "SELECT id FROM lar.bootstrap_derived WHERE ns IS NULL"
+invariants:
+  - "bootstrap_runs_ns_rls"
+  - "bootstrap_derived_ns_rls"
+emits: true
