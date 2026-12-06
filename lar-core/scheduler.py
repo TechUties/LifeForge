@@ -187,6 +187,9 @@ class Scheduler:
             fired.append(self._fire(trigger, moment))
         if self._digest_due(moment) and self.digest:
             self._flush_digest(moment)
+        hook = getattr(self, "watch_check", None)
+        if hook is not None:
+            hook(moment)
         return fired
 
     def _due(self, trigger: dict[str, Any], now: datetime) -> bool:

@@ -134,6 +134,9 @@ def _scheduler_task(app: FastAPI) -> asyncio.Task[None] | None:
     if tick_s <= 0:
         tick_s = float(TICK_S)
     scheduler = Scheduler(tick_s=tick_s, topic=os.environ.get("LAR_NTFY_TOPIC") or None)
+    from watch import attach_scheduler
+
+    attach_scheduler(scheduler)
     task = asyncio.create_task(scheduler.serve(), name="lar-scheduler")
     app.state.scheduler = scheduler
     app.state.scheduler_task = task
