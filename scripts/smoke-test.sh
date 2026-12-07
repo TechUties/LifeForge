@@ -37,29 +37,29 @@ echo "[smoke] Phase B — check-config (non-strict)"
 "$ROOT_DIR/scripts/check-config.sh"
 
 if [[ "$LIVE" -eq 1 ]]; then
-  echo "[smoke] Phase C — live probes (127.0.0.1, SNI tu.lan / oweb.tu.lan)"
-  curl -fsSk -o /dev/null -w "tu.lan /health -> %{http_code}\n" -H "Host: tu.lan" "https://127.0.0.1/health" || {
+  echo "[smoke] Phase C — live probes (127.0.0.1, SNI lf.lan / oweb.lf.lan)"
+  curl -fsSk -o /dev/null -w "lf.lan /health -> %{http_code}\n" -H "Host: lf.lan" "https://127.0.0.1/health" || {
     echo "[smoke] WARN: landing /health failed (is Nginx up?)"
     exit 1
   }
-  curl -fsSk -o /dev/null -w "oweb /health/db -> %{http_code}\n" -H "Host: oweb.tu.lan" "https://127.0.0.1/health/db" || {
+  curl -fsSk -o /dev/null -w "oweb /health/db -> %{http_code}\n" -H "Host: oweb.lf.lan" "https://127.0.0.1/health/db" || {
     echo "[smoke] WARN: Open WebUI health failed"
     exit 1
   }
-  code="$(curl -fsSk -o /dev/null -w '%{http_code}' -H "Host: tu.lan" "https://127.0.0.1/status/full" || echo 000)"
+  code="$(curl -fsSk -o /dev/null -w '%{http_code}' -H "Host: lf.lan" "https://127.0.0.1/status/full" || echo 000)"
   if [[ "$code" != "200" ]]; then
     echo "[smoke] ERROR: /status/full -> $code"
     exit 1
   fi
   echo "[smoke] /status/full -> 200"
-  code_today="$(curl -fsSk -o /dev/null -w '%{http_code}' -H "Host: tu.lan" "https://127.0.0.1/status/today" || echo 000)"
+  code_today="$(curl -fsSk -o /dev/null -w '%{http_code}' -H "Host: lf.lan" "https://127.0.0.1/status/today" || echo 000)"
   if [[ "$code_today" != "200" ]]; then
     echo "[smoke] ERROR: /status/today -> $code_today"
     exit 1
   fi
   echo "[smoke] /status/today -> 200"
   # Personal OS vhosts (may be 502 if profile not started — warn only)
-  for host in tasks.tu.lan ntfy.tu.lan; do
+  for host in tasks.lf.lan ntfy.lf.lan; do
     c="$(curl -sk -o /dev/null -w '%{http_code}' -H "Host: $host" "https://127.0.0.1/" || echo 000)"
     echo "[smoke] $host -> $c"
   done
