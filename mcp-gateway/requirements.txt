@@ -1,6 +1,6 @@
 fastapi==0.116.1
 uvicorn[standard]==0.35.0
-mcp==1.13.1
+mcp==1.30.0
 httpx==0.28.1
 minio==7.2.20
 # mcp 1.13.x imports pydantic internals removed in pydantic 2.12+
