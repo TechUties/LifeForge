@@ -22,7 +22,7 @@ jobs:
   config:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # IaC / Dockerfile misconfiguration scan (repo root). Pointing scan-ref at only
       # docker-compose.yml is not detected reliably by Trivy; '.' picks up Compose + Dockerfiles.

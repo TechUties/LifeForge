@@ -16,7 +16,7 @@ jobs:
   lychee:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Compare URLs often need concrete refs (would need updating each release); skip them.
       # user-attachments redirects use short-lived signed targets that can flake in CI.
