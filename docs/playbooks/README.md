@@ -51,6 +51,16 @@ Quick anchors for links from the landing dashboard:
 1. See [personal-assistant.md](./personal-assistant.md) — `./lifeforge.sh start-personal-assistant`, Pocket ID at `auth.lf.lan`, wire OWeb (and optional Vikunja) OIDC, landing chat + artifacts.
 2. Workshop sandbox: `./lifeforge.sh workshop-up` (HITL builds; no host docker.sock).
 
+<a id="playbook-public-community-documents"></a>
+
+## Public Community Documents
+
+Shareable notes for this house live in [docs/public-community-documents](../public-community-documents/README.md). The house sync copies that shelf to MinIO at `kb-public/general-knowledge/public-community-documents/`.
+
+- [Public Community Documents](https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/README.md)
+- [Knowledge bases](https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/knowledge-bases/README.md)
+- [Community skills](https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/skills/README.md)
+
 <a id="playbook-exit-node"></a>
 
 ## Tailscale exit node + provider VPN (VPN + DNS)
