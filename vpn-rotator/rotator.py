@@ -42,7 +42,7 @@ NTFY_URL = (os.environ.get("NTFY_INTERNAL_URL") or "").rstrip("/")
 NTFY_TOPIC = (os.environ.get("NTFY_DEFAULT_TOPIC") or "tu-personal").strip() or "tu-personal"
 NTFY_TOKEN = (os.environ.get("NTFY_TOKEN") or "").strip()
 DOCKER_SOCK = os.environ.get("DOCKER_SOCK") or "/var/run/docker.sock"
-GLUETUN_IMAGE = os.environ.get("GLUETUN_IMAGE") or "qmcgaw/gluetun:v3.40.0"
+GLUETUN_IMAGE = os.environ.get("GLUETUN_IMAGE") or "qmcgaw/gluetun@sha256:2b42bfa046757145a5155acece417b65b4443c8033fb88661a8e9dcf7fda5a00"
 ROOT = vlib.configs_root()
 
 

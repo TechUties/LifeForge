@@ -72,7 +72,7 @@ fi
 MC_ENV="MC_HOST_local=http://${ACCESS_KEY}:${MINIO_PASS}@127.0.0.1:9000"
 
 # minio/mc is no longer pullable from Docker Hub; the pinned MinIO server image ships mc.
-MC_IMAGE="${MC_IMAGE:-$(docker inspect minio --format '{{.Config.Image}}' 2>/dev/null || echo minio/minio:latest)}"
+MC_IMAGE="${MC_IMAGE:-$(docker inspect minio --format '{{.Config.Image}}' 2>/dev/null || echo minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e)}"
 
 mc() {
   docker run --rm --network host -e "$MC_ENV" --entrypoint mc "$MC_IMAGE" "$@"

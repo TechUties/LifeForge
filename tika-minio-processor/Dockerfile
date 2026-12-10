@@ -1,4 +1,4 @@
-FROM python:3-alpine
+FROM python:3-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
 
 # Install system dependencies
 RUN apk add --no-cache curl

@@ -108,7 +108,9 @@ class UniversalMinIOProcessor:
         self.tika_url = tika_url or os.getenv("TIKA_URL", "http://tika:9998")
         minio_endpoint = minio_endpoint or os.getenv("MINIO_ENDPOINT", "minio:9000")
         minio_access_key = minio_access_key or os.getenv("MINIO_ACCESS_KEY", "admin")
-        minio_secret_key = minio_secret_key or os.getenv("MINIO_SECRET_KEY", "minio123456")
+        minio_secret_key = minio_secret_key or os.getenv("MINIO_SECRET_KEY")
+        if not minio_secret_key:
+            raise RuntimeError("MINIO_SECRET_KEY is required")
         self.uploads_bucket = uploads_bucket or os.getenv("UPLOADS_BUCKET", "tika-pipe")
         self.processed_bucket = processed_bucket or os.getenv("PROCESSED_BUCKET", "tika-pipe")
         self.max_retries = int(os.getenv("PROCESSOR_MAX_RETRIES", str(max_retries)))

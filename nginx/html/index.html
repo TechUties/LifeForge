@@ -1802,6 +1802,11 @@ async function checkPDF() {
   } catch(e){}
 }
 
+function controlAuthHeaders(extra) {
+  const token = localStorage.getItem('control-token') || '';
+  return Object.assign({ 'X-Control-Token': token }, extra || {});
+}
+
 async function controlService(service, action) {
   const idMap = {'open-webui':'oweb','mcp-gateway':'mcp','langgraph-supervisor':'langgraph'};
   const id = idMap[service] || service;
@@ -1898,7 +1903,7 @@ function renderAllowlist(ips) {
     row.append(span, btn);
     el.appendChild(row);
   });
-  if (!(ips||[]).length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Empty allowlist. Add via CLI or save token to self-enroll.</div>'; }
+  if (!(ips||[]).length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 0;">Empty allowlist. Add an IP with ./lifeforge.sh whitelist-add, or save the control token and enroll.</div>'; }
 }
 
 async function refreshAllowlist() {
@@ -1942,8 +1947,7 @@ async function allowlistAutoEnroll() {
       const d = await r.json().catch(()=>({}));
       if (r.ok && d.ok) return d;
       lastErr = d.error || ('HTTP '+r.status);
-      // With a token, a failed enroll is definitive (do not spin on empty-list bootstrap).
-      // 401/403 (missing/bad token on an initialized allowlist) is also definitive.
+      // Enrollment always needs a control token. 401/403 is definitive.
       if (token || r.status===401 || r.status===403) return {ok:false, error:lastErr};
     } catch(e){ lastErr = e.message || String(e); }
     await new Promise(r=>setTimeout(r,delay)); delay=Math.min(3000,delay*1.6);
@@ -2244,7 +2248,7 @@ function paintAskThread() {
 
 async function refreshAskReady() {
   try {
-    const r = await fetch('/personal/chat', { cache: 'no-store' });
+    const r = await fetch('/personal/chat', { cache: 'no-store', headers: controlAuthHeaders() });
     const data = await r.json().catch(() => ({}));
     paintAskState(data.ok === false ? { ready: false, error: data.error || 'offline' } : data);
   } catch (e) {
@@ -2335,7 +2339,7 @@ async function sendAskVoice(blob, type) {
   body.append('audio', blob, askAudioName(type));
   body.append('messages', JSON.stringify(askPriorMessages()));
   try {
-    const r = await fetch('/personal/ask/voice', { method: 'POST', body: body });
+    const r = await fetch('/personal/ask/voice', { method: 'POST', body: body, headers: controlAuthHeaders() });
     const data = await r.json().catch(() => ({}));
     const transcript = String(data.transcript || '').trim();
     if (transcript) askThread.push({ role: 'user', content: transcript });
@@ -2471,7 +2475,7 @@ async function sendAsk(text) {
   try {
     const r = await fetch('/personal/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: controlAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ messages: messages }),
     });
     const data = await r.json().catch(() => ({}));
@@ -2651,7 +2655,7 @@ function renderTodayList(data) {
 async function completeTodayTask(id, btn) {
   if (btn) btn.disabled = true;
   try {
-    const r = await fetch('/personal/tasks/' + encodeURIComponent(id) + '/done', { method: 'POST' });
+    const r = await fetch('/personal/tasks/' + encodeURIComponent(id) + '/done', { method: 'POST', headers: controlAuthHeaders() });
     if (!r.ok) throw new Error('done');
     refreshToday();
   } catch (e) {
@@ -2679,7 +2683,7 @@ async function refreshToday() {
   } catch (e) { data = null; }
   let unseen = 0;
   try {
-    const inbox = await fetch('/personal/inbox', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const inbox = await fetch('/personal/inbox', { cache: 'no-store', headers: controlAuthHeaders() }).then(r => r.ok ? r.json() : null).catch(() => null);
     if (inbox && inbox.unseen_count != null) unseen = Number(inbox.unseen_count) || 0;
     const nav = document.getElementById('inbox-nav-count');
     if (nav) {
@@ -3293,7 +3297,7 @@ async function refreshInbox() {
   const nav = document.getElementById('inbox-nav-count');
   if (!list) return;
   try {
-    const r = await fetch('/personal/inbox', { cache: 'no-store' });
+    const r = await fetch('/personal/inbox', { cache: 'no-store', headers: controlAuthHeaders() });
     const data = await r.json();
     if (!r.ok || !data.ok) throw new Error('inbox');
     const items = (data.items || []).filter(it => !it.seen);
@@ -3354,7 +3358,7 @@ async function markInboxSeen(id) {
   try {
     await fetch('/personal/inbox/seen', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: controlAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ id: id }),
     });
   } catch (e) {}

@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import hmac
 import json
 import logging
 import os
@@ -273,7 +274,7 @@ async def execute(payload: ExecutePayload, authorization: str | None = Header(de
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Missing bearer token")
     token = authorization.split(" ", 1)[1].strip()
-    if token != expected:
+    if not hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Invalid token")
     idempotency_key = _idempotency_key(payload)
     if payload.tool in WRITE_TOOLS:

@@ -26,6 +26,8 @@ readonly PROJECT_NAME="LifeForge"
 readonly DOCKER_COMPOSE_FILE="docker-compose.yml"
 readonly ENV_FILE=".env"
 readonly BACKUP_DIR="backups"
+# Host-only key for encrypted backups. Gitignored. Never print the contents.
+BACKUP_KEY_FILE="${BACKUP_KEY_FILE:-$SCRIPT_DIR/.secrets/backup.key}"
 readonly LOG_FILE="lifeforge.log"
 readonly UPDATE_STATUS_FILE="/tmp/tu-vm-update-status.json"
 
@@ -258,6 +260,9 @@ if path.exists():
 if entry not in existing:
     existing.append(entry)
 
+if "127.0.0.1" not in existing:
+    existing.insert(0, "127.0.0.1")
+
 header = [
     "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
     "# Managed by helper_index and/or lifeforge.sh.",
@@ -304,6 +309,9 @@ if path.exists():
 
 if entry not in existing:
     existing.append(entry)
+
+if "127.0.0.1" not in existing:
+    existing.insert(0, "127.0.0.1")
 
 header = [
     "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
@@ -363,6 +371,9 @@ if path.exists():
             if n and n != target:
                 existing.append(n)
 
+if "127.0.0.1" not in existing:
+    existing.insert(0, "127.0.0.1")
+
 header = [
     "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
     "# Managed by helper_index and/or lifeforge.sh.",
@@ -404,6 +415,9 @@ if path.exists():
             n = normalize(ln[len("allow "):].strip().rstrip(";"))
             if n and n != target:
                 existing.append(n)
+
+if "127.0.0.1" not in existing:
+    existing.insert(0, "127.0.0.1")
 
 header = [
     "# Dynamic allowlist for landing, /status/*, /control/* (/whitelist* is token-gated, not IP-gated)",
@@ -645,7 +659,12 @@ env_has_insecure_values() {
             value == "redis_password_2024" ||
             value == "minio123456" ||
             value == "admin123" ||
-            value == "affine_change_me") {
+            value == "affine_change_me" ||
+            value == "webui_secret_key_2024" ||
+            value == "jwt_secret_key_2024" ||
+            value == "auth_secret_2024" ||
+            value == "SwissPiHole2024!" ||
+            value == "1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b") {
             found = 1
         }
     }
@@ -744,6 +763,7 @@ ensure_nginx_allowlist_file() {
 #   allow 2001:db8::1;
 #   deny all;
 
+allow 127.0.0.1;
 deny all;
 EOF
         info "Created nginx allowlist file: $NGINX_ALLOWLIST_FILE"
@@ -761,18 +781,17 @@ EOF
 }
 
 # Resolve MinIO root password for scripts that run outside compose env substitution.
-# Precedence:
-# 1) exported MINIO_ROOT_PASSWORD
-# 2) .env MINIO_ROOT_PASSWORD
-# 3) default fallback (minio123456)
+# Precedence: exported MINIO_ROOT_PASSWORD, then .env. No default password.
+# Prints the password on stdout for callers. Returns 1 when it is unset.
 resolve_minio_password() {
     local pass="${MINIO_ROOT_PASSWORD:-}"
     if [[ -z "$pass" && -f "$ENV_FILE" ]]; then
-        # shellcheck disable=SC1090
-        . "$ENV_FILE" 2>/dev/null || true
-        pass="${MINIO_ROOT_PASSWORD:-}"
+        pass="$(grep -E '^MINIO_ROOT_PASSWORD=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")"
     fi
-    echo "${pass:-minio123456}"
+    if [[ -z "$pass" ]]; then
+        return 1
+    fi
+    printf '%s' "$pass"
 }
 
 # Get VM IP address
@@ -1259,7 +1278,14 @@ get_compose_network_name() {
 
 # minio/mc is no longer pullable from Docker Hub; the pinned MinIO server image ships mc.
 minio_mc_image() {
-    docker inspect minio --format '{{.Config.Image}}' 2>/dev/null || echo "minio/minio:latest"
+    local img
+    img="$(docker inspect minio --format '{{.Config.Image}}' 2>/dev/null || true)"
+    if [[ -n "$img" ]]; then
+        printf '%s\n' "$img"
+        return 0
+    fi
+    # Same digest as the minio service in docker-compose.yml. That image ships mc.
+    printf '%s\n' "minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e"
 }
 
 # Run mc against the host-published MinIO API (compose binds 127.0.0.1:9000).
@@ -1855,8 +1881,9 @@ quickstart_beginner() {
 
     echo ""
     echo -e "${WHITE}Beginner Next Steps:${NC}"
-    echo "  1) Open dashboard: https://tu.lan"
-    echo "  2) Open AI chat:   https://oweb.tu.lan"
+    echo "  1) Open dashboard: https://lf.lan"
+    echo "  2) Open AI chat:   https://oweb.lf.lan"
+    echo "     (tu.lan remains a compatibility alias of lf.lan)"
     echo "  3) For iPad/phones: ./$SCRIPT_NAME dns-clients"
     echo "  4) If anything fails: ./$SCRIPT_NAME diagnose"
 }
@@ -2121,7 +2148,10 @@ setup_minio_buckets() {
     fi
 
     local minio_pass
-    minio_pass="$(resolve_minio_password)"
+    if ! minio_pass="$(resolve_minio_password)"; then
+        warn "MINIO_ROOT_PASSWORD is unset; skipping bucket setup"
+        return 0
+    fi
     
     # Wait for MinIO to be ready (probe via mc container; MinIO server image often lacks mc)
     info "Waiting for MinIO to be ready..."
@@ -2196,7 +2226,10 @@ mount_minio_storage() {
 
     # Resolve MinIO password from env/.env (used for rclone config)
     local minio_pass
-    minio_pass="$(resolve_minio_password)"
+    if ! minio_pass="$(resolve_minio_password)"; then
+        warn "MINIO_ROOT_PASSWORD is unset; skipping rclone mount setup"
+        return 0
+    fi
 
     info "Configuring transparent MinIO mount (rclone) for host access..."
     
@@ -2457,16 +2490,17 @@ show_access_info() {
     tailscale_ip="$(get_tailscale_ip)"
     
     echo -e "${WHITE}Access URLs:${NC}"
-    echo "  Landing:       https://tu.lan (IP fallback: https://$vm_ip)"
-    echo "  Open WebUI:    https://oweb.tu.lan"
-    echo "  MCP Gateway:   https://oweb.tu.lan/api/mcp/"
-    echo "  LangGraph API: https://oweb.tu.lan/api/langgraph/"
-    echo "  n8n:           https://n8n.tu.lan"
-    echo "  AFFiNE:        https://affine.tu.lan"
-    echo "  Pi-hole:       https://pihole.tu.lan/admin"
-    echo "  Ollama API:    https://ollama.tu.lan"
-    echo "  MinIO Console: https://minio.tu.lan"
-    echo "  MinIO API:     https://api.minio.tu.lan"
+    echo "  Landing:       https://lf.lan (IP fallback: https://$vm_ip)"
+    echo "  Open WebUI:    https://oweb.lf.lan"
+    echo "  MCP Gateway:   https://oweb.lf.lan/api/mcp/"
+    echo "  LangGraph API: https://oweb.lf.lan/api/langgraph/"
+    echo "  n8n:           https://n8n.lf.lan"
+    echo "  AFFiNE:        https://affine.lf.lan"
+    echo "  Pi-hole:       https://pihole.lf.lan/admin"
+    echo "  Ollama API:    https://ollama.lf.lan"
+    echo "  MinIO Console: https://minio.lf.lan"
+    echo "  MinIO API:     https://api.minio.lf.lan"
+    echo "  Alias:         tu.lan is a compatibility alias of lf.lan"
     if [[ -n "$tailscale_ip" ]]; then
         echo "  Tailscale IP:  https://$tailscale_ip"
     fi
@@ -2526,23 +2560,33 @@ enable_secure() {
     # Block public access
     ufw deny 80/tcp 2>/dev/null || true
     ufw deny 443/tcp 2>/dev/null || true
+    ufw deny 8443/tcp 2>/dev/null || true
     ufw deny 53/tcp 2>/dev/null || true
     ufw deny 53/udp 2>/dev/null || true
+    # Gluetun control API (host network). Not bound to 127.0.0.1: helper and
+    # vpn_rotator call host.docker.internal:8000 (172.20.0.1).
+    ufw deny 8000/tcp 2>/dev/null || true
     
     # Allow local network access
     local network_prefix=$(get_network_prefix)
     
     ufw allow from "$network_prefix.0/24" to any port 80 2>/dev/null || true
     ufw allow from "$network_prefix.0/24" to any port 443 2>/dev/null || true
+    ufw allow from "$network_prefix.0/24" to any port 8443 2>/dev/null || true
     ufw allow from "$network_prefix.0/24" to any port 53 2>/dev/null || true
     
     # Allow localhost for management
     ufw allow from 127.0.0.1 to any port 8081 2>/dev/null || true
     ufw allow from 127.0.0.1 to any port 6333 2>/dev/null || true
     ufw allow from 127.0.0.1 to any port 11434 2>/dev/null || true
+    ufw allow from 127.0.0.1 to any port 8443 2>/dev/null || true
+    ufw allow from 127.0.0.1 to any port 8000 2>/dev/null || true
+    ufw allow from 172.20.0.0/16 to any port 8000 2>/dev/null || true
     
     info "Secure access enabled!"
     info "Services are now accessible only from local network"
+    info "Port 8443 (DNS-free Open WebUI) follows the same LAN limit as 443."
+    info "Gluetun control port 8000 is closed to the LAN and WAN. 127.0.0.1 and 172.20.0.0/16 may reach it so helper and vpn_rotator can use host.docker.internal."
 }
 
 # Enable public access
@@ -2557,11 +2601,16 @@ enable_public() {
     # Allow public access
     ufw allow 80/tcp 2>/dev/null || true
     ufw allow 443/tcp 2>/dev/null || true
+    ufw allow 8443/tcp 2>/dev/null || true
     ufw allow 53/tcp 2>/dev/null || true
     ufw allow 53/udp 2>/dev/null || true
+    ufw deny 8000/tcp 2>/dev/null || true
+    ufw allow from 127.0.0.1 to any port 8000 2>/dev/null || true
+    ufw allow from 172.20.0.0/16 to any port 8000 2>/dev/null || true
     
     info "Public access enabled!"
     warn "⚠️  Services are now accessible from the internet"
+    info "Gluetun control port 8000 stays closed except 127.0.0.1 and 172.20.0.0/16."
 }
 
 # Lock all access
@@ -2576,11 +2625,17 @@ lock_access() {
     # Block all external access
     ufw deny 80/tcp 2>/dev/null || true
     ufw deny 443/tcp 2>/dev/null || true
+    ufw deny 8443/tcp 2>/dev/null || true
     ufw deny 53/tcp 2>/dev/null || true
     ufw deny 53/udp 2>/dev/null || true
+    ufw deny 8000/tcp 2>/dev/null || true
+    ufw allow from 127.0.0.1 to any port 8443 2>/dev/null || true
+    ufw allow from 127.0.0.1 to any port 8000 2>/dev/null || true
+    ufw allow from 172.20.0.0/16 to any port 8000 2>/dev/null || true
     
     info "All external access blocked!"
     warn "🚫 Services are only accessible via direct VM access"
+    info "Gluetun control port 8000 remains reachable from 127.0.0.1 and 172.20.0.0/16."
 }
 
 
@@ -3418,6 +3473,62 @@ verify_dns_connectivity() {
     fi
 }
 
+backup_retention_days() {
+    local days="${BACKUP_RETENTION_DAYS:-}"
+    if [[ -z "$days" && -f "$ENV_FILE" ]]; then
+        days="$(grep -E '^BACKUP_RETENTION_DAYS=' "$ENV_FILE" | tail -n1 | cut -d= -f2- | tr -d '"' | tr -d "'")"
+    fi
+    if [[ ! "$days" =~ ^[0-9]+$ ]]; then
+        days=30
+    fi
+    printf '%s\n' "$days"
+}
+
+ensure_backup_key() {
+    local dir
+    dir="$(dirname "$BACKUP_KEY_FILE")"
+    mkdir -p "$dir"
+    if [[ ! -s "$BACKUP_KEY_FILE" ]]; then
+        ( umask 077; openssl rand -base64 48 > "$BACKUP_KEY_FILE" )
+    fi
+    chmod 600 "$BACKUP_KEY_FILE"
+}
+
+prune_backups() {
+    local days
+    days="$(backup_retention_days)"
+    if [[ ! -d "$BACKUP_DIR" ]]; then
+        return 0
+    fi
+    info "Removing backups older than ${days} days (BACKUP_RETENTION_DAYS)"
+    find "$BACKUP_DIR" -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.tar.gz.enc' \) -mtime "+${days}" -print -delete
+    find "$BACKUP_DIR" -maxdepth 1 -type d \( -name 'backup_*' -o -name 'pre_update_*' -o -name 'restore_*' \) -exec rm -rf {} + 2>/dev/null || true
+}
+
+backup_data_volumes() {
+    local dest_dir="$1"
+    local project="" logical candidate found
+    project="$(docker compose config --format json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("name") or "")' || true)"
+    local volumes=(postgres_data redis_data qdrant_data n8n_data pihole_data minio_data openwebui_files nginx_logs pihole_dnsmasq)
+    for logical in "${volumes[@]}"; do
+        found=""
+        for candidate in ${project:+${project}_${logical}} "tu-vm_${logical}" "docker_${logical}"; do
+            if docker volume inspect "$candidate" >/dev/null 2>&1; then
+                found="$candidate"
+                break
+            fi
+        done
+        if [[ -z "$found" ]]; then
+            found="$(docker volume ls --format '{{.Name}}' 2>/dev/null | awk -v suffix="_${logical}" 'index($0, suffix) == length($0) - length(suffix) + 1 { print; exit }')"
+        fi
+        if [[ -n "$found" ]]; then
+            info "Backing up volume $found"
+            docker run --rm -v "${found}:/data:ro" -v "$(pwd)/${dest_dir}:/backup" alpine \
+                tar czf "/backup/${found}.tar.gz" -C /data . 2>/dev/null || warn "$found backup failed"
+        fi
+    done
+}
+
 # Create backup
 create_backup() {
     local backup_name="${1:-backup_$(date +%Y%m%d_%H%M%S)}"
@@ -3453,12 +3564,7 @@ create_backup() {
         
         # Docker volumes
         # Note: compose-managed volumes are usually prefixed with the project name (default: docker_*)
-        for volume in docker_postgres_data docker_redis_data docker_qdrant_data docker_n8n_data docker_pihole_data docker_minio_data docker_openwebui_files docker_nginx_logs docker_pihole_dnsmasq; do
-            if docker volume inspect "$volume" >/dev/null 2>&1; then
-                docker run --rm -v "$volume":/data -v "$(pwd)/$backup_path":/backup \
-                    alpine tar czf "/backup/${volume}.tar.gz" -C /data . 2>/dev/null || warn "$volume backup failed"
-            fi
-        done
+        backup_data_volumes "$backup_path"
         
         # Service-specific data backups
         info "Backing up service-specific configurations..."
@@ -3466,9 +3572,14 @@ create_backup() {
         # MinIO buckets list (mc from the MinIO server image)
         if docker ps --format "{{.Names}}" | grep -q "^minio$"; then
             info "Backing up MinIO buckets list..."
-            docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
-                -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local" \
-                > "$backup_path/minio-buckets.txt" 2>/dev/null || warn "MinIO buckets list failed"
+            local minio_pass=""
+            if minio_pass="$(resolve_minio_password)"; then
+                docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
+                    -c "mc alias set local http://minio:9000 admin '${minio_pass}' >/dev/null && mc ls local" \
+                    > "$backup_path/minio-buckets.txt" 2>/dev/null || warn "MinIO buckets list failed"
+            else
+                warn "MINIO_ROOT_PASSWORD is unset; skipping MinIO bucket list"
+            fi
         fi
         
         # Pi-hole configuration
@@ -3493,36 +3604,22 @@ create_backup() {
         fi
     fi
     
-    # Create archive
+    # Create archive, then encrypt. The key file is not copied into the archive.
     info "Creating backup archive..."
     tar czf "${backup_path}.tar.gz" -C "$BACKUP_DIR" "$(basename "$backup_path")"
     rm -rf "$backup_path"
-    
-    # Automatic backup rotation - keep only latest backup
-    info "Managing backup rotation (keeping latest backup only)..."
-    local backup_count=$(ls -1 "$BACKUP_DIR"/*.tar.gz 2>/dev/null | wc -l)
-    
-    if [[ $backup_count -gt 1 ]]; then
-        local backups_to_remove=$((backup_count - 1))
-        info "Removing $backups_to_remove old backup(s)..."
-        
-        # Sort by modification time (oldest first) and remove excess
-        ls -1t "$BACKUP_DIR"/*.tar.gz 2>/dev/null | tail -n +2 | while read -r old_backup; do
-            if [[ -f "$old_backup" ]]; then
-                info "Removing old backup: $(basename "$old_backup")"
-                rm -f "$old_backup"
-            fi
-        done
-        
-        info "✅ Backup rotation complete"
-    else
-        info "✅ No rotation needed (current backups: $backup_count)"
+    ensure_backup_key
+    if ! openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+        -in "${backup_path}.tar.gz" -out "${backup_path}.tar.gz.enc" \
+        -pass "file:${BACKUP_KEY_FILE}"; then
+        rm -f "${backup_path}.tar.gz"
+        error "Backup encryption failed; plaintext archive removed"
     fi
-
-    # Remove leftover extracted backup directories from interrupted runs
-    find "$BACKUP_DIR" -maxdepth 1 -type d \( -name 'backup_*' -o -name 'pre_update_*' -o -name 'restore_*' \) -exec rm -rf {} + 2>/dev/null || true
-    
-    info "Backup created: ${backup_path}.tar.gz"
+    rm -f "${backup_path}.tar.gz"
+    chmod 600 "${backup_path}.tar.gz.enc" || true
+    prune_backups
+    info "Encrypted backup created: ${backup_path}.tar.gz.enc"
+    info "Decryption key file: ${BACKUP_KEY_FILE} (mode 600). The key is not printed and is not inside the archive."
 }
 
 # Restore from backup
@@ -3530,7 +3627,7 @@ restore_backup() {
     local backup_file="$1"
     
     if [[ -z "$backup_file" ]]; then
-        error "Please specify backup file: ./$SCRIPT_NAME restore backup_file.tar.gz"
+        error "Please specify backup file: ./$SCRIPT_NAME restore backup_file.tar.gz.enc"
     fi
     
     check_root "restore"
@@ -3552,10 +3649,22 @@ restore_backup() {
     local compose_cmd=$(get_docker_compose_cmd)
     $compose_cmd down
     
-    # Extract backup
+    # Extract backup. Encrypted archives use the host key file; the key is not printed.
     local extract_dir="$BACKUP_DIR/restore_$(date +%Y%m%d_%H%M%S)"
+    local work_archive="$backup_file"
+    local plain_tmp=""
     mkdir -p "$extract_dir"
-    tar xzf "$backup_file" -C "$extract_dir"
+    if [[ "$backup_file" == *.enc ]]; then
+        if [[ ! -f "$BACKUP_KEY_FILE" ]]; then
+            error "Backup key file missing at $BACKUP_KEY_FILE"
+        fi
+        plain_tmp="$(mktemp)"
+        openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -in "$backup_file" -out "$plain_tmp" -pass "file:${BACKUP_KEY_FILE}"
+        work_archive="$plain_tmp"
+    fi
+    tar xzf "$work_archive" -C "$extract_dir"
+    rm -f "$plain_tmp"
     
     # Restore files
     info "Restoring configuration files..."
@@ -3583,28 +3692,10 @@ restore_backup() {
 cleanup() {
     info "Cleaning up old backups and logs..."
     
-    # Clean up old backups (keep latest only)
+    # Honor BACKUP_RETENTION_DAYS for encrypted and leftover plain archives.
     if [[ -d "$BACKUP_DIR" ]]; then
-        local backup_count=$(ls -1 "$BACKUP_DIR"/*.tar.gz 2>/dev/null | wc -l)
-        if [[ $backup_count -gt 1 ]]; then
-            local backups_to_remove=$((backup_count - 1))
-            info "Removing $backups_to_remove old backup(s) (keeping latest only)..."
-            
-            # Sort by modification time (oldest first) and remove excess
-            ls -1t "$BACKUP_DIR"/*.tar.gz 2>/dev/null | tail -n +2 | while read -r old_backup; do
-                if [[ -f "$old_backup" ]]; then
-                    info "Removing old backup: $(basename "$old_backup")"
-                    rm -f "$old_backup"
-                fi
-            done
-            
-            info "✅ Backup cleanup complete"
-        else
-            info "✅ No backup cleanup needed (current backups: $backup_count)"
-        fi
-
-        # Remove leftover extracted backup directories from interrupted runs
-        find "$BACKUP_DIR" -maxdepth 1 -type d \( -name 'backup_*' -o -name 'pre_update_*' -o -name 'restore_*' \) -exec rm -rf {} + 2>/dev/null || true
+        prune_backups
+        info "✅ Backup cleanup complete"
     fi
     
     # Clean up old logs
@@ -3824,14 +3915,19 @@ generate_secrets() {
     local ntfy_token=$(openssl rand -hex 24)
     local pocket_id_key
     pocket_id_key="$(openssl rand -base64 32 | tr -d '\n')"
+    local qdrant_key
+    qdrant_key="$(openssl rand -hex 32)"
+    local browserless_token
+    browserless_token="$(openssl rand -hex 32)"
     
-    # Helper: set or update a key in .env if it is missing or equals an insecure default
+    # Replace a key when it is missing, empty, a known published default, or still a CHANGE_ME placeholder.
+    # Each call passes that service's own generated value. Do not sed one password across every key.
     set_env_var_if_default() {
         local key="$1"; local default_val="$2"; local new_val="$3";
         if grep -qE "^${key}=" "$ENV_FILE"; then
             local current_val
-            current_val=$(grep -E "^${key}=" "$ENV_FILE" | sed -E "s/^${key}=//")
-            if [[ -z "$current_val" || "$current_val" == "$default_val" ]]; then
+            current_val=$(grep -E "^${key}=" "$ENV_FILE" | tail -n1 | sed -E "s/^${key}=//" | tr -d '"' | tr -d "'")
+            if [[ -z "$current_val" || "$current_val" == "$default_val" || "$current_val" == *CHANGE_ME* ]]; then
                 sed -i "s|^${key}=.*|${key}=${new_val}|" "$ENV_FILE"
             fi
         else
@@ -3839,8 +3935,7 @@ generate_secrets() {
         fi
     }
 
-    # Backward-compat replacements for explicit CHANGE_ME markers
-    sed -i "s/CHANGE_ME_SECURE_PASSWORD/$postgres_pass/g" "$ENV_FILE"
+    # Per-key placeholders. CHANGE_ME_SECURE_PASSWORD is handled below, one key at a time.
     sed -i "s/CHANGE_ME_32_CHAR_ENCRYPTION_KEY/$encryption_key/g" "$ENV_FILE"
     sed -i "s/CHANGE_ME_SECRET_KEY/$webui_secret/g" "$ENV_FILE"
     sed -i "s/CHANGE_ME_JWT_SECRET_KEY/$jwt_secret/g" "$ENV_FILE"
@@ -3855,10 +3950,8 @@ generate_secrets() {
     sed -i "s/CHANGE_ME_NTFY_TOKEN/$ntfy_token/g" "$ENV_FILE"
     sed -i "s|CHANGE_ME_POCKET_ID_ENCRYPTION_KEY|$pocket_id_key|g" "$ENV_FILE"
 
-    # MinIO root password (first occurrence if using template)
-    sed -i "0,/CHANGE_ME_SECURE_PASSWORD/s//$minio_pass/" "$ENV_FILE"
-
-    # Ensure presence of keys referenced by docker-compose with secure defaults on first run
+    # Each service gets its own secret. KB_MINIO_SECRET_KEY matches MinIO because the
+    # gateway authenticates as the MinIO admin user, not as a second account.
     set_env_var_if_default "POSTGRES_PASSWORD" "ai_password_2024" "$postgres_pass"
     set_env_var_if_default "REDIS_PASSWORD" "redis_password_2024" "$redis_pass"
     set_env_var_if_default "MINIO_ROOT_PASSWORD" "minio123456" "$minio_pass"
@@ -3880,6 +3973,9 @@ generate_secrets() {
     set_env_var_if_default "NTFY_TOKEN" "" "$ntfy_token"
     set_env_var_if_default "POCKET_ID_ENCRYPTION_KEY" "" "$pocket_id_key"
     set_env_var_if_default "POCKET_ID_ENCRYPTION_KEY" "CHANGE_ME_POCKET_ID_ENCRYPTION_KEY" "$pocket_id_key"
+    set_env_var_if_default "KB_MINIO_SECRET_KEY" "minio123456" "$minio_pass"
+    set_env_var_if_default "QDRANT_API_KEY" "" "$qdrant_key"
+    set_env_var_if_default "BROWSERLESS_TOKEN" "" "$browserless_token"
     
     # Set proper permissions
     chmod 600 "$ENV_FILE"
@@ -3887,49 +3983,16 @@ generate_secrets() {
     info "Secure secrets generated and saved to .env"
     info "File permissions set to 600 (owner read/write only)"
     
-    # Display generated credentials
     echo ""
-    echo -e "${BLUE}📋 Generated Credentials:${NC}"
-    echo "=================================="
-    echo -e "${GREEN}🔑 Service Access Credentials:${NC}"
-    echo ""
-    echo -e "${YELLOW}Open WebUI:${NC}"
-    echo "  URL: https://oweb.tu.lan"
-    echo "  Admin: First user to register"
-    echo ""
-    echo -e "${YELLOW}n8n Workflow Automation:${NC}"
-    echo "  URL: https://n8n.tu.lan"
-    echo "  Username: admin"
-    echo "  Password: $n8n_pass"
-    echo ""
-    echo -e "${YELLOW}MinIO Object Storage:${NC}"
-    echo "  Console: https://minio.tu.lan"
-    echo "  API: https://api.minio.tu.lan"
-    echo "  Username: admin"
-    echo "  Password: $minio_pass"
-    echo ""
-    echo -e "${YELLOW}Pi-hole DNS:${NC}"
-    echo "  URL: https://pihole.tu.lan/admin"
-    echo "  Password: $pihole_pass"
-    echo ""
-    echo -e "${YELLOW}Database Access:${NC}"
-    echo "  Host: postgres:5432"
-    echo "  Database: ai_platform"
-    echo "  Username: ai_admin"
-    echo "  Password: $postgres_pass"
-    echo ""
-    echo -e "${YELLOW}Redis Access:${NC}"
-    echo "  Host: redis:6379"
-    echo "  Password: $redis_pass"
-    echo ""
-    echo -e "${RED}⚠️  IMPORTANT SECURITY NOTES:${NC}"
-    echo "• Store these credentials securely"
-    echo "• Change passwords after first login"
-    echo "• Never share these credentials"
-    echo "• Consider using a password manager"
-    echo ""
-    echo -e "${GREEN}🎉 Installation complete! All services are ready.${NC}"
-    warn "⚠️  Keep your .env file secure and never commit it to version control!"
+    echo -e "${BLUE}Secrets written to .env (mode 600). Values are not printed.${NC}"
+    echo "Open WebUI:    https://oweb.lf.lan"
+    echo "n8n:           https://n8n.lf.lan"
+    echo "MinIO console: https://minio.lf.lan"
+    echo "MinIO API:     https://api.minio.lf.lan"
+    echo "Pi-hole:       https://pihole.lf.lan/admin"
+    echo "Landing:       https://lf.lan"
+    echo "tu.lan is a compatibility alias of lf.lan."
+    warn "Keep .env private and do not commit it."
 }
 
 # Validate security configuration
@@ -3951,7 +4014,7 @@ validate_security() {
     fi
     
     # Check for weak passwords
-    if grep -q "password_2024\|admin123\|test123" "$ENV_FILE" 2>/dev/null; then
+    if grep -q "password_2024\|admin123\|test123\|minio123456\|webui_secret_key_2024\|SwissPiHole2024" "$ENV_FILE" 2>/dev/null; then
         issues+=("Weak passwords detected in .env file")
     fi
     
@@ -4028,13 +4091,15 @@ check_pdf_processing_status() {
     
     # Check tika-pipe bucket
     echo -e "${GREEN}📁 Tika-Pipe Bucket:${NC}"
-    if docker ps --format "{{.Names}}" | grep -q "^minio$"; then
+    local minio_pass=""
+    minio_pass="$(resolve_minio_password || true)"
+    if [[ -n "$minio_pass" ]] && docker ps --format "{{.Names}}" | grep -q "^minio$"; then
         if docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
-            -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ >/dev/null" \
+            -c "mc alias set local http://minio:9000 admin '${minio_pass}' >/dev/null && mc ls local/tika-pipe/ >/dev/null" \
             >/dev/null 2>&1; then
             local file_count
             file_count=$(docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
-                -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ | wc -l" \
+                -c "mc alias set local http://minio:9000 admin '${minio_pass}' >/dev/null && mc ls local/tika-pipe/ | wc -l" \
             ) || file_count="0"
             echo "  ✅ Bucket exists with $file_count files"
         else
@@ -4094,15 +4159,19 @@ EOF
         return 1
     fi
     local key="test-$(date +%s).pdf"
+    local minio_pass=""
+    if ! minio_pass="$(resolve_minio_password)"; then
+        error "MINIO_ROOT_PASSWORD is unset"
+    fi
     if docker run --rm --network "$(get_compose_network_name)" -v "$test_pdf":/test.pdf:ro --entrypoint sh "$(minio_mc_image)" \
-        -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc mb --ignore-existing local/tika-pipe >/dev/null && mc cp /test.pdf local/tika-pipe/'$key' >/dev/null"; then
+        -c "mc alias set local http://minio:9000 admin '${minio_pass}' >/dev/null && mc mb --ignore-existing local/tika-pipe >/dev/null && mc cp /test.pdf local/tika-pipe/'$key' >/dev/null"; then
         info "✅ Test PDF uploaded successfully as $key"
         info "⏳ Waiting for Tika processing (30 seconds)..."
         sleep 30
         
         # Check for processed file
         if docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
-            -c "mc alias set local http://minio:9000 admin '${MINIO_ROOT_PASSWORD:-minio123456}' >/dev/null && mc ls local/tika-pipe/ | grep -q '\.txt'"; then
+            -c "mc alias set local http://minio:9000 admin '${minio_pass}' >/dev/null && mc ls local/tika-pipe/ | grep -q '\.txt'"; then
             info "✅ PDF processing likely successful - .txt output detected"
         else
             warn "⚠️  No .txt output detected yet - processing may still be running or failed"
@@ -4160,16 +4229,14 @@ reset_pdf_pipeline() {
     # Clear tika-pipe bucket
     info "Clearing tika-pipe bucket..."
     if docker ps --format "{{.Names}}" | grep -q "^minio$"; then
-        local minio_pass="${MINIO_ROOT_PASSWORD:-}"
-        if [[ -z "$minio_pass" && -f "$ENV_FILE" ]]; then
-            # shellcheck disable=SC1090
-            . "$ENV_FILE" 2>/dev/null || true
-            minio_pass="${MINIO_ROOT_PASSWORD:-}"
-        fi
-        minio_pass="${minio_pass:-minio123456}"
+        local minio_pass=""
+        if ! minio_pass="$(resolve_minio_password)"; then
+            warn "MINIO_ROOT_PASSWORD is unset; bucket cleanup skipped"
+        else
         docker run --rm --network "$(get_compose_network_name)" --entrypoint sh "$(minio_mc_image)" \
             -c "mc alias set local http://minio:9000 admin '$minio_pass' >/dev/null && mc rm --recursive --force local/tika-pipe/ >/dev/null 2>&1 || true" \
             >/dev/null 2>&1 || true
+        fi
     else
         warn "MinIO is not running; bucket cleanup skipped"
     fi
@@ -4376,8 +4443,12 @@ check_openwebui_audio_config() {
     local pg_user pg_db pg_pass redis_pass
     pg_user="$(resolve_env_value POSTGRES_USER ai_admin)"
     pg_db="$(resolve_env_value POSTGRES_DB ai_platform)"
-    pg_pass="$(resolve_env_value POSTGRES_PASSWORD ai_password_2024)"
-    redis_pass="$(resolve_env_value REDIS_PASSWORD redis_password_2024)"
+    pg_pass="$(resolve_env_value POSTGRES_PASSWORD)"
+    redis_pass="$(resolve_env_value REDIS_PASSWORD)"
+    if [[ -z "$pg_pass" || -z "$redis_pass" ]]; then
+        warn "POSTGRES_PASSWORD or REDIS_PASSWORD is unset"
+        return 1
+    fi
 
     if ! docker inspect postgres >/dev/null 2>&1; then
         warn "PostgreSQL container not found (postgres)."
@@ -4459,8 +4530,11 @@ fix_openwebui_audio_config() {
     local pg_user pg_db pg_pass redis_pass
     pg_user="$(resolve_env_value POSTGRES_USER ai_admin)"
     pg_db="$(resolve_env_value POSTGRES_DB ai_platform)"
-    pg_pass="$(resolve_env_value POSTGRES_PASSWORD ai_password_2024)"
-    redis_pass="$(resolve_env_value REDIS_PASSWORD redis_password_2024)"
+    pg_pass="$(resolve_env_value POSTGRES_PASSWORD)"
+    redis_pass="$(resolve_env_value REDIS_PASSWORD)"
+    if [[ -z "$pg_pass" || -z "$redis_pass" ]]; then
+        error "POSTGRES_PASSWORD or REDIS_PASSWORD is unset"
+    fi
 
     docker exec -e PGPASSWORD="$pg_pass" postgres psql -U "$pg_user" -d "$pg_db" -c "UPDATE config
 SET data = jsonb_set(

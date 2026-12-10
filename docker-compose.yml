@@ -9,7 +9,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-ai_platform}
       POSTGRES_USER: ${POSTGRES_USER:-ai_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ai_password_2024}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       # Performance optimization
       POSTGRES_SHARED_BUFFERS: ${POSTGRES_SHARED_BUFFERS:-256MB}
       POSTGRES_EFFECTIVE_CACHE_SIZE: ${POSTGRES_EFFECTIVE_CACHE_SIZE:-1GB}
@@ -45,14 +45,14 @@ services:
     image: redis@sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80
     container_name: redis
     restart: unless-stopped
-    command: redis-server --requirepass ${REDIS_PASSWORD:-redis_password_2024} --maxmemory ${REDIS_MAXMEMORY:-256mb} --maxmemory-policy ${REDIS_MAXMEMORY_POLICY:-allkeys-lru} --save "" --appendonly no --tcp-keepalive 60
+    command: redis-server --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env} --maxmemory ${REDIS_MAXMEMORY:-256mb} --maxmemory-policy ${REDIS_MAXMEMORY_POLICY:-allkeys-lru} --save "" --appendonly no --tcp-keepalive 60
     volumes:
       - redis_data:/data
     networks:
       ai_network:
         ipv4_address: 172.20.0.11
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_PASSWORD:-redis_password_2024}\" ping | grep -q PONG || exit 1"]
+      test: ["CMD-SHELL", "redis-cli -a \"${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}\" ping | grep -q PONG || exit 1"]
       interval: 180s  # Increased from 60s for energy efficiency
       timeout: 10s
       retries: 2
@@ -73,6 +73,9 @@ services:
     image: qdrant/qdrant@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2
     container_name: qdrant
     restart: unless-stopped
+    environment:
+      # Open WebUI is the only data client and receives the same key below.
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
     # keep internal only; access via internal URLs or add an authenticated proxy if needed
     volumes:
       - qdrant_data:/qdrant/storage
@@ -141,6 +144,16 @@ services:
     container_name: open_terminal
     profiles: ["open-terminal"]
     restart: "no"  # on-demand (Tier 2)
+    # Empty key must not start the shell. Interpolation stays optional so Tier 1
+    # `docker compose up` still renders when the profile is not used.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$OPEN_TERMINAL_API_KEY" ]; then
+          echo "OPEN_TERMINAL_API_KEY is required; refusing to start open-terminal without a token" >&2
+          exit 1
+        fi
+        exec /usr/bin/tini -- /app/entrypoint.sh run
     environment:
       OPEN_TERMINAL_API_KEY: ${OPEN_TERMINAL_API_KEY:-}
     volumes:
@@ -181,12 +194,13 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       OLLAMA_BASE_URL: http://ollama:11434  # Will be dynamically checked
-      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:-webui_secret_key_2024}
-      WEBUI_JWT_SECRET_KEY: ${WEBUI_JWT_SECRET_KEY:-jwt_secret_key_2024}
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ai_admin}:${POSTGRES_PASSWORD:-ai_password_2024}@postgres:5432/${POSTGRES_DB:-ai_platform}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+      WEBUI_JWT_SECRET_KEY: ${WEBUI_JWT_SECRET_KEY:?Set WEBUI_JWT_SECRET_KEY in .env}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ai_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-ai_platform}
       VECTOR_DB: qdrant
       QDRANT_URI: http://qdrant:6333
-      REDIS_URL: redis://default:${REDIS_PASSWORD:-redis_password_2024}@redis:6379
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env}
+      REDIS_URL: redis://default:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379
       # HuggingFace download stability:
       # Open WebUI may use HuggingFace "xet" transfer which can get stuck in some environments.
       # Disabling it forces the classic download path.
@@ -202,7 +216,7 @@ services:
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
       # Mobile optimizations
       WEBUI_AUTH: "true"
-      WEBUI_AUTH_SECRET: ${WEBUI_AUTH_SECRET:-auth_secret_2024}
+      WEBUI_AUTH_SECRET: ${WEBUI_AUTH_SECRET:?Set WEBUI_AUTH_SECRET in .env}
       WEBUI_URL: ${WEBUI_URL:-https://oweb.lf.lan}
       # Pocket ID / OIDC (optional — leave ENABLE_OAUTH_SIGNUP=false until client exists)
       ENABLE_OAUTH_SIGNUP: ${ENABLE_OAUTH_SIGNUP:-false}
@@ -291,7 +305,7 @@ services:
       - "127.0.0.1:9001:9001"  # Console GUI
     environment:
       MINIO_ROOT_USER: admin
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minio123456}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       MINIO_CONSOLE_ADDRESS: ":9001"
       # Leave empty so console/API follow the request Host (minio.tu.lan or minio.<ip>).
       # Set MINIO_SERVER_URL / MINIO_BROWSER_REDIRECT_URL in .env only if you need a single canonical host.
@@ -333,13 +347,13 @@ services:
       WEBHOOK_URL: ${N8N_WEBHOOK_URL:-https://n8n.tu.lan/}
       N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-https://n8n.tu.lan/}
       GENERIC_TIMEZONE: Europe/Zurich
-      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: 172.20.0.10
       DB_POSTGRESDB_PORT: 5432
       DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-ai_platform}
       DB_POSTGRESDB_USER: ${POSTGRES_USER:-ai_admin}
-      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:-ai_password_2024}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       DB_POSTGRESDB_SCHEMA: n8n
       DB_POSTGRESDB_CONNECTION_TIMEOUT: 30000
       PGSSLMODE: disable
@@ -448,6 +462,9 @@ services:
     image: redis@sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80
     container_name: affine_redis
     restart: "no"  # on-demand (Tier 2) - starts with affine service
+    # TODO: do not enable requirepass until AFFiNE is rebuilt from a release that
+    # reads REDIS_SERVER_PASSWORD. The pinned image (2026-08-18) predates that env
+    # (upstream native config, 2026-09-29). A password here would break affine.
     command: redis-server --save "" --appendonly no --tcp-keepalive 60
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -518,7 +535,7 @@ services:
       MCP_AFFINE_ARGS: ${MCP_AFFINE_ARGS:-}
       KB_MINIO_ENDPOINT: ${KB_MINIO_ENDPOINT:-minio:9000}
       KB_MINIO_ACCESS_KEY: ${KB_MINIO_ACCESS_KEY:-admin}
-      KB_MINIO_SECRET_KEY: ${KB_MINIO_SECRET_KEY:-minio123456}
+      KB_MINIO_SECRET_KEY: ${KB_MINIO_SECRET_KEY:?Set KB_MINIO_SECRET_KEY in .env}
       KB_MINIO_SECURE: ${KB_MINIO_SECURE:-false}
       KB_PUBLIC_BUCKET: ${KB_PUBLIC_BUCKET:-kb-public}
       KB_PRIVATE_BUCKET: ${KB_PRIVATE_BUCKET:-kb-private}
@@ -555,7 +572,7 @@ services:
     restart: unless-stopped
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-ai_admin}:${POSTGRES_PASSWORD:-ai_password_2024}@postgres:5432/litellm
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ai_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/litellm
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
       LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
@@ -618,6 +635,16 @@ services:
     image: ghcr.io/browserless/chromium@sha256:7754b85d822000a15df9bfcc9872016bd163384f3c223e2f4b5971f0a5e9c038
     container_name: browserless
     restart: "no"
+    # Fail closed only when this profile starts. An empty BROWSERLESS_TOKEN still
+    # lets `docker compose config` / Tier 1 up render.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -z "$$TOKEN" ]; then
+          echo "BROWSERLESS_TOKEN is required; refusing to start browserless without a token" >&2
+          exit 1
+        fi
+        exec ./scripts/start.sh
     environment:
       TOKEN: ${BROWSERLESS_TOKEN:-}
     networks:
@@ -627,7 +654,7 @@ services:
       test:
         [
           "CMD-SHELL",
-          'if [ -n "$$TOKEN" ]; then curl -fsS -o /dev/null "http://127.0.0.1:3000/json/version?token=$$TOKEN"; else curl -fsS -o /dev/null http://127.0.0.1:3000/json/version; fi',
+          'test -n "$$TOKEN" && curl -fsS -o /dev/null "http://127.0.0.1:3000/json/version?token=$$TOKEN"',
         ]
       interval: 60s
       timeout: 15s
@@ -685,7 +712,7 @@ services:
       - "127.0.0.1:8081:80"
     environment:
       TZ: 'Europe/Zurich'
-      WEBPASSWORD: ${PIHOLE_PASSWORD:-'SwissPiHole2024!'}
+      WEBPASSWORD: ${PIHOLE_PASSWORD:?Set PIHOLE_PASSWORD in .env}
       # Pi-hole v6 reads upstreams only from FTLCONF_* / pihole.toml (PIHOLE_DNS_ and
       # dnsmasq.d/01-custom.conf are ignored since misc.etc_dnsmasq_d=false). Env pins it so
       # a fresh pihole_data volume still uses DNS4EU only.
@@ -783,22 +810,28 @@ services:
       - 172.20.0.16
 
 
-  # Helper API for landing page (status only)
+  # Helper API for landing page (status, allowlist, container start/stop)
   helper_index:
-    image: python:3-alpine
+    build: ./helper
+    image: lifeforge-helper:local
     container_name: helper_index
     restart: unless-stopped
-    command: sh -c "apk add --no-cache docker-cli docker-cli-compose curl && docker compose version && pip install --no-cache-dir flask requests requests-unixsocket && python -B -u /app/uploader.py"
+    # Root in the container: the Engine socket's group id is host-specific, and
+    # allowlist writes need the nginx dynamic bind mount. A fixed non-root uid
+    # breaks start/stop or those writes on a normal LAN install.
+    # TODO: drop root once an entrypoint can map the host docker gid and chown
+    # nginx/dynamic without breaking control or allowlist updates.
+    command: ["python", "-B", "-u", "/app/uploader.py"]
     volumes:
-      - ./helper:/app
-      - ./docker-compose.yml:/app/docker-compose.yml:ro
-      - .:/docker-project:ro  # Mount entire project for docker-compose path resolution
+      - ./helper:/app:ro
       - ./nginx/dynamic:/nginx-dynamic
+      # Docker socket: start/stop and nginx reload (SIGHUP) use the Engine API.
       - /var/run/docker.sock:/var/run/docker.sock
-      - /tmp:/tmp  # Share status file with tika-minio-processor for PDF processing notifications
-      - /var/run/tailscale:/var/run/tailscale:ro  # Tailscale localapi for exit-node status
-      - mcp_shared:/mcp_shared:ro  # Mirror of kb-public/general-knowledge for dashboard listing
-      - ./vpn/configs:/vpn-configs  # WireGuard .conf pool (RW upload; secrets never in UI)
+      # Status files shared with host cron and tika (/tmp/tu-vm-*, /tmp/lifeforge-*, /tmp/tika-*).
+      - /tmp:/tmp
+      - /var/run/tailscale:/var/run/tailscale:ro
+      - mcp_shared:/mcp_shared:ro
+      - ./vpn/configs:/vpn-configs
       - ./scripts/vpn_conf_lib.py:/app/vpn_conf_lib.py:ro
     working_dir: /app
     environment:
@@ -811,7 +844,7 @@ services:
       - VPN_CONFIGS_DIR=/vpn-configs
       - MINIO_ENDPOINT=minio:9000
       - MINIO_ROOT_USER=${MINIO_ROOT_USER:-admin}
-      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       - KB_PUBLIC_BUCKET=${KB_PUBLIC_BUCKET:-kb-public}
       - KB_PREFIX=general-knowledge
       - MCP_SHARED_DIR=/mcp_shared
@@ -828,6 +861,10 @@ services:
       - DOMAIN=${DOMAIN:-lf.lan}
       - DOMAIN_ALIASES=${DOMAIN_ALIASES:-life.lan,lifeforge.lan,forge.lan,tu.lan}
       - PIHOLE_DNS=${PIHOLE_DNS:-172.20.0.16}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - VPN_HAS_USER=${VPN_USER:+1}
+      - VPN_HAS_PASSWORD=${VPN_PASSWORD:+1}
+      - VPN_HAS_WIREGUARD_KEY=${WIREGUARD_PRIVATE_KEY:+1}
       - LITELLM_BASE_URL=http://litellm:4000
       - LITELLM_API_KEY=${LITELLM_MASTER_KEY:-}
       - LIFEFORGE_CHAT_MODEL=${LIFEFORGE_CHAT_MODEL:-gpt-4o-mini}
@@ -849,7 +886,7 @@ services:
       - TIKA_URL=http://tika:9998
       - MINIO_ENDPOINT=minio:9000
       - MINIO_ACCESS_KEY=admin
-      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-minio123456}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
       - UPLOADS_BUCKET=tika-pipe
       - PROCESSED_BUCKET=tika-pipe
       # Shared general knowledge lives in kb-public/general-knowledge/ (MCP KB + n8n + oweb sync)
@@ -999,7 +1036,7 @@ services:
       VIKUNJA_DATABASE_TYPE: postgres
       VIKUNJA_DATABASE_HOST: postgres
       VIKUNJA_DATABASE_USER: ${POSTGRES_USER:-ai_admin}
-      VIKUNJA_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-ai_password_2024}
+      VIKUNJA_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       VIKUNJA_DATABASE_DATABASE: ${VIKUNJA_DB_NAME:-vikunja}
       VIKUNJA_DATABASE_SSLMODE: disable
       VIKUNJA_SERVICE_ENABLEREGISTRATION: ${VIKUNJA_ENABLE_REGISTRATION:-true}
@@ -1062,7 +1099,7 @@ services:
   # See docs/playbooks/lifeforge-exit-node.md
   # ---------------------------------------------------------------------------
   gluetun:
-    image: qmcgaw/gluetun:v3.40.0
+    image: qmcgaw/gluetun@sha256:2b42bfa046757145a5155acece417b65b4443c8033fb88661a8e9dcf7fda5a00
     container_name: gluetun
     profiles: ["provider-vpn"]
     restart: unless-stopped
@@ -1097,6 +1134,9 @@ services:
       - FIREWALL_VPN_INPUT_PORTS=${VPN_FIREWALL_INPUT_PORTS:-22,53,80,443,41641,8443}
       - DOT=off
       - DNS_KEEP_NAMESERVER=on
+      # Host network binds this API on the host. Do not use 127.0.0.1: helper_index
+      # and vpn_rotator call host.docker.internal:8000 (docker bridge 172.20.0.1).
+      # lifeforge.sh secure denies port 8000 except 127.0.0.1 and 172.20.0.0/16.
       - HTTP_CONTROL_SERVER_ADDRESS=:8000
       - HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE=${VPN_CONTROL_AUTH_ROLE:-info}
       - UPDATER_PERIOD=24h
@@ -1123,11 +1163,12 @@ services:
 
   # Health monitor + WireGuard conf failover (same profile as Gluetun)
   vpn_rotator:
-    image: python:3-alpine
+    build: ./vpn-rotator
+    image: lifeforge-vpn-rotator:local
     container_name: vpn_rotator
     profiles: ["provider-vpn"]
     restart: unless-stopped
-    command: sh -c "apk add --no-cache docker-cli >/dev/null && python -u /app/rotator.py"
+    command: ["python", "-u", "/app/rotator.py"]
     volumes:
       - ./vpn-rotator/rotator.py:/app/rotator.py:ro
       - ./scripts/vpn_conf_lib.py:/app/vpn_conf_lib.py:ro
@@ -1144,7 +1185,7 @@ services:
       - NTFY_DEFAULT_TOPIC=${NTFY_DEFAULT_TOPIC:-tu-personal}
       - NTFY_TOKEN=${NTFY_TOKEN:-}
       - LOG_LEVEL=${LOG_LEVEL:-INFO}
-      - GLUETUN_IMAGE=qmcgaw/gluetun:v3.40.0
+      - GLUETUN_IMAGE=qmcgaw/gluetun@sha256:2b42bfa046757145a5155acece417b65b4443c8033fb88661a8e9dcf7fda5a00
     extra_hosts:
       - "host.docker.internal:172.20.0.1"
     networks:

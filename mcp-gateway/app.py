@@ -373,7 +373,9 @@ class KnowledgeBaseApi:
     def __init__(self) -> None:
         self.endpoint = os.getenv("KB_MINIO_ENDPOINT", "minio:9000").strip()
         self.access_key = os.getenv("KB_MINIO_ACCESS_KEY", "admin").strip()
-        self.secret_key = os.getenv("KB_MINIO_SECRET_KEY", os.getenv("MINIO_ROOT_PASSWORD", "minio123456")).strip()
+        self.secret_key = (os.getenv("KB_MINIO_SECRET_KEY") or os.getenv("MINIO_ROOT_PASSWORD") or "").strip()
+        if not self.secret_key:
+            raise RuntimeError("KB_MINIO_SECRET_KEY or MINIO_ROOT_PASSWORD is required")
         self.secure = _env_bool("KB_MINIO_SECURE", False)
         self.public_bucket = os.getenv("KB_PUBLIC_BUCKET", "kb-public").strip() or "kb-public"
         self.private_bucket = os.getenv("KB_PRIVATE_BUCKET", "kb-private").strip() or "kb-private"

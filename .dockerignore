@@ -1,0 +1,10 @@
+.env
+.env.*
+ssl/
+vpn/configs
+.git
+backups
+.secrets
+*.key
+*.pem
+*.crt

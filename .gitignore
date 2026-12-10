@@ -146,12 +146,11 @@ nginx/conf.d/*.backup
 ##############################
 # Generated / large data files
 ##############################
-mcp-gateway/n8n_node_types.json
-
 ##############################
 # Misc
 ##############################
-.dockerignore
+# Backup encryption key (mode 600). Never commit.
+.secrets/
 # VPN configs (sensitive)
 wg-configs/**
 ovpn-configs/**

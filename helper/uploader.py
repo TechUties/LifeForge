@@ -175,45 +175,22 @@ def _tailscale_status_json():
 
 
 def _provider_credentials_configured():
-    """True if uploaded WireGuard conf pool or .env credentials exist. No secrets returned."""
+    """True if an uploaded WireGuard pool or presence flags are set.
+
+    The helper does not mount .env. Compose passes VPN_HAS_* as 1 or empty
+    so this check never sees the secret values.
+    """
     if _vpn_conf:
         try:
-            dotenv = Path("/docker-project/.env")
-            if _vpn_conf.has_wireguard_credentials(_vpn_configs_root(), dotenv if dotenv.is_file() else None):
+            if _vpn_conf.list_pool_names(_vpn_configs_root()):
                 return True
         except Exception:
             pass
-    env_path = Path("/docker-project/.env")
-    if not env_path.is_file():
-        env_path = Path("/app/../.env")
-    if not env_path.is_file():
-        # Uploaded files alone still count
-        if _vpn_conf:
-            try:
-                return bool(_vpn_conf.list_pool_names(_vpn_configs_root()))
-            except Exception:
-                return None
-        return None
-    vals = {}
-    try:
-        for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, _, v = line.partition("=")
-            vals[k.strip()] = v.strip().strip('"').strip("'")
-    except Exception:
-        return None
-    vpn_type = (vals.get("VPN_TYPE") or "wireguard").lower()
+    vpn_type = (os.environ.get("VPN_TYPE") or "wireguard").lower()
     if vpn_type == "openvpn":
-        return bool(vals.get("VPN_USER") and vals.get("VPN_PASSWORD"))
-    if vals.get("WIREGUARD_PRIVATE_KEY"):
+        return bool(os.environ.get("VPN_HAS_USER") and os.environ.get("VPN_HAS_PASSWORD"))
+    if os.environ.get("VPN_HAS_WIREGUARD_KEY"):
         return True
-    if _vpn_conf:
-        try:
-            return bool(_vpn_conf.list_pool_names(_vpn_configs_root()))
-        except Exception:
-            return False
     return False
 
 
@@ -944,6 +921,13 @@ def _authorized(req):
         return hmac.compare_digest(token.encode('utf-8'), CONTROL_TOKEN.encode('utf-8'))
     return False  # if token not set, deny by default
 
+
+def _deny_unless_control():
+    """Personal mutating routes require the same control token as /control."""
+    if _authorized(request):
+        return None
+    return jsonify({"ok": False, "error": "unauthorized"}), 401
+
 def docker_post(path):
     url = f"http+unix://{requests.utils.quote(DOCKER_SOCK, safe='')}" + path
     return DOCKER_SESSION.post(url, timeout=5)
@@ -1042,6 +1026,8 @@ def _write_allowlist(ips):
             continue
         normalized.append(entry)
         seen.add(entry)
+    if "127.0.0.1" not in seen:
+        normalized.insert(0, "127.0.0.1")
 
     p = Path(ALLOWLIST_FILE)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -1729,21 +1715,20 @@ def status():
 @app.route('/whitelist/auto', methods=['GET'])
 def whitelist_auto():
     """
-    Enroll the caller's IP into the nginx allowlist.
-    - With a valid CONTROL_TOKEN: always enroll current client IP (even if allowlist non-empty).
-    - Without a token: only when allowlist has no non-docker entries (first-visitor bootstrap).
-    Nginx leaves this route ungated so token holders can break the chicken-and-egg.
-    Prefer `./lifeforge.sh whitelist-add <ip>` when the caller cannot reach the dashboard yet.
+    Enroll the caller's IP only when X-Control-Token matches CONTROL_TOKEN.
+    Unauthenticated callers are refused even if the allowlist is empty.
+    First address from the host: ./lifeforge.sh whitelist-add <ip>
     """
     try:
+        if not _authorized(request):
+            return jsonify({"ok": False, "error": "control token required"}), 401
+
         docker_net = None
         try:
             docker_net = ipaddress.ip_network(DOCKER_SUBNET, strict=False)
         except Exception:
             docker_net = None
 
-        current = _read_allowlist()
-        # Treat a list that only contains docker-internal IPs as "empty" for bootstrap purposes.
         def is_docker_ip(s: str) -> bool:
             if not docker_net:
                 return False
@@ -1759,31 +1744,14 @@ def whitelist_auto():
         except Exception:
             return jsonify({"ok": False, "error": f"invalid client ip '{ip}'"}), 400
 
-        # Do not allow bootstrapping with docker-internal IPs (common when testing from inside containers).
         if is_docker_ip(ip):
-            return jsonify({"ok": False, "error": f"refusing to bootstrap with docker-internal ip '{ip}'"}), 400
+            return jsonify({"ok": False, "error": f"refusing to enroll docker-internal ip '{ip}'"}), 400
 
-        # Valid control token can enroll the current client IP even when the allowlist already has entries
-        # (e.g. stale Tailscale IP). Nginx still blocks /control until reload completes.
-        if _authorized(request):
-            if ip in current:
-                return jsonify({"ok": True, "changed": False, "ips": current})
-            updated = current + [ip]
-            _write_allowlist(updated)
-            reloaded = _reload_nginx()
-            return jsonify({"ok": True, "changed": True, "added": ip, "reloaded": reloaded, "ips": _read_allowlist()})
-
-        non_docker = [x for x in current if not is_docker_ip(x)]
-        if non_docker:
-            # Caller already allowlisted: harmless to confirm, but never leak the list without a token.
-            if ip in current:
-                return jsonify({"ok": True, "changed": False, "authorized": False})
-            if request.headers.get('X-Control-Token'):
-                return jsonify({"ok": False, "error": "invalid control token"}), 403
-            return jsonify({"ok": False, "error": "control token required (allowlist already initialized)"}), 401
-
-        # First visitor bootstrap when allowlist is empty (no token required).
-        _write_allowlist([ip] + non_docker)
+        current = _read_allowlist()
+        if ip in current:
+            return jsonify({"ok": True, "changed": False, "ips": current})
+        updated = current + [ip]
+        _write_allowlist(updated)
         reloaded = _reload_nginx()
         return jsonify({"ok": True, "changed": True, "added": ip, "reloaded": reloaded, "ips": _read_allowlist()})
     except Exception as e:
@@ -2503,6 +2471,9 @@ def status_today():
 @app.route('/personal/tasks/<int:task_id>/done', methods=['POST'])
 def personal_task_done(task_id):
     """Mark one Vikunja task done with the server's existing credentials. Does not log the title."""
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     if task_id <= 0:
         return jsonify({"ok": False, "error": "invalid task"}), 400
     if not _tcp_up("vikunja", 3456):
@@ -2567,6 +2538,9 @@ def _inbox_write(items):
 @app.route('/personal/inbox', methods=['GET'])
 def personal_inbox_get():
     """Automations waiting on a person. Empty until something POSTs. No seeded items."""
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     items = _inbox_read()
     unseen = sum(1 for it in items if not it.get("seen"))
     slog("INFO", "inbox_list", outcome="ok", count=len(items), unseen=unseen)
@@ -2576,6 +2550,9 @@ def personal_inbox_get():
 @app.route('/personal/inbox', methods=['POST'])
 def personal_inbox_post():
     """Add one inbox item. Title only is required. Does not store token-like fields."""
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     body = request.get_json(silent=True) or {}
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "invalid json"}), 400
@@ -2605,6 +2582,9 @@ def personal_inbox_post():
 @app.route('/personal/inbox/seen', methods=['POST'])
 def personal_inbox_seen():
     """Mark inbox items seen. Body: {id} or {ids:[]} or {all:true}."""
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     body = request.get_json(silent=True) or {}
     if not isinstance(body, dict):
         return jsonify({"ok": False, "error": "invalid json"}), 400
@@ -3574,6 +3554,9 @@ def _transcribe_clip(blob, filename, content_type):
 @app.route('/personal/chat', methods=['GET'])
 def personal_chat_status():
     """Whether Ask can call LiteLLM. Never includes the key."""
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     status = _chat_availability()
     slog(
         "INFO",
@@ -3587,6 +3570,9 @@ def personal_chat_status():
 @app.route('/personal/chat', methods=['POST'])
 def personal_chat():
     """Ask turn via LiteLLM, with a short tool loop for tasks and vault names. Message text is not logged."""
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     status = _chat_availability()
     if not status.get("ready"):
         slog("INFO", "personal_chat", outcome="unavailable", error=status.get("error"))
@@ -3641,9 +3627,12 @@ def personal_chat():
 def personal_ask_voice():
     """Transcribe a short clip through LiteLLM, then the same Ask turn as typed chat.
 
-    Same gate as /personal/chat (nginx allowlist; no control token). Logs sizes and
-    latencies only — never the audio, the transcript, or the reply.
+    Same control token as /personal/chat. Logs sizes and latencies only — never
+    the audio, the transcript, or the reply.
     """
+    denied = _deny_unless_control()
+    if denied:
+        return denied
     taken, err = _voice_take_upload()
     if err is not None:
         _voice_log("rejected", status=err[1])
