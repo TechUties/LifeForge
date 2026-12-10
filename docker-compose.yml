@@ -1525,6 +1525,12 @@ volumes:
     driver: local
   pocket_id_data:
     driver: local
+  # CI renders this file alone. These names are also declared in compose/lar.
+  lar_bus_data:
+  ts_lar_state:
+  ts_lar_app_state:
+  agent_runner_scratch:
+  lar_egress_log:
 
 networks:
   ai_network:
@@ -1538,3 +1544,28 @@ networks:
     driver: bridge
     internal: true
   # <<< lar:coordinator
+  lar_edge:
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.29.0.0/28
+          gateway: 172.29.0.1
+
+secrets:
+  lar_identity_lar_core:
+    file: ${LAR_IDENTITY_LAR_CORE_FILE:-./lar-core/identity.seed.placeholder}
+  lar_secrets_kek:
+    file: ${LAR_SECRETS_KEK_FILE:-./lar-core/kek.placeholder}
+  egress_litellm:
+    file: ${LAR_EGRESS_SECRET_LITELLM:-./lar-egress/placeholders/litellm}
+  egress_lar_core:
+    file: ${LAR_EGRESS_SECRET_LAR_CORE:-./lar-egress/placeholders/lar_core}
+  egress_mcp_fetch:
+    file: ${LAR_EGRESS_SECRET_MCP_FETCH:-./lar-egress/placeholders/mcp_fetch}
+  egress_mcp_playwright:
+    file: ${LAR_EGRESS_SECRET_MCP_PLAYWRIGHT:-./lar-egress/placeholders/mcp_playwright}
+  egress_agent_runner:
+    file: ${LAR_EGRESS_SECRET_AGENT_RUNNER:-./lar-egress/placeholders/agent_runner}
+  egress_lar_sandbox:
+    file: ${LAR_EGRESS_SECRET_LAR_SANDBOX:-./lar-egress/placeholders/lar_sandbox}
