@@ -39,6 +39,15 @@ jobs:
       - name: Configuration validation (--ci)
         run: ./scripts/check-config.sh --ci
 
+      # Runner default is Python 3.14. psycopg[binary]==3.2.9 has no cp314 wheel.
+      # 3.12 matches the pins in mcp-gateway/requirements.txt, including pytest.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install gateway test dependencies
+        run: python3 -m pip install -r mcp-gateway/requirements.txt
+
       - name: Smoke test (static)
         run: ./scripts/smoke-test.sh
 
