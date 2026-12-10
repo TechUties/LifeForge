@@ -46,14 +46,14 @@ sudo ./lifeforge.sh secure
 ## 🔧 Access Setup
 
 1. `sudo ./lifeforge.sh secure`
-2. Access at `https://<your-vm-ip>` or the landing host **`tu.lan`** over HTTPS (if DNS configured)
+2. Access at `https://<your-vm-ip>` or the landing host **`lf.lan`** over HTTPS (if DNS configured). `tu.lan` remains a compatibility alias.
 
 ## 🌐 Access URLs
 
-- **Landing**: **`tu.lan`** (HTTPS) or `https://<your-vm-ip>`
-- **Open WebUI**: `https://oweb.tu.lan` or `https://<your-vm-ip>`
-- **n8n**: `https://n8n.tu.lan` or `https://<your-vm-ip>`
-- **Pi-hole**: `https://pihole.tu.lan` or `https://<your-vm-ip>`
+- **Landing**: **`lf.lan`** (HTTPS) or `https://<your-vm-ip>` (`tu.lan` is an alias)
+- **Open WebUI**: `https://oweb.lf.lan` or `https://<your-vm-ip>`
+- **n8n**: `https://n8n.lf.lan` or `https://<your-vm-ip>`
+- **Pi-hole**: `https://pihole.lf.lan` or `https://<your-vm-ip>`
 
 ## 🚨 Troubleshooting
 

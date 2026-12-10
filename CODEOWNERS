@@ -1,8 +1,7 @@
-# Code ownership for LifeForge — optional until GitHub team handles exist.
-# Replace @techuties/tu-vm-maintainers with your org team or @user handles (Settings → Code owners).
-# Then enable branch protection: require review from Code Owners on matching paths.
+# Code ownership for LifeForge.
+# Collaborators verified on TechUties/LifeForge: Beckastian, crueiowureowpam8.
 
-/docker-compose.yml @techuties/tu-vm-maintainers
-/.github/ @techuties/tu-vm-maintainers
-/nginx/ @techuties/tu-vm-maintainers
-/helper/ @techuties/tu-vm-maintainers
+/docker-compose.yml @Beckastian @crueiowureowpam8
+/.github/ @Beckastian @crueiowureowpam8
+/nginx/ @Beckastian @crueiowureowpam8
+/helper/ @Beckastian @crueiowureowpam8

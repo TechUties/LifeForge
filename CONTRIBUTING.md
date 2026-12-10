@@ -26,14 +26,14 @@ Use the checklist below once your first push is on GitHub so you can confirm tem
 
 8. **Dependabot** — [`.github/dependabot.yml`](.github/dependabot.yml) opens PRs when enabled for the repo/org (`Settings → Code security and analysis`). The first PR can take up to the scheduled interval.
 
-9. **CODEOWNERS** — [CODEOWNERS](CODEOWNERS) uses a **placeholder team** until you replace `@techuties/tu-vm-maintainers` with real `@org/team` or `@username` handles; invalid handles do not assign reviewers until fixed.
+9. **CODEOWNERS** — [CODEOWNERS](CODEOWNERS) lists repository collaborators `@Beckastian` and `@crueiowureowpam8`.
 
 10. **Release Drafter** — [`.github/workflows/release-drafter.yml`](.github/workflows/release-drafter.yml) runs on **pushes to `main`** (and manual dispatch). Pushes only to `dev` will **not** update the draft release until you merge to `main` or run the workflow against `main`.
 
 ## Suggestions and roadmap
 
 - **Ideas and enhancements**: open a GitHub Issue using the **Idea / suggestion** template, or start from [Issues](https://github.com/TechUties/LifeForge/issues).
-- **Large community proposals**: when an idea affects website structure, governance, security posture, or operator behavior, also capture the durable Markdown record under [`suggestions/`](suggestions/) using the canonical publishing guidance in [`suggestions/website-markdown-publishing-system.md`](suggestions/website-markdown-publishing-system.md).
+- **Large community proposals**: open a GitHub issue. Historical suggestion drafts are no longer on the default branch; see [`suggestions/README.md`](suggestions/README.md).
 - **Bugs**: use the **Bug report** template (include reproduction steps and revision).
 - **Security vulnerabilities**: follow [SECURITY.md](SECURITY.md). Prefer **Security → Report a vulnerability** when GitHub enables private reporting for this repo — do not post exploit chains in public issues.
 
@@ -116,7 +116,7 @@ Nginx exposes helper [`GET /status`](helper/uploader.py) as `/status/full`. If y
 
 ### CODEOWNERS and branch protection
 
-[`CODEOWNERS`](CODEOWNERS) uses placeholder `@techuties/tu-vm-maintainers` — replace with your GitHub team or `@username` handles. Optionally enable **branch protection → require review from Code Owners** for sensitive paths.
+[`CODEOWNERS`](CODEOWNERS) lists `@Beckastian` and `@crueiowureowpam8`. Optionally enable **branch protection → require review from Code Owners** for sensitive paths.
 
 ### Extra CI automation
 

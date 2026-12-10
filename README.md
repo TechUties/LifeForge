@@ -11,7 +11,7 @@ Built by TechUties and its contributors, LifeForge turns a single machine into a
 The power of LifeForge is in how the parts work together: Open WebUI for operator-facing AI, MCP Gateway for controlled tool access, LangGraph Supervisor for guarded workflow writes, and n8n for production automation. You get fast iteration, strong guardrails, and a reproducible system that can be updated safely without losing your operational context.
 
 ### Key Features
-- Local AI Operations   - Run AI models and workflows without cloud dependencies
+- Local AI Operations   - Run chat, workflows, and documents on your own machine. LiteLLM is a core service and needs a provider key for cloud models.
 - Complete Privacy      - All data stays on your machine with configurable access controls
 - Document Intelligence - Process thousands of document formats with advanced OCR
 - Workflow Automation   - Create and run complex AI pipelines with visual tools
@@ -20,15 +20,14 @@ The power of LifeForge is in how the parts work together: Open WebUI for operato
 
 ### Data Protection
 - Automated Backups
-  - Scheduled daily snapshots of all systems
   - Pre-update safety backups
-  - Compressed and encrypted storage
-  - Configurable retention policies
+  - Compressed archives encrypted with OpenSSL AES-256-CBC (PBKDF2)
+  - Key file at `.secrets/backup.key` (mode 600), not stored inside the archive
+  - Retention follows `BACKUP_RETENTION_DAYS` (default 30)
 - Recovery Options
-  - Point-in-time system restoration
-  - Selective service recovery
-  - Data integrity verification
-  - Quick disaster recovery
+  - Restore from an encrypted `.tar.gz.enc` archive (plain `.tar.gz` still restores)
+  - Configuration and PostgreSQL dump from that archive
+  - This is not point-in-time database recovery
 
 ### System Requirements
 - Minimum: 4GB RAM, 20GB storage, Ubuntu Server 22.04+
@@ -41,7 +40,7 @@ Perfect for developers and researchers who need a reliable, private environment 
 
 ### Contributing & suggestions
 
-Ideas and improvements are tracked on [GitHub Issues](https://github.com/TechUties/LifeForge/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) for labels, releases, and a **post-push GitHub checklist** (Actions, templates, `SECURITY.md`, Dependabot). Historical and website-ready community proposals live in [suggestions/](suggestions/), including the canonical [website markdown publishing system](suggestions/website-markdown-publishing-system.md). Report vulnerabilities per [SECURITY.md](SECURITY.md). Operator-focused recipes are under [docs/playbooks/](docs/playbooks/).
+Ideas and improvements are tracked on [GitHub Issues](https://github.com/TechUties/LifeForge/issues); see [CONTRIBUTING.md](CONTRIBUTING.md) for labels, releases, and a **post-push GitHub checklist** (Actions, templates, `SECURITY.md`, Dependabot). Historical suggestion drafts are no longer on the default branch; see [suggestions/README.md](suggestions/README.md). Report vulnerabilities per [SECURITY.md](SECURITY.md). Operator-focused recipes are under [docs/playbooks/](docs/playbooks/).
 
 <img width="754" height="735" alt="LifeForge dashboard" src="https://github.com/user-attachments/assets/8129c82c-748b-40be-95f2-d719b597d993" />
 
@@ -445,24 +444,26 @@ To enable the LLM-to-n8n pipeline after initial setup:
 | Service | URL | Notes |
 |---------|-----|-------|
 | Landing Page | `https://<vm-IP>` | Dashboard with service controls |
-| Open WebUI | `https://oweb.tu.lan` | AI chat interface |
-| n8n | `https://n8n.tu.lan` | Workflow editor |
-| AFFiNE | `https://affine.tu.lan` | Collaborative workspace |
-| MinIO Console | `https://minio.tu.lan` | Object storage GUI |
-| MinIO API | `https://api.minio.tu.lan` | S3-compatible API |
-| Pi-hole | `https://pihole.tu.lan` | DNS admin |
+| Open WebUI | `https://oweb.lf.lan` | AI chat interface |
+| n8n | `https://n8n.lf.lan` | Workflow editor |
+| AFFiNE | `https://affine.lf.lan` | Collaborative workspace |
+| MinIO Console | `https://minio.lf.lan` | Object storage GUI |
+| MinIO API | `https://api.minio.lf.lan` | S3-compatible API |
+| Pi-hole | `https://pihole.lf.lan` | DNS admin |
+
+`tu.lan` is a compatibility alias of `lf.lan`.
 
 All services are accessed through Nginx. Direct container ports are bound to `127.0.0.1` only.
 
 ## DNS Routing for Client Devices
 
-To access `*.tu.lan` from client devices (iPad, phones, laptops) without editing hosts files:
+To access `*.lf.lan` from client devices (iPad, phones, laptops) without editing hosts files (`*.tu.lan` still resolves as an alias):
 
 1. Set client DNS (or router LAN DHCP DNS) to your LifeForge Pi-hole IP.
 2. Run `./lifeforge.sh sync-dns` after IP/domain changes.
 3. Verify with `./lifeforge.sh dns-clients` for step-by-step setup instructions.
 
-Pi-hole is configured with wildcard routing so any `*.tu.lan` name resolves to the LifeForge host IP.
+Pi-hole is configured with wildcard routing so `*.lf.lan` and the `tu.lan` alias resolve to the LifeForge host IP.
 
 ## Control Commands
 
@@ -555,7 +556,7 @@ Files uploaded to Open WebUI are synced to MinIO via `scripts/sync-openwebui-min
 
 All secrets are managed through `.env` (gitignored). Running `./lifeforge.sh setup` or `./lifeforge.sh generate-secrets` replaces all placeholder values with cryptographically random strings.
 
-**Important:** `docker-compose.yml` contains fallback default values (e.g., `${POSTGRES_PASSWORD:-ai_password_2024}`) that are used only if `.env` is missing or incomplete. These exist to prevent Docker Compose from failing to parse, but **they must never be used in production**. Always run `generate-secrets` before first start.
+**Important:** Required secrets in `docker-compose.yml` use `${VAR:?message}`. Compose refuses to start when a required variable is unset or empty. Copy `env.example` to `.env` and run `./lifeforge.sh generate-secrets` before the first start. Each service receives its own generated secret.
 
 ### What is protected
 
@@ -564,7 +565,7 @@ All secrets are managed through `.env` (gitignored). Running `./lifeforge.sh set
 | `.env` | Gitignored, contains all secrets |
 | `ssl/` | Gitignored, auto-generated self-signed certs |
 | `backups/` | Gitignored, local only |
-| `mcp-gateway/n8n_node_types.json` | Gitignored (4.5MB auto-generated) |
+| `mcp-gateway/n8n_node_types.json` | Tracked stub (`[]`); replace with `./scripts/extract-n8n-node-types.sh` when n8n is up |
 | `nginx/dynamic/` | Gitignored (runtime allowlists) |
 | Docker volumes | Not in repo, managed by Docker |
 
@@ -574,9 +575,9 @@ All secrets are managed through `.env` (gitignored). Running `./lifeforge.sh set
 |------|--------|
 | `N8N_API_KEY` | Create in n8n UI, paste into `.env` |
 | `AFFINE_API_TOKEN` | Create in AFFiNE UI, paste into `.env` |
-| `CONTROL_TOKEN` | Auto-generated; paste into dashboard for control + allowlist self-enroll. First IP (if you cannot open the dashboard): `./lifeforge.sh whitelist-add <ip>` |
+| `CONTROL_TOKEN` | Auto-generated; paste into the dashboard for control, personal routes, and allowlist enrollment. Unauthenticated callers cannot add themselves. First IP: `./lifeforge.sh whitelist-add <ip>` |
 | MinIO root password | Auto-generated, but change if exposed to network |
-| Pi-hole password | Auto-generated, access via `https://pihole.tu.lan` |
+| Pi-hole password | Auto-generated, access via `https://pihole.lf.lan` (`tu.lan` remains an alias) |
 
 ### Network Security
 
@@ -630,12 +631,14 @@ sudo ./lifeforge.sh update         # Update includes automatic pre-update backup
 ### Backup Contents
 - Full PostgreSQL dump
 - Configuration: `.env`, `docker-compose.yml`, `nginx/`, `ssl/`
-- Volume data: PostgreSQL, Redis, Qdrant, Pi-hole
-- Compressed timestamped `.tar.gz` files
+- Volume data for the Compose project, including legacy `tu-vm_*` volume names when those exist
+- Encrypted archive `backups/backup_YYYYMMDD_HHMMSS.tar.gz.enc`
+- Decryption key: `.secrets/backup.key` (mode 600). The key is not inside the archive and is not printed.
+- Archives older than `BACKUP_RETENTION_DAYS` are removed
 
 ### Restore
 ```bash
-sudo ./lifeforge.sh restore backups/backup_YYYYMMDD_HHMMSS.tar.gz
+sudo ./lifeforge.sh restore backups/backup_YYYYMMDD_HHMMSS.tar.gz.enc
 ```
 
 ## Troubleshooting
@@ -711,6 +714,6 @@ If exposing to the public internet:
 
 ---
 
-**Security Level**: HIGH - Token-based auth, TLS, network isolation, HMAC signing
+**Security posture**: LAN deployment with token checks, TLS, an IP allowlist, and fail-closed secrets. This is not a completed security certification.
 **Complexity**: LOW - One script for everything (`lifeforge.sh`)
 **Maintenance**: EASY - Safe updates with backup/rollback, daily health checks

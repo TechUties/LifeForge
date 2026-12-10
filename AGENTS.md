@@ -20,7 +20,7 @@ LifeForge is a Docker Compose-based private AI platform. There is no application
 
 1. `.env` must exist (copy from `env.example`, then generate secrets with `./lifeforge.sh generate-secrets` or manually).
 2. SSL certificates must exist at `ssl/nginx.crt` and `ssl/nginx.key` (generate with `openssl` — see `generate_ssl_certificates()` in `lifeforge.sh`).
-3. `nginx/dynamic/control_allowlist.conf` must exist (Nginx will fail to start without it). A minimal valid file: `allow 127.0.0.1;\ndeny all;`. Landing `/`, `/status/*`, `/control/*`, and `/whitelist*` (except `/whitelist/auto`) are gated by this file; non-allowlisted clients get `denied.html`. First IP when locked out: `./lifeforge.sh whitelist-add <ip>` (writes via `helper_index` into `/nginx-dynamic/`).
+3. `nginx/dynamic/control_allowlist.conf` must exist (Nginx will fail to start without it). A minimal valid file: `allow 127.0.0.1;\ndeny all;`. Landing `/`, `/status/*`, `/control/*`, and the service UIs (including port 8443) are gated by this file; non-allowlisted clients get `denied.html`. `/whitelist*` is not IP-gated. `/whitelist/auto` still requires `X-Control-Token` to match `CONTROL_TOKEN`; an empty allowlist does not enroll the caller. First IP: `./lifeforge.sh whitelist-add <ip>`.
 
 ### Docker-in-Docker gotchas (cloud agent environment)
 
