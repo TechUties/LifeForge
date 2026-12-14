@@ -934,9 +934,9 @@ def knowledge_status_payload():
             "minio_browser": _service_public_url("minio", f"/browser/{bucket}/{prefix}"),
             "openwebui": _service_public_url("oweb", "/"),
             "landing": _service_public_url("", "/"),
-            "public_community_documents": "https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/README.md",
-            "community_knowledge_bases": "https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/knowledge-bases/README.md",
-            "community_skills": "https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/skills/README.md",
+            "public_community_documents": "https://github.com/TechUties/LifeForge/blob/dev/docs/public-community-documents/README.md",
+            "community_knowledge_bases": "https://github.com/TechUties/LifeForge/blob/dev/docs/public-community-documents/knowledge-bases/README.md",
+            "community_skills": "https://github.com/TechUties/LifeForge/blob/dev/docs/public-community-documents/skills/README.md",
         },
     }
 

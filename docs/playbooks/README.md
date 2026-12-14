@@ -57,9 +57,9 @@ Quick anchors for links from the landing dashboard:
 
 Shareable notes for this house live in [docs/public-community-documents](../public-community-documents/README.md). The house sync copies that shelf to MinIO at `kb-public/general-knowledge/public-community-documents/`.
 
-- [Public Community Documents](https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/README.md)
-- [Knowledge bases](https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/knowledge-bases/README.md)
-- [Community skills](https://github.com/techuties/tu-vm/blob/dev/docs/public-community-documents/skills/README.md)
+- [Public Community Documents](https://github.com/TechUties/LifeForge/blob/dev/docs/public-community-documents/README.md)
+- [Knowledge bases](https://github.com/TechUties/LifeForge/blob/dev/docs/public-community-documents/knowledge-bases/README.md)
+- [Community skills](https://github.com/TechUties/LifeForge/blob/dev/docs/public-community-documents/skills/README.md)
 
 <a id="playbook-exit-node"></a>
 
